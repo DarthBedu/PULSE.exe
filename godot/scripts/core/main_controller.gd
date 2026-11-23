@@ -297,7 +297,7 @@ func _on_onboarding_tutorial() -> void:
 		"name": "FIRST BOOT // CALIBRATION",
 		"enemies": [["trojan_tut", 4, 1]],
 		"traps": {},
-		"reward": "QuickShot",
+		"reward": "Token Stream",
 		"tokens": 25,
 		"exp": 50,
 		"is_tutorial": true

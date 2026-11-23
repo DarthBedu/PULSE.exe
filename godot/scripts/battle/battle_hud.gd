@@ -44,21 +44,21 @@ var touch_start: Vector2 = Vector2.ZERO
 var touch_active: bool = false
 
 func _ready() -> void:
-	# Responsive D-Pad bindings (Instant on touch down)
+	# Responsive D-Pad bindings (Instant on touch down) - 3rd Person Orientation
 	if btn_up: btn_up.button_down.connect(func():
-		arena_3d.step_hero(-1, 0)
+		arena_3d.step_hero(1, 0) # Move forward towards enemy
 		_punch_btn(btn_up)
 	)
 	if btn_down: btn_down.button_down.connect(func():
-		arena_3d.step_hero(1, 0)
+		arena_3d.step_hero(-1, 0) # Move backward towards camera
 		_punch_btn(btn_down)
 	)
 	if btn_left: btn_left.button_down.connect(func():
-		arena_3d.step_hero(0, -1)
+		arena_3d.step_hero(0, -1) # Move to left lane
 		_punch_btn(btn_left)
 	)
 	if btn_right: btn_right.button_down.connect(func():
-		arena_3d.step_hero(0, 1)
+		arena_3d.step_hero(0, 1) # Move to right lane
 		_punch_btn(btn_right)
 	)
 	
@@ -109,7 +109,7 @@ func _ready() -> void:
 			"enemies": [["trojan_tut", 4, 1]],
 			"tokens": 25,
 			"exp": 50,
-			"reward": "QuickShot"
+			"reward": "Token Stream"
 		})
 
 func _punch_btn(btn: Button) -> void:
@@ -130,18 +130,18 @@ func _on_viewport_gui_input(event: InputEvent) -> void:
 			if touch_active:
 				var drag = event.position - touch_start
 				if drag.length() > 28.0:
-					# Responsive Swipe gesture
+					# Responsive Swipe gesture (3rd Person: Swipe Up = Forward, Swipe Down = Back)
 					if abs(drag.x) > abs(drag.y):
 						if drag.x > 0: arena_3d.step_hero(0, 1)
 						else: arena_3d.step_hero(0, -1)
 					else:
-						if drag.y > 0: arena_3d.step_hero(1, 0)
-						else: arena_3d.step_hero(-1, 0)
+						if drag.y < 0: arena_3d.step_hero(1, 0) # Swipe UP moves forward towards enemy
+						else: arena_3d.step_hero(-1, 0) # Swipe DOWN moves back towards camera
 				else:
 					# Direct tap on player grid area via 3D camera raycast (resolution independent)
 					if arena_3d:
 						var grid_coord = arena_3d.screen_to_grid(event.position)
-						if grid_coord.x >= 0 and grid_coord.y >= 0 and grid_coord.y <= TensorArena25D.PLAYER_MAX_COL:
+						if grid_coord.x >= 0 and grid_coord.x <= TensorArena25D.PLAYER_MAX_ROW and grid_coord.y >= 0 and grid_coord.y < TensorArena25D.LANES:
 							arena_3d.move_hero_to(grid_coord.x, grid_coord.y)
 				touch_active = false
 
@@ -149,12 +149,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not visible or not arena_3d or not arena_3d.is_battle_active:
 		return
 	
-	# Movement: WASD or Arrow Keys
+	# Movement: WASD or Arrow Keys (3rd Person: W/Up = Forward, S/Down = Back)
 	if event.is_action_pressed("ui_up") or (event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_W):
-		arena_3d.step_hero(-1, 0)
+		arena_3d.step_hero(1, 0)
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("ui_down") or (event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_S):
-		arena_3d.step_hero(1, 0)
+		arena_3d.step_hero(-1, 0)
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("ui_left") or (event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_A):
 		arena_3d.step_hero(0, -1)
@@ -195,13 +195,13 @@ func start_battle(config: Dictionary) -> void:
 	var lo_prompts = Global.get_active_loadout_prompts()
 	current_hand = lo_prompts.duplicate()
 	if current_hand.size() < 5:
-		var starters = ["Cannon", "QuickShot", "Spread", "Sword", "Barrier"]
+		var starters = ["Tensor Beam", "Token Stream", "Multi-Head", "Zero-Shot", "Guardrail"]
 		for p in starters:
 			if current_hand.size() >= 5: break
 			if not current_hand.has(p):
 				current_hand.append(p)
 		while current_hand.size() < 5:
-			current_hand.append("Cannon")
+			current_hand.append("Tensor Beam")
 	if current_hand.size() > 5:
 		current_hand = current_hand.slice(0, 5)
 	
@@ -294,13 +294,21 @@ func _set_hand_clickable(can_click: bool) -> void:
 			slot.disabled = not can_click
 			var pid = current_hand[i]
 			var pinfo = PromptData.get_prompt(pid)
+			var p_name = pinfo.get("name", pid)
 			var p_tag = pinfo.get("tag", "Strike")
 			var p_color = PromptData.TAG_COLORS.get(p_tag, Color(0.2, 0.85, 1.0))
 			var dmg = pinfo.get("dmg", pinfo.get("damage", 0))
 			var dmg_str = "%d DMG" % dmg if dmg > 0 else (pinfo.get("effect", "UTIL"))
-			var status_str = "[⚡ CAST]" if can_click else "[50%⚡]"
-			slot.text = "%s\n[%s]\n%s %s" % [pid.to_upper(), p_tag.to_upper(), dmg_str, status_str]
-			slot.add_theme_color_override("font_color", p_color if can_click else Color(0.5, 0.55, 0.65))
+			var status_str = "[⚡]" if can_click else "[50%]"
+			
+			var card_lbl = slot.get_node_or_null("VBox/CardLabel") as Label
+			if card_lbl:
+				card_lbl.text = "%s\n%s %s" % [p_name.to_upper(), dmg_str, status_str]
+				card_lbl.add_theme_color_override("font_color", p_color if can_click else Color(0.5, 0.55, 0.65))
+			var card_tr = slot.get_node_or_null("VBox/CardArt") as TextureRect
+			if card_tr:
+				card_tr.modulate = Color(1.1, 1.1, 1.1) if can_click else Color(0.5, 0.55, 0.65, 0.7)
+			
 			slot.modulate = Color(1.1, 1.1, 1.1) if can_click else Color(0.65, 0.65, 0.75, 0.8)
 
 func _refresh_hand_ui() -> void:
@@ -315,21 +323,21 @@ func _refresh_hand_ui() -> void:
 		var idx = i
 		var pid = current_hand[idx]
 		var pinfo = PromptData.get_prompt(pid)
+		var p_name = pinfo.get("name", pid)
 		var p_tag = pinfo.get("tag", "Strike")
 		var p_color = PromptData.TAG_COLORS.get(p_tag, Color(0.2, 0.85, 1.0))
 		var dmg = pinfo.get("dmg", pinfo.get("damage", 0))
 		var dmg_str = "%d DMG" % dmg if dmg > 0 else (pinfo.get("effect", "UTIL"))
-		var status_str = "[⚡ CAST]" if can_click else "[50%⚡]"
+		var status_str = "[⚡]" if can_click else "[50%]"
 		
 		var btn = Button.new()
 		btn.custom_minimum_size = Vector2(74, 52)
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		btn.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		btn.add_theme_font_size_override("font_size", 9)
 		
 		# Cyberpunk holographic card style
 		var sb = StyleBoxFlat.new()
-		sb.bg_color = Color(0.04, 0.08, 0.16, 0.95)
+		sb.bg_color = Color(0.03, 0.07, 0.15, 0.95)
 		sb.border_width_left = 2
 		sb.border_width_top = 2
 		sb.border_width_right = 2
@@ -337,13 +345,13 @@ func _refresh_hand_ui() -> void:
 		sb.border_color = p_color
 		sb.set_corner_radius_all(6)
 		sb.shadow_color = Color(p_color.r, p_color.g, p_color.b, 0.35)
-		sb.shadow_size = 5
+		sb.shadow_size = 4
 		btn.add_theme_stylebox_override("normal", sb)
 		
 		var sb_hover = sb.duplicate()
 		sb_hover.bg_color = Color(0.08, 0.16, 0.28, 0.98)
 		sb_hover.border_color = Color.WHITE
-		sb_hover.shadow_size = 8
+		sb_hover.shadow_size = 6
 		btn.add_theme_stylebox_override("hover", sb_hover)
 		
 		var sb_pressed = sb.duplicate()
@@ -351,15 +359,45 @@ func _refresh_hand_ui() -> void:
 		btn.add_theme_stylebox_override("pressed", sb_pressed)
 		
 		var sb_disabled = sb.duplicate()
-		sb_disabled.bg_color = Color(0.03, 0.05, 0.09, 0.8)
+		sb_disabled.bg_color = Color(0.02, 0.04, 0.08, 0.8)
 		sb_disabled.border_color = Color(0.2, 0.25, 0.35, 0.6)
 		sb_disabled.shadow_size = 0
 		btn.add_theme_stylebox_override("disabled", sb_disabled)
 		
-		btn.text = "%s\n[%s]\n%s %s" % [pid.to_upper(), p_tag.to_upper(), dmg_str, status_str]
-		btn.add_theme_color_override("font_color", p_color if can_click else Color(0.5, 0.55, 0.65))
 		btn.disabled = not can_click
 		btn.modulate = Color(1.1, 1.1, 1.1) if can_click else Color(0.65, 0.65, 0.75, 0.8)
+		
+		# Internal Card Layout: Card Art TextureRect on top + Neon Label below
+		var vbox = VBoxContainer.new()
+		vbox.name = "VBox"
+		vbox.set_anchors_preset(Control.PRESET_FULL_RECT)
+		vbox.alignment = BoxContainer.ALIGNMENT_CENTER
+		vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		vbox.add_theme_constant_override("separation", 1)
+		
+		var card_art = TextureRect.new()
+		card_art.name = "CardArt"
+		card_art.custom_minimum_size = Vector2(28, 24)
+		card_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		card_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		card_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var chip_tex = BnAtlas.get_chip_texture(pid)
+		if chip_tex:
+			card_art.texture = chip_tex
+		card_art.modulate = Color(1.1, 1.1, 1.1) if can_click else Color(0.5, 0.55, 0.65, 0.7)
+		vbox.add_child(card_art)
+		
+		var card_lbl = Label.new()
+		card_lbl.name = "CardLabel"
+		card_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		card_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		card_lbl.add_theme_font_size_override("font_size", 8)
+		card_lbl.add_theme_color_override("font_color", p_color if can_click else Color(0.5, 0.55, 0.65))
+		card_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		card_lbl.text = "%s\n%s %s" % [p_name.to_upper(), dmg_str, status_str]
+		vbox.add_child(card_lbl)
+		
+		btn.add_child(vbox)
 		
 		btn.pressed.connect(func():
 			_punch_btn(btn)
@@ -377,7 +415,7 @@ func _on_slot_cast(idx: int) -> void:
 		current_hand.remove_at(idx)
 		var pool = Global.get_active_loadout_prompts()
 		if pool.is_empty():
-			pool = ["Cannon", "QuickShot", "Spread", "Sword", "Barrier"]
+			pool = ["Tensor Beam", "Token Stream", "Multi-Head", "Zero-Shot", "Guardrail"]
 		var next_pid = pool.pick_random()
 		current_hand.append(next_pid)
 		_refresh_hand_ui()
@@ -473,20 +511,30 @@ func _show_prompt_hit_split_screen(enemy_name: String, damage: int, chip_name: S
 	var left_vbox = VBoxContainer.new()
 	left_vbox.set_anchors_preset(Control.PRESET_FULL_RECT)
 	left_vbox.alignment = BoxContainer.ALIGNMENT_CENTER
-	left_vbox.add_theme_constant_override("separation", 4)
+	left_vbox.add_theme_constant_override("separation", 2)
+	
+	var chip_tex = BnAtlas.get_chip_texture(chip_name)
+	if chip_tex:
+		var c_tr = TextureRect.new()
+		c_tr.texture = chip_tex
+		c_tr.custom_minimum_size = Vector2(40, 36)
+		c_tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		c_tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		c_tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		left_vbox.add_child(c_tr)
 	
 	var l_sub = Label.new()
 	l_sub.text = "⚡ OPERATOR ENGAGE"
 	l_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l_sub.add_theme_color_override("font_color", Color(0.3, 0.95, 1.0))
-	l_sub.add_theme_font_size_override("font_size", 13)
+	l_sub.add_theme_font_size_override("font_size", 12)
 	left_vbox.add_child(l_sub)
 	
 	var l_chip = Label.new()
 	l_chip.text = "[ %s ]" % (chip_name.to_upper() if chip_name != "" else "BATTLE PROMPT")
 	l_chip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l_chip.add_theme_color_override("font_color", Color(1.0, 1.0, 1.0))
-	l_chip.add_theme_font_size_override("font_size", 20)
+	l_chip.add_theme_font_size_override("font_size", 18)
 	left_vbox.add_child(l_chip)
 	
 	left_panel.add_child(left_vbox)
@@ -509,13 +557,23 @@ func _show_prompt_hit_split_screen(enemy_name: String, damage: int, chip_name: S
 	var right_vbox = VBoxContainer.new()
 	right_vbox.set_anchors_preset(Control.PRESET_FULL_RECT)
 	right_vbox.alignment = BoxContainer.ALIGNMENT_CENTER
-	right_vbox.add_theme_constant_override("separation", 4)
+	right_vbox.add_theme_constant_override("separation", 2)
+	
+	var v_tex = BnAtlas.get_texture("v_overlord")
+	if v_tex:
+		var v_tr = TextureRect.new()
+		v_tr.texture = v_tex
+		v_tr.custom_minimum_size = Vector2(48, 36)
+		v_tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		v_tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		v_tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		right_vbox.add_child(v_tr)
 	
 	var r_sub = Label.new()
 	r_sub.text = "💥 TARGET IMPACT: %s" % (enemy_name.to_upper() if enemy_name != "" else "VIRUS")
 	r_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	r_sub.add_theme_color_override("font_color", Color(1.0, 0.45, 0.55))
-	r_sub.add_theme_font_size_override("font_size", 13)
+	r_sub.add_theme_font_size_override("font_size", 12)
 	right_vbox.add_child(r_sub)
 	
 	var r_dmg = Label.new()
@@ -523,7 +581,7 @@ func _show_prompt_hit_split_screen(enemy_name: String, damage: int, chip_name: S
 	r_dmg.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	r_dmg.add_theme_color_override("font_color", Color(1.0, 0.9, 0.15))
 	r_dmg.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
-	r_dmg.add_theme_font_size_override("font_size", 22)
+	r_dmg.add_theme_font_size_override("font_size", 20)
 	right_vbox.add_child(r_dmg)
 	
 	right_panel.add_child(right_vbox)

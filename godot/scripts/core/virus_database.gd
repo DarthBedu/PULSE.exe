@@ -23,15 +23,15 @@ const TYPES: Dictionary = {
 	"trojan": {
 		"id": "trojan", "name": "Trojan", "tag": "disguised",
 		"hp": 55, "fire": 2.6, "dmg": 16, "move": 1.1,
-		"art": "spike", "tint": Color("#5fa8a0"), "boss": false,
-		"tele_type": "RAM", "tele_sec": 1.3,
+		"art": "overlord", "tint": Color.WHITE, "boss": false,
+		"tele_type": "DASH", "tele_sec": 1.3,
 		"weak": "", "resist": "",
 		"disguise": true, "ram": true
 	},
 	"trojan_tut": {
 		"id": "trojan_tut", "name": "Trojan", "tag": "tutorial",
 		"hp": 50, "fire": 2.8, "dmg": 10, "move": 1.2,
-		"art": "spike", "tint": Color("#5fa8a0"), "boss": false,
+		"art": "overlord", "tint": Color.WHITE, "boss": false,
 		"tele_type": "DASH", "tele_sec": 1.2,
 		"weak": "", "resist": "",
 		"tutorial": true, "ram": true
@@ -300,13 +300,13 @@ const STORY_FIGHTS: Dictionary = {
 		"id": "tut", "chapter": 0, "name": "SANDBOX: GUIDED CALIBRATION",
 		"sector_color": Color("#19c3b1"), "tutorial": true,
 		"enemies": [["trojan_tut", 4, 1]], "traps": {},
-		"reward_tokens": 20, "reward_chip": "QuickShot", "scrap": "s01"
+		"reward_tokens": 20, "reward_chip": "Token Stream", "scrap": "s01"
 	},
 	"c1_f1": {
 		"id": "c1_f1", "chapter": 1, "name": "TASK SECTOR: STRAY",
 		"sector_color": Color("#19c3b1"),
 		"enemies": [["snoozle", 4, 1]], "traps": {},
-		"reward_tokens": 50, "reward_chip": "QuickShot", "scrap": "s01"
+		"reward_tokens": 50, "reward_chip": "Token Stream", "scrap": "s01"
 	},
 	"c2_f1": {
 		"id": "c2_f1", "chapter": 2, "name": "TASK SECTOR: PILE-UP",

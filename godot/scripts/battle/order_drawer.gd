@@ -31,11 +31,17 @@ func _refresh_slots() -> void:
 		var p_col = PromptData.TAG_COLORS.get(p_tag, Color.WHITE)
 		
 		var btn = Button.new()
-		btn.custom_minimum_size = Vector2(0, 38)
+		btn.custom_minimum_size = Vector2(0, 42)
 		btn.add_theme_font_size_override("font_size", 11)
 		
+		var chip_tex = BnAtlas.get_chip_texture(pid)
+		if chip_tex:
+			btn.icon = chip_tex
+			btn.expand_icon = true
+		
+		var p_name = pinfo.get("name", pid)
 		var sel_mark = "▶ " if idx == selected_index else ""
-		btn.text = "%sSlot %d: %s [%s] - %d DMG" % [sel_mark, idx + 1, pid, p_tag, pinfo.get("damage", 0)]
+		btn.text = " %sSlot %d: %s [%s] - %d DMG" % [sel_mark, idx + 1, p_name, p_tag, pinfo.get("damage", 0)]
 		btn.add_theme_color_override("font_color", p_col)
 		if idx == selected_index:
 			btn.modulate = Color(1.2, 1.2, 0.4)

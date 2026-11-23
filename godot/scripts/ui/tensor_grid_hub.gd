@@ -66,17 +66,28 @@ func _refresh_loadout_display() -> void:
 		
 		var vbox = VBoxContainer.new()
 		vbox.alignment = BoxContainer.ALIGNMENT_CENTER
+		vbox.add_theme_constant_override("separation", 1)
 		
+		var chip_tex = BnAtlas.get_chip_texture(pid)
+		if chip_tex:
+			var tr = TextureRect.new()
+			tr.texture = chip_tex
+			tr.custom_minimum_size = Vector2(24, 22)
+			tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			vbox.add_child(tr)
+		
+		var p_name = pinfo.get("name", pid)
 		var name_lbl = Label.new()
-		name_lbl.text = pid
-		name_lbl.add_theme_font_size_override("font_size", 9)
+		name_lbl.text = p_name
+		name_lbl.add_theme_font_size_override("font_size", 8)
 		name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		vbox.add_child(name_lbl)
 		
 		var tag_lbl = Label.new()
 		tag_lbl.text = p_tag
 		tag_lbl.modulate = p_color
-		tag_lbl.add_theme_font_size_override("font_size", 8)
+		tag_lbl.add_theme_font_size_override("font_size", 7)
 		tag_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		vbox.add_child(tag_lbl)
 		
@@ -98,7 +109,7 @@ func _on_daily_pressed() -> void:
 		"name": "DAILY VIRUS PATROL",
 		"enemies": [["drone", 4, 1], ["blob", 5, 0]],
 		"traps": {},
-		"reward": "Cannon",
+		"reward": "Tensor Beam",
 		"tokens": 50,
 		"exp": 100
 	}
@@ -127,7 +138,7 @@ func _on_tutorial_pressed() -> void:
 		"name": "GUIDED CALIBRATION // TROJAN",
 		"enemies": [["trojan_tut", 4, 1]],
 		"traps": {},
-		"reward": "QuickShot",
+		"reward": "Token Stream",
 		"tokens": 20,
 		"exp": 50,
 		"is_tutorial": true

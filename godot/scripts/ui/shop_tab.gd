@@ -125,6 +125,16 @@ func _create_item_card(id: String, item_name: String, tag: String, price: int, i
 	
 	var vbox = VBoxContainer.new()
 	vbox.alignment = BoxContainer.ALIGNMENT_CENTER
+	vbox.add_theme_constant_override("separation", 1)
+	
+	var chip_tex = BnAtlas.get_chip_texture(id)
+	if chip_tex:
+		var tr = TextureRect.new()
+		tr.texture = chip_tex
+		tr.custom_minimum_size = Vector2(28, 24)
+		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		vbox.add_child(tr)
 	
 	var name_lbl = Label.new()
 	name_lbl.text = item_name
@@ -171,6 +181,16 @@ func _create_inventory_card(id: String, item_name: String, tag: String, count: i
 	
 	var vbox = VBoxContainer.new()
 	vbox.alignment = BoxContainer.ALIGNMENT_CENTER
+	vbox.add_theme_constant_override("separation", 1)
+	
+	var chip_tex = BnAtlas.get_chip_texture(id)
+	if chip_tex:
+		var tr = TextureRect.new()
+		tr.texture = chip_tex
+		tr.custom_minimum_size = Vector2(28, 24)
+		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		vbox.add_child(tr)
 	
 	var name_lbl = Label.new()
 	name_lbl.text = item_name

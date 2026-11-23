@@ -3,7 +3,7 @@ class_name BnAtlas
 
 ## Exact Sprite Atlas Registry from bn_assets.js & iris_tensorgrid_fx.png
 
-const BN_ASSETS_PATH = "res://assets/sprites/bn_assets.png"
+const BN_ASSETS_PATH = "res://assets/sprites/tensor_grid/enemy/bn_assets.png"
 const IRIS_BATTLE_SHEET_PATH = "res://assets/sprites/iris_tensorgrid.png"
 const IRIS_FX_SHEET_PATH = "res://assets/sprites/iris_tensorgrid_fx.png"
 
@@ -46,16 +46,25 @@ const REGIONS: Dictionary = {
 	"v_lacuna_atk": Rect2i(642, 384, 128, 128)
 }
 
-# Maps canonical Battle Prompts without dedicated card art to their closest visual card icon
+# Maps canonical AI Battle Prompts and legacy names to their card art in bn_assets.png
 const CHIP_ART_MAP: Dictionary = {
+	"Tensor Beam": "chip_Cannon",
 	"Cannon": "chip_Cannon",
+	"Multi-Head": "chip_Spread",
 	"Spread": "chip_Spread",
+	"Checkpoint": "chip_Heal",
 	"Heal": "chip_Heal",
+	"Latent Warp": "chip_Jump",
 	"Jump": "chip_Jump",
+	"Guardrail": "chip_Barrier",
 	"Barrier": "chip_Barrier",
+	"Adversarial": "chip_Bomb",
 	"Bomb": "chip_Bomb",
+	"Zero-Shot": "chip_Sword",
 	"Sword": "chip_Sword",
+	"Token Stream": "chip_Cannon",
 	"QuickShot": "chip_Cannon",
+	"Rate Limit": "chip_Barrier",
 	"Snooze": "chip_Barrier",
 	"Tick": "chip_Cannon",
 	"Clearout": "chip_Spread",

@@ -93,8 +93,16 @@ const THEMES: Dictionary = {
 }
 
 # Prompt Collection (Prompt ID -> quantity owned)
-# Starter set gives: Cannon x5, Spread x4, Heal x4
+# Starter set gives: Tensor Beam x5, Multi-Head x4, Checkpoint x4
 var collection: Dictionary = {
+	"Tensor Beam": 5,
+	"Multi-Head": 4,
+	"Checkpoint": 4,
+	"Zero-Shot": 2,
+	"Guardrail": 2,
+	"Token Stream": 1,
+	"Rate Limit": 1,
+	# Backward-compat aliases
 	"Cannon": 5,
 	"Spread": 4,
 	"Heal": 4,
@@ -106,12 +114,12 @@ var collection: Dictionary = {
 
 # 6 Named Custom Loadouts (each holding 5 prompt IDs)
 var loadouts: Array = [
-	{"name": "Standard", "prompts": ["Cannon", "Cannon", "Spread", "Sword", "Heal"]},
-	{"name": "Buster Strike", "prompts": ["Cannon", "Cannon", "QuickShot", "Spread", "Cannon"]},
-	{"name": "Tactical", "prompts": ["Barrier", "Snooze", "Sword", "Heal", "Cannon"]},
-	{"name": "Slot 4", "prompts": ["Cannon", "Spread", "Heal", "Barrier", "QuickShot"]},
-	{"name": "Slot 5", "prompts": ["Cannon", "Cannon", "Spread", "Spread", "Heal"]},
-	{"name": "Slot 6", "prompts": ["Cannon", "Sword", "Sword", "Barrier", "Heal"]}
+	{"name": "Standard", "prompts": ["Tensor Beam", "Tensor Beam", "Multi-Head", "Zero-Shot", "Checkpoint"]},
+	{"name": "Neural Stream", "prompts": ["Tensor Beam", "Token Stream", "Multi-Head", "Zero-Shot", "Guardrail"]},
+	{"name": "Safety Core", "prompts": ["Guardrail", "Rate Limit", "Zero-Shot", "Checkpoint", "Tensor Beam"]},
+	{"name": "Slot 4", "prompts": ["Tensor Beam", "Multi-Head", "Checkpoint", "Guardrail", "Token Stream"]},
+	{"name": "Slot 5", "prompts": ["Tensor Beam", "Tensor Beam", "Multi-Head", "Multi-Head", "Checkpoint"]},
+	{"name": "Slot 6", "prompts": ["Tensor Beam", "Zero-Shot", "Zero-Shot", "Guardrail", "Checkpoint"]}
 ]
 var active_loadout_index: int = 0
 
@@ -365,7 +373,7 @@ func get_active_loadout() -> Dictionary:
 
 func get_active_loadout_prompts() -> Array:
 	var lo = get_active_loadout()
-	return lo.get("prompts", ["Cannon", "Cannon", "Spread", "Sword", "Heal"])
+	return lo.get("prompts", ["Tensor Beam", "Token Stream", "Multi-Head", "Zero-Shot", "Guardrail"])
 
 func set_active_loadout(index: int) -> void:
 	if index >= 0 and index < loadouts.size():
