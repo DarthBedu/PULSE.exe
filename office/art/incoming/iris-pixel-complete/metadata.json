@@ -1,0 +1,154 @@
+{
+  "group_id": "dc9fc43c-da74-417a-94a6-5a6f8723d762",
+  "states": [
+    {
+      "character": {
+        "id": "12ae7682-0fe9-4c9b-846a-c13ff4518a4d",
+        "name": "Idle",
+        "prompt": "1. Cute female mature character\n2. Dark blue with teal strike bobcut short hair\n3. Green eye\n4. Have calm looks on her face\n5. Looks like Personal Assitant\n6. Will be use in game/app where user able to interact with it and fight virus together.\n7. Doesnt look chibi",
+        "size": {
+          "width": 128,
+          "height": 128
+        },
+        "template_id": "mannequin",
+        "directions": 8,
+        "view": "low top-down",
+        "created_at": "2026-11-14T09:24:54.127575+00:00"
+      },
+      "folder": "Idle",
+      "frames": {
+        "rotations": {
+          "south": "Idle/rotations/south.png",
+          "south-east": "Idle/rotations/south-east.png",
+          "east": "Idle/rotations/east.png",
+          "north-east": "Idle/rotations/north-east.png",
+          "north": "Idle/rotations/north.png",
+          "north-west": "Idle/rotations/north-west.png",
+          "west": "Idle/rotations/west.png",
+          "south-west": "Idle/rotations/south-west.png"
+        },
+        "animations": {
+          "idle-tablet-check": {
+            "east": [
+              "Idle/animations/idle-tablet-check/east/frame_000.png",
+              "Idle/animations/idle-tablet-check/east/frame_001.png",
+              "Idle/animations/idle-tablet-check/east/frame_002.png",
+              "Idle/animations/idle-tablet-check/east/frame_003.png",
+              "Idle/animations/idle-tablet-check/east/frame_004.png",
+              "Idle/animations/idle-tablet-check/east/frame_005.png",
+              "Idle/animations/idle-tablet-check/east/frame_006.png",
+              "Idle/animations/idle-tablet-check/east/frame_007.png",
+              "Idle/animations/idle-tablet-check/east/frame_008.png"
+            ]
+          },
+          "hologram-blade": {
+            "east": [
+              "Idle/animations/hologram-blade/east/frame_000.png",
+              "Idle/animations/hologram-blade/east/frame_001.png",
+              "Idle/animations/hologram-blade/east/frame_002.png",
+              "Idle/animations/hologram-blade/east/frame_003.png",
+              "Idle/animations/hologram-blade/east/frame_004.png",
+              "Idle/animations/hologram-blade/east/frame_005.png",
+              "Idle/animations/hologram-blade/east/frame_006.png",
+              "Idle/animations/hologram-blade/east/frame_007.png",
+              "Idle/animations/hologram-blade/east/frame_008.png"
+            ]
+          },
+          "grid-dash": {
+            "east": [
+              "Idle/animations/grid-dash/east/frame_000.png",
+              "Idle/animations/grid-dash/east/frame_001.png",
+              "Idle/animations/grid-dash/east/frame_002.png",
+              "Idle/animations/grid-dash/east/frame_003.png",
+              "Idle/animations/grid-dash/east/frame_004.png",
+              "Idle/animations/grid-dash/east/frame_005.png",
+              "Idle/animations/grid-dash/east/frame_006.png",
+              "Idle/animations/grid-dash/east/frame_007.png",
+              "Idle/animations/grid-dash/east/frame_008.png"
+            ]
+          },
+          "tablet-shoot": {
+            "east": [
+              "Idle/animations/tablet-shoot/east/frame_000.png",
+              "Idle/animations/tablet-shoot/east/frame_001.png",
+              "Idle/animations/tablet-shoot/east/frame_002.png",
+              "Idle/animations/tablet-shoot/east/frame_003.png",
+              "Idle/animations/tablet-shoot/east/frame_004.png",
+              "Idle/animations/tablet-shoot/east/frame_005.png",
+              "Idle/animations/tablet-shoot/east/frame_006.png",
+              "Idle/animations/tablet-shoot/east/frame_007.png",
+              "Idle/animations/tablet-shoot/east/frame_008.png"
+            ]
+          },
+          "tablet-charge": {
+            "east": [
+              "Idle/animations/tablet-charge/east/frame_000.png",
+              "Idle/animations/tablet-charge/east/frame_001.png",
+              "Idle/animations/tablet-charge/east/frame_002.png",
+              "Idle/animations/tablet-charge/east/frame_003.png",
+              "Idle/animations/tablet-charge/east/frame_004.png",
+              "Idle/animations/tablet-charge/east/frame_005.png",
+              "Idle/animations/tablet-charge/east/frame_006.png",
+              "Idle/animations/tablet-charge/east/frame_007.png",
+              "Idle/animations/tablet-charge/east/frame_008.png"
+            ]
+          },
+          "Sprint_forward_across_the_ground_plant_the_lead_fo": {
+            "east": [
+              "Idle/animations/Sprint_forward_across_the_ground_plant_the_lead_fo/east/frame_000.png",
+              "Idle/animations/Sprint_forward_across_the_ground_plant_the_lead_fo/east/frame_001.png",
+              "Idle/animations/Sprint_forward_across_the_ground_plant_the_lead_fo/east/frame_002.png",
+              "Idle/animations/Sprint_forward_across_the_ground_plant_the_lead_fo/east/frame_003.png",
+              "Idle/animations/Sprint_forward_across_the_ground_plant_the_lead_fo/east/frame_004.png",
+              "Idle/animations/Sprint_forward_across_the_ground_plant_the_lead_fo/east/frame_005.png",
+              "Idle/animations/Sprint_forward_across_the_ground_plant_the_lead_fo/east/frame_006.png",
+              "Idle/animations/Sprint_forward_across_the_ground_plant_the_lead_fo/east/frame_007.png",
+              "Idle/animations/Sprint_forward_across_the_ground_plant_the_lead_fo/east/frame_008.png"
+            ]
+          },
+          "defeat-collapse": {
+            "east": [
+              "Idle/animations/defeat-collapse/east/frame_000.png",
+              "Idle/animations/defeat-collapse/east/frame_001.png",
+              "Idle/animations/defeat-collapse/east/frame_002.png",
+              "Idle/animations/defeat-collapse/east/frame_003.png",
+              "Idle/animations/defeat-collapse/east/frame_004.png",
+              "Idle/animations/defeat-collapse/east/frame_005.png",
+              "Idle/animations/defeat-collapse/east/frame_006.png",
+              "Idle/animations/defeat-collapse/east/frame_007.png",
+              "Idle/animations/defeat-collapse/east/frame_008.png"
+            ]
+          },
+          "floating-tablet-stance": {
+            "east": [
+              "Idle/animations/floating-tablet-stance/east/frame_000.png",
+              "Idle/animations/floating-tablet-stance/east/frame_001.png",
+              "Idle/animations/floating-tablet-stance/east/frame_002.png",
+              "Idle/animations/floating-tablet-stance/east/frame_003.png",
+              "Idle/animations/floating-tablet-stance/east/frame_004.png",
+              "Idle/animations/floating-tablet-stance/east/frame_005.png",
+              "Idle/animations/floating-tablet-stance/east/frame_006.png",
+              "Idle/animations/floating-tablet-stance/east/frame_007.png",
+              "Idle/animations/floating-tablet-stance/east/frame_008.png"
+            ]
+          },
+          "hurt-recoil": {
+            "east": [
+              "Idle/animations/hurt-recoil/east/frame_000.png",
+              "Idle/animations/hurt-recoil/east/frame_001.png",
+              "Idle/animations/hurt-recoil/east/frame_002.png",
+              "Idle/animations/hurt-recoil/east/frame_003.png",
+              "Idle/animations/hurt-recoil/east/frame_004.png",
+              "Idle/animations/hurt-recoil/east/frame_005.png",
+              "Idle/animations/hurt-recoil/east/frame_006.png",
+              "Idle/animations/hurt-recoil/east/frame_007.png",
+              "Idle/animations/hurt-recoil/east/frame_008.png"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "export_version": "3.1",
+  "export_date": "2026-11-20T09:26:07.277120"
+}

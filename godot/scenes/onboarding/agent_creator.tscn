@@ -1,0 +1,188 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/onboarding/agent_creator.gd" id="1_agent_creator"]
+[ext_resource type="Texture2D" path="res://assets/sprites/binary_particle.png" id="2_binary"]
+[ext_resource type="Texture2D" path="res://assets/sprites/creator/p_body_base.png" id="3_body"]
+
+[node name="AgentCreator" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_agent_creator")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.012, 0.02, 0.04, 0.98)
+
+[node name="TechWomb" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="BinaryParticles" type="CPUParticles2D" parent="TechWomb"]
+position = Vector2(240, 420)
+amount = 40
+lifetime = 3.2
+preprocess = 1.5
+texture = ExtResource("2_binary")
+emission_shape = 3
+emission_rect_extents = Vector2(160, 16)
+direction = Vector2(0, -1)
+spread = 8.0
+gravity = Vector2(0, -30)
+initial_velocity_min = 18.0
+initial_velocity_max = 44.0
+scale_amount_min = 0.8
+scale_amount_max = 1.4
+color = Color(0.2, 0.9, 1, 0.65)
+
+[node name="Spotlight" type="ColorRect" parent="TechWomb"]
+layout_mode = 0
+offset_left = 90.0
+offset_top = 130.0
+offset_right = 390.0
+offset_bottom = 400.0
+color = Color(0.06, 0.22, 0.42, 0.35)
+
+[node name="StasisBeam" type="ColorRect" parent="TechWomb"]
+layout_mode = 0
+offset_left = 165.0
+offset_top = 170.0
+offset_right = 315.0
+offset_bottom = 390.0
+color = Color(0.08, 0.5, 0.85, 0.25)
+
+[node name="StasisFloor" type="ColorRect" parent="TechWomb"]
+layout_mode = 0
+offset_left = 130.0
+offset_top = 386.0
+offset_right = 350.0
+offset_bottom = 390.0
+color = Color(0.25, 0.85, 1, 0.8)
+
+[node name="FloorRings" type="ColorRect" parent="TechWomb"]
+layout_mode = 0
+offset_left = 110.0
+offset_top = 390.0
+offset_right = 370.0
+offset_bottom = 392.0
+color = Color(0.15, 0.5, 0.8, 0.5)
+
+[node name="StageSprite" type="Sprite2D" parent="TechWomb"]
+texture_filter = 0
+position = Vector2(240, 290)
+scale = Vector2(2.5, 2.5)
+texture = ExtResource("3_body")
+
+[node name="HeaderTitle" type="Label" parent="."]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 24.0
+offset_bottom = 48.0
+grow_horizontal = 2
+theme_override_colors/font_color = Color(0.25, 0.9, 1, 1)
+theme_override_font_sizes/font_size = 13
+text = "CYBER-PET // AGENT MATRIX CUSTOMIZATION"
+horizontal_alignment = 1
+
+[node name="CloseBtn" type="Button" parent="."]
+custom_minimum_size = Vector2(38, 38)
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -50.0
+offset_top = 18.0
+offset_right = -12.0
+offset_bottom = 56.0
+grow_horizontal = 0
+theme_override_colors/font_color = Color(0.8, 0.9, 1, 1)
+theme_override_font_sizes/font_size = 14
+text = "✕"
+
+[node name="CustomizationCard" type="PanelContainer" parent="."]
+custom_minimum_size = Vector2(400, 240)
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -200.0
+offset_top = -280.0
+offset_right = 200.0
+offset_bottom = -30.0
+grow_horizontal = 2
+grow_vertical = 0
+
+[node name="Margin" type="MarginContainer" parent="CustomizationCard"]
+layout_mode = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 10
+
+[node name="VBox" type="VBoxContainer" parent="CustomizationCard/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="CategoryTabs" type="HBoxContainer" parent="CustomizationCard/Margin/VBox"]
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="TabGender" type="Button" parent="CustomizationCard/Margin/VBox/CategoryTabs"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 10
+text = "BODY"
+
+[node name="TabFace" type="Button" parent="CustomizationCard/Margin/VBox/CategoryTabs"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 10
+text = "FACE"
+
+[node name="TabHair" type="Button" parent="CustomizationCard/Margin/VBox/CategoryTabs"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 10
+text = "HAIR"
+
+[node name="TabColor" type="Button" parent="CustomizationCard/Margin/VBox/CategoryTabs"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 10
+text = "COLOR"
+
+[node name="TabOutfit" type="Button" parent="CustomizationCard/Margin/VBox/CategoryTabs"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 10
+text = "OUTFIT"
+
+[node name="OptionsContainer" type="HBoxContainer" parent="CustomizationCard/Margin/VBox"]
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 6
+alignment = 1
+
+[node name="ConfirmLookBtn" type="Button" parent="CustomizationCard/Margin/VBox"]
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 12
+text = "SAVE & APPLY APPEARANCE >>"

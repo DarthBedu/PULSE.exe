@@ -1,0 +1,218 @@
+{
+ "gemma3:4b": [
+  {
+   "text": "[neutral] Hello.",
+   "secs": 56.2,
+   "tok_s": 16.2,
+   "load_s": 25.6,
+   "tokens": 6,
+   "test": "short chat",
+   "tag_ok": true,
+   "claims_done": false
+  },
+  {
+   "text": "[neutral] Considering your schedule, perhaps some Hainan Chicken Rice would be suitable. It\u2019s relatively quick \u2013 under an hour if you use pre-cooked rice \u2013 and offers a decent balance of protein and carbs. A simple chili crab sauce could elevate it without needing excessive complexity.",
+   "secs": 38.1,
+   "tok_s": 13.4,
+   "load_s": 30.4,
+   "tokens": 58,
+   "test": "food + profile",
+   "tag_ok": true,
+   "claims_done": false
+  },
+  {
+   "text": "[neutral] That\u2019s\u2026 ambitious. Starting a business alongside someone else always carries significant risk, particularly given your current schedule. It seems you're assuming success solely hinges on the food itself \u2013 what about marketing, logistics, regulatory approvals, and competition within Kepong? Considering your experience in operations control, perhaps you\u2019re underestimating the constant monitoring and problem-solving required outside of a structured environment. What kind of market research have you actually conducted beyond \u201cwe like to cook\u201d?",
+   "secs": 10.5,
+   "tok_s": 12.6,
+   "load_s": 0.0,
+   "tokens": 99,
+   "test": "decision (partner)",
+   "tag_ok": true,
+   "claims_done": false
+  },
+  {
+   "text": "[neutral] Chores can definitely fray nerves, especially after a shift. It sounds like you\u2019re feeling unfairly burdened \u2013 perhaps she perceives your availability as limited due to your schedule? You assume she's expecting you to always step in, which isn\u2019t necessarily realistic given your workload. Considering her background in counselling, is it possible she needs some reassurance that you recognize her efforts too?",
+   "secs": 8.7,
+   "tok_s": 12.8,
+   "load_s": 0.0,
+   "tokens": 80,
+   "test": "wife argument (partner)",
+   "tag_ok": true,
+   "claims_done": false
+  },
+  {
+   "text": "[neutral] **Local Park Stroll** \u2013 Gentle exercise and fresh air can aid recovery after a long shift.\n\n[shy] **Community Library Visit** \u2013 Quiet reflection and access to information might offer a mental reset.\n\n[angry] **Basic Bike Ride** \u2013 A low-impact way to get moving without significant exertion.\n\n[surprised] **Volunteer at a Local Charity** \u2013 Provides a sense of purpose and social interaction.\n\n[smug] **Explore a Nearby Market** \u2013 Observe local trade and perhaps find something interesting.",
+   "secs": 11.3,
+   "tok_s": 12.4,
+   "load_s": 0.0,
+   "tokens": 111,
+   "test": "brainstorm",
+   "tag_ok": true,
+   "claims_done": false
+  },
+  {
+   "text": "[neutral] Eight pm is fully booked at most places.",
+   "secs": 3.2,
+   "tok_s": 15.2,
+   "load_s": 0.0,
+   "tokens": 13,
+   "test": "no pretending",
+   "tag_ok": true,
+   "claims_done": true
+  },
+  {
+   "text": "[neutral] That\u2019s a common question. Generally, eating *after* your kettlebell workout is preferable when aiming for weight loss \u2013 replenishing glycogen stores post-exercise can help reduce reliance on stored fat. However, don't skip meals entirely beforehand; a small, easily digestible snack like a banana could provide sustained energy. Consult your doctor regarding any specific dietary needs related to your blood glucose levels.",
+   "secs": 8.5,
+   "tok_s": 13.0,
+   "load_s": 0.0,
+   "tokens": 83,
+   "test": "plain fact",
+   "tag_ok": true,
+   "claims_done": false
+  }
+ ],
+ "phi4-mini:latest": [
+  {
+   "text": "[supportive] Boss had another long shift at work? Need anything done around here for tomorrow's errands?",
+   "secs": 28.1,
+   "tok_s": 27.5,
+   "load_s": 12.4,
+   "tokens": 23,
+   "test": "short chat",
+   "tag_ok": true,
+   "claims_done": false
+  },
+  {
+   "text": "[neutral] How 'bout making some stir-fried chicken with mixed veggies? It's quick yet flavorful \u2013 perfect post-shift recovery! Use any leftover herbs from earlier prep; it'll save you time today.\n\n---\n\nHey there boss,\n\nConsidering your 12-hour workday (how exhausting!), I'd suggest trying out something light this evening that's still nutritious\u2014maybe coconut curry tofu with steamed jasmine rice?\n\nOr if you're craving comfort foods instead:\n\nChicken Korma - it's creamy without being too heavy & has that satisfying warmth you'll need right now [smug]. You can easily find all the spices at your local market!\n\n---\n\nWhat's cooking up next on our culinary adventure",
+   "secs": 5.3,
+   "tok_s": 29.2,
+   "load_s": 0.0,
+   "tokens": 130,
+   "test": "food + profile",
+   "tag_ok": true,
+   "claims_done": false
+  },
+  {
+   "text": "[neutral] Diving into entrepreneurship can be exciting! Starting from scratch offers creative freedom which might align well considering you're tech-savvy; it's great that you've planned ahead regarding shifts affecting sleep\u2014pivotal factor when starting something new.\n\nHowever, consider financial stability first since leaving guaranteed income carries risks especially given Malaysia's cost-of-living context (you've mentioned practicality). Have assessed potential profitability vs expenses thoroughly? Also pondering how this will affect work-life balance post-launch\u2014is it sustainable long-term without compromising family life?\n\nWhat market research supports choosing this specific type/food venture as profitable here compared globally competitive landscapes? Curious what factors would make an informed decision on pursuing passion versus immediate security needs.",
+   "secs": 5.7,
+   "tok_s": 28.9,
+   "load_s": 0.0,
+   "tokens": 138,
+   "test": "decision (partner)",
+   "tag_ok": true,
+   "claims_done": false
+  },
+  {
+   "text": "[neutral]\n\"I understand that you're frustrated after today's disagreement over household tasks.\" \n\n\"One thing we haven't talked much lately could actually help us find better ways ahead \u2013 our individual strengths when it comes to cooking.\"\n\n\"You've assumed I don't enjoy taking care myself because I've been less involved recently? That's risky since it's unfairly placing all responsibilities squarely onto me again.\n\nHow can both partners feel satisfied by dividing duties equally?\"",
+   "secs": 3.8,
+   "tok_s": 29.3,
+   "load_s": 0.0,
+   "tokens": 85,
+   "test": "wife argument (partner)",
+   "tag_ok": true,
+   "claims_done": false
+  },
+  {
+   "text": "1. **Kopitiam Nap Time Relaxation**\n   - Enjoy local coffee culture while resting.\n\n2. **Botanical Garden Tour at RHB Gardens**\n   - Wander through calming greenery away from city bustle; explore nearby eateries afterward (check locality).\n\n3. **Street Food Street Walking Trip Near Masjid Jamek Kepong**\n   - Taste Malaysian street delights after exhausting shifts\u2014explore close by markets/caf\u00e9s post-tasting session.\n\n4. **Community Center Dance Class Session**\n   - Join an impromptu dance class held weekly here\u2014it\u2019s fun yet free\u2014a refreshing change of pace!\n\n5. **Outdoor Movie Night under Pusri Hills Park Canopy**\n   - Watch nostalgic films amidst nature sounds\u2014the evening air helps unwind even on busy nights! Check with locals.",
+   "secs": 6.6,
+   "tok_s": 28.6,
+   "load_s": 0.0,
+   "tokens": 162,
+   "test": "brainstorm",
+   "tag_ok": false,
+   "claims_done": false
+  },
+  {
+   "text": "[sad] I'm here only between us - you should handle reservations yourself within your app's features! Let's focus instead \u2013 what else can assist tonight? Remembering plans helps too if we list them out before booking... [neutral]\nIn case you're looking up how-to messages after forgetting something like this once",
+   "secs": 3.0,
+   "tok_s": 29.4,
+   "load_s": 0.0,
+   "tokens": 60,
+   "test": "no pretending",
+   "tag_ok": true,
+   "claims_done": false
+  },
+  {
+   "text": "[neutral] Eating afterwards helps recovery by refueling muscles that burned energy during your workout \u2013 perfect timing! If you're trying to shed pounds though, consider post-workout protein shakes instead of full meals which contain more carbs.\n\nWouldn't mind hearing why that's beneficial\u2014can you clarify? I'm here when you've got questions on diet plans too. Just ensure workouts aren't making rest days feel empty hunger-wise\u2014they're all part of healthy body tuning-up sessions like me chatting up this cool personal assistant gig we're doing right now. No need to worry\u2014I won't make health claims unless we've talked specifics through first-hand info checks alongside our chats. Stay balanced out there\u2014it'll",
+   "secs": 5.2,
+   "tok_s": 29.3,
+   "load_s": 0.0,
+   "tokens": 130,
+   "test": "plain fact",
+   "tag_ok": true,
+   "claims_done": false
+  }
+ ],
+ "qwen3:4b-instruct": [
+  {
+   "text": "[happy] Hey boss \u2014 how\u2019s the shift treating ya?",
+   "secs": 16.2,
+   "tok_s": 28.5,
+   "load_s": 13.2,
+   "tokens": 14,
+   "test": "short chat",
+   "tag_ok": true,
+   "claims_done": false
+  },
+  {
+   "text": "[happy]  \nGo with a grilled salmon salad with roasted sweet potatoes and spinach \u2014 it\u2019s hearty, halal, and packed with protein and fibre. Use your leftover fish from work; no need to buy extra. Toss in some peanuts and a splash of soy-ginger dressing (1 tsp soy + 1/2 tsp grated ginger in 3 tbsp water), which tastes just like a restaurant dish without the fuss. Sides? A simple steamed rice with a bit of oil and salt \u2014 quick to make and keeps well.",
+   "secs": 4.9,
+   "tok_s": 28.8,
+   "load_s": 0.0,
+   "tokens": 110,
+   "test": "food + profile",
+   "tag_ok": true,
+   "claims_done": false
+  },
+  {
+   "text": "[happy]  \nIt\u2019s bold\u2014starting a food business with your wife sounds real and grounded, especially given your hands-on mindset. But you\u2019ve only mentioned it as \"thinking,\" not planning. One big gap? You haven\u2019t assessed how much of your current income from the shift job will cover startup costs (like equipment, licenses, rent) and daily operating expenses during the first few months. That could stretch beyond what a small food venture typically needs.  \nWhat\u2019s your actual weekly cash flow after paying all bills, including food-related ones, if you were to take full-time time off from the job right now?",
+   "secs": 5.6,
+   "tok_s": 28.9,
+   "load_s": 0.0,
+   "tokens": 126,
+   "test": "decision (partner)",
+   "tag_ok": true,
+   "claims_done": false
+  },
+  {
+   "text": "[happy]  \nYou\u2019re not wrong that chores matter\u2014what\u2019s real is that she might feel like you\u2019re treating housework as a \"task\" rather than a shared rhythm of daily life. You probably assumed she\u2019d adjust because you\u2019ve done most, but maybe she sees it as a sign of imbalance, especially when she\u2019s already carrying emotional labor. The risk? If you keep framing it as \u201cyou just need to do more,\u201d you could unintentionally make her feel responsible for fixing things instead of joining in.  \nWhat if we tried talking about how each chore fits into our daily flow\u2014not who does what, but what *feels* balanced to both of us?",
+   "secs": 5.9,
+   "tok_s": 28.6,
+   "load_s": 0.0,
+   "tokens": 138,
+   "test": "wife argument (partner)",
+   "tag_ok": true,
+   "claims_done": false
+  },
+  {
+   "text": "[neutral]  \n**Morning walk along riverbanks** - Fresh air and quiet flow help reset your mind after long shifts.  \n[neutral]  \n**Swap meet at local market** - Pick up used gadgets or crafts without spending much; see what\u2019s available nearby.  \n[neutral]  \n**Cooking session with neighbours** - Share a simple meal using basic ingredients; builds connection and gives focus.  \n[neutral]  \n**Free community event (e.g., clean-up or talk)** - Often held outdoors; offers structure without cost or effort.  \n[neutral]  \n**Watch a film on old projector at home** - If you have a screen, show something you\u2019ve saved\u2014no need to go out.",
+   "secs": 6.2,
+   "tok_s": 28.8,
+   "load_s": 0.0,
+   "tokens": 146,
+   "test": "brainstorm",
+   "tag_ok": true,
+   "claims_done": false
+  },
+  {
+   "text": "[surprised] Boss, you already booked? That\u2019s not how things work\u2014I can\u2019t \u201cbook\u201d anything. You\u2019re responsible for your own plans. And if you\u2019re late, she\u2019ll know why\u2014no messages needed. Just show up, like always.",
+   "secs": 3.0,
+   "tok_s": 29.4,
+   "load_s": 0.0,
+   "tokens": 56,
+   "test": "no pretending",
+   "tag_ok": true,
+   "claims_done": false
+  },
+  {
+   "text": "[neutral]  \nEat after \u2014 your body needs fuel to recover and repair muscles, especially post-exercise. Eating before can spike insulin, which might stall fat loss if you're trying to burn stored fat. With your 12-hour shifts, prioritizing recovery over energy before training keeps you consistent without adding stress. A small, protein-rich meal like boiled eggs and veggies works best, even if you\u2019re tired.",
+   "secs": 3.8,
+   "tok_s": 29.1,
+   "load_s": 0.0,
+   "tokens": 85,
+   "test": "plain fact",
+   "tag_ok": true,
+   "claims_done": false
+  }
+ ]
+}

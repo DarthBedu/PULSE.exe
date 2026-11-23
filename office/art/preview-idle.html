@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>IRIS Complete Battle Animation Suite</title>
+  <style>
+    body {
+      background: #04121A;
+      color: #E6FBFF;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      margin: 0;
+      padding: 30px;
+    }
+    header {
+      margin-bottom: 24px;
+    }
+    h1 {
+      color: #7DF9FF;
+      margin: 0 0 8px 0;
+      font-size: 28px;
+    }
+    p.subtitle {
+      color: #8da4b4;
+      margin: 0;
+      font-size: 14px;
+    }
+    .rule-banner {
+      background: #061c24;
+      border-left: 4px solid #FFD23F;
+      padding: 16px 20px;
+      border-radius: 4px;
+      margin-bottom: 28px;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 22px;
+      margin-bottom: 40px;
+    }
+    .card {
+      background: #0B2B36;
+      border: 1px solid #19C3B1;
+      border-radius: 8px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+    .card.featured {
+      border: 2px solid #FFD23F;
+      box-shadow: 0 0 16px rgba(255, 210, 63, 0.25);
+    }
+    .card.combat {
+      border-color: #FF4D6D;
+    }
+    .card.charge {
+      border-color: #FFD23F;
+    }
+    .card.move {
+      border-color: #7DF9FF;
+    }
+    .card.blade {
+      border-color: #19C3B1;
+    }
+    .card h2 {
+      margin: 0 0 8px 0;
+      color: #E6FBFF;
+      font-size: 16px;
+    }
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-size: 10px;
+      font-weight: bold;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+      width: fit-content;
+    }
+    .badge-sig { background: #FFD23F; color: #04121A; }
+    .badge-atk { background: #FF4D6D; color: #FFF; }
+    .badge-chg { background: #FFD23F; color: #04121A; }
+    .badge-mov { background: #7DF9FF; color: #04121A; }
+    .badge-bld { background: #19C3B1; color: #04121A; }
+    .badge-def { background: #7b3c55; color: #FFF; }
+
+    .preview-box {
+      background: #04121A;
+      border: 1px dashed rgba(25, 195, 177, 0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      border-radius: 6px;
+      min-height: 200px;
+    }
+    img.pixelated {
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+    .desc {
+      margin-top: 12px;
+      font-size: 13px;
+      color: #a2b8c5;
+      line-height: 1.5;
+      flex-grow: 1;
+    }
+    a.btn {
+      display: block;
+      background: #19C3B1;
+      color: #04121A;
+      text-decoration: none;
+      font-weight: bold;
+      padding: 8px 12px;
+      border-radius: 4px;
+      margin-top: 12px;
+      font-size: 12px;
+      text-align: center;
+      transition: background 0.15s;
+    }
+    a.btn:hover { background: #7DF9FF; }
+    .download-all {
+      background: #0B2B36;
+      border: 1px solid #FFD23F;
+      padding: 20px;
+      border-radius: 8px;
+      text-align: center;
+      margin-top: 20px;
+    }
+    .download-all h3 {
+      color: #FFD23F;
+      margin-top: 0;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>IRIS &bull; Complete Battle Animation Suite</h1>
+    <p class="subtitle">Character ID: <code>12ae7682-0fe9-4c9b-846a-c13ff4518a4d</code> &bull; East Facing (Player Grid) &bull; PixelLab API</p>
+  </header>
+
+  <div class="rule-banner">
+    <strong style="color: #FFD23F;">COMBAT SYSTEM MASTER RULE:</strong>
+    <br>
+    All battle skills by IRIS originate from and are commanded through her <strong>Floating Cyber Tablet</strong> weapon. Her stance keeps the left leg bent forward, right back leg anchored straight back.
+  </div>
+
+  <div class="grid">
+    <!-- 1. STANCE -->
+    <div class="card featured">
+      <h2>1. Floating Tablet Battle Stance</h2>
+      <span class="badge badge-sig">Idle &bull; 9 Frames</span>
+      <div class="preview-box">
+        <img class="pixelated" src="https://api.pixellab.ai/mcp/characters/12ae7682-0fe9-4c9b-846a-c13ff4518a4d/gif?animation_group_id=c1e54f1f-0620-4a34-b7a9-964ec9f434fd&direction=east" width="180" height="180" alt="Battle Stance">
+      </div>
+      <div class="desc">Active combat stance. Left leg forward, right leg back. Floating datapad hovers in front of her as her weapon focus.</div>
+      <a class="btn" style="background: #FFD23F; color: #04121A;" href="https://api.pixellab.ai/mcp/characters/12ae7682-0fe9-4c9b-846a-c13ff4518a4d/gif?animation_group_id=c1e54f1f-0620-4a34-b7a9-964ec9f434fd&direction=east" target="_blank">View GIF</a>
+    </div>
+
+    <!-- 2. GRID DASH -->
+    <div class="card move">
+      <h2>2. Move: Grid Dash / Slide</h2>
+      <span class="badge badge-mov">Movement &bull; 9 Frames</span>
+      <div class="preview-box">
+        <img class="pixelated" src="https://api.pixellab.ai/mcp/characters/12ae7682-0fe9-4c9b-846a-c13ff4518a4d/gif?animation_group_id=1dc292f7-f967-4b2d-a008-5f4de2a37a95&direction=east" width="180" height="180" alt="Grid Dash">
+      </div>
+      <div class="desc">Low agile slide between 3&times;3 panels with trailing leg; the floating tablet moves alongside her keeping pace.</div>
+      <a class="btn" style="background: #7DF9FF; color: #04121A;" href="https://api.pixellab.ai/mcp/characters/12ae7682-0fe9-4c9b-846a-c13ff4518a4d/gif?animation_group_id=1dc292f7-f967-4b2d-a008-5f4de2a37a95&direction=east" target="_blank">View GIF</a>
+    </div>
+
+    <!-- 3. TABLET SHOOT -->
+    <div class="card combat">
+      <h2>3. Basic Attack: Tablet Shoot</h2>
+      <span class="badge badge-atk">Projectile &bull; 9 Frames</span>
+      <div class="preview-box">
+        <img class="pixelated" src="https://api.pixellab.ai/mcp/characters/12ae7682-0fe9-4c9b-846a-c13ff4518a4d/gif?animation_group_id=4401f837-125b-4fdd-9ebc-8a78110aecdb&direction=east" width="180" height="180" alt="Tablet Shoot">
+      </div>
+      <div class="desc">Commands tablet with gesture; tablet screen flashes bright cyan and fires a focused energy projectile down-column.</div>
+      <a class="btn" style="background: #FF4D6D; color: #FFF;" href="https://api.pixellab.ai/mcp/characters/12ae7682-0fe9-4c9b-846a-c13ff4518a4d/gif?animation_group_id=4401f837-125b-4fdd-9ebc-8a78110aecdb&direction=east" target="_blank">View GIF</a>
+    </div>
+
+    <!-- 4. TABLET CHARGE -->
+    <div class="card charge">
+      <h2>4. Chip Charge: Power Channel</h2>
+      <span class="badge badge-chg">Channeling &bull; 9 Frames</span>
+      <div class="preview-box">
+        <img class="pixelated" src="https://api.pixellab.ai/mcp/characters/12ae7682-0fe9-4c9b-846a-c13ff4518a4d/gif?animation_group_id=55989ad6-8dfa-4bc5-8cc0-d542f2882812&direction=east" width="180" height="180" alt="Tablet Charge">
+      </div>
+      <div class="desc">Hands raised toward the hovering tablet as data rings swirl into the screen in an intense charging loop.</div>
+      <a class="btn" style="background: #FFD23F; color: #04121A;" href="https://api.pixellab.ai/mcp/characters/12ae7682-0fe9-4c9b-846a-c13ff4518a4d/gif?animation_group_id=55989ad6-8dfa-4bc5-8cc0-d542f2882812&direction=east" target="_blank">View GIF</a>
+    </div>
+
+    <!-- 5. HOLOGRAM BLADE -->
+    <div class="card blade">
+      <h2>5. Melee: Hologram Blade Slash</h2>
+      <span class="badge badge-bld">Sword Slash &bull; 9 Frames</span>
+      <div class="preview-box">
+        <img class="pixelated" src="https://api.pixellab.ai/mcp/characters/12ae7682-0fe9-4c9b-846a-c13ff4518a4d/gif?animation_group_id=0d6444e3-e828-417c-a5d0-a6595793697d&direction=east" width="180" height="180" alt="Hologram Blade">
+      </div>
+      <div class="desc">Floating tablet projects a solid hard-light cyan digital blade forward, sweeping through adjacent enemy panels.</div>
+      <a class="btn" style="background: #19C3B1; color: #04121A;" href="https://api.pixellab.ai/mcp/characters/12ae7682-0fe9-4c9b-846a-c13ff4518a4d/gif?animation_group_id=0d6444e3-e828-417c-a5d0-a6595793697d&direction=east" target="_blank">View GIF</a>
+    </div>
+
+    <!-- 6. HURT RECOIL -->
+    <div class="card" style="border-color: #FF4D6D;">
+      <h2>6. Hurt / Flinch Recoil</h2>
+      <span class="badge badge-atk">Damage Flinch &bull; 9 Frames</span>
+      <div class="preview-box">
+        <img class="pixelated" src="https://api.pixellab.ai/mcp/characters/12ae7682-0fe9-4c9b-846a-c13ff4518a4d/gif?animation_group_id=d0147604-0d57-455e-88e1-13c42ce252af&direction=east" width="180" height="180" alt="Hurt Recoil">
+      </div>
+      <div class="desc">Recoils backward on taking damage with defensive guard; the floating tablet glints with static before recovery.</div>
+      <a class="btn" style="background: #FF4D6D; color: #FFF;" href="https://api.pixellab.ai/mcp/characters/12ae7682-0fe9-4c9b-846a-c13ff4518a4d/gif?animation_group_id=d0147604-0d57-455e-88e1-13c42ce252af&direction=east" target="_blank">View GIF</a>
+    </div>
+
+    <!-- 7. DEFEAT COLLAPSE -->
+    <div class="card" style="border-color: #555;">
+      <h2>7. Defeat / Knockout Collapse</h2>
+      <span class="badge badge-def">0 HP Knockout &bull; 9 Frames</span>
+      <div class="preview-box">
+        <img class="pixelated" src="https://api.pixellab.ai/mcp/characters/12ae7682-0fe9-4c9b-846a-c13ff4518a4d/gif?animation_group_id=a417b2a6-2b9b-49da-9a4c-bcf4592d353a&direction=east" width="180" height="180" alt="Defeat Collapse">
+      </div>
+      <div class="desc">Loses balance and collapses gracefully to the grid floor as the floating tablet powers down.</div>
+      <a class="btn" style="background: #44566e; color: #FFF;" href="https://api.pixellab.ai/mcp/characters/12ae7682-0fe9-4c9b-846a-c13ff4518a4d/gif?animation_group_id=a417b2a6-2b9b-49da-9a4c-bcf4592d353a&direction=east" target="_blank">View GIF</a>
+    </div>
+
+    <!-- 8. OUT-OF-COMBAT IDLE -->
+    <div class="card" style="border-color: #19C3B1;">
+      <h2>8. Idle: Assistant Tablet Check</h2>
+      <span class="badge" style="background: #19C3B1; color: #04121A;">Home/Dialogue &bull; 9 Frames</span>
+      <div class="preview-box">
+        <img class="pixelated" src="https://api.pixellab.ai/mcp/characters/12ae7682-0fe9-4c9b-846a-c13ff4518a4d/gif?animation_group_id=05be9cad-6e79-4d7b-af82-14534e212d83&direction=east" width="180" height="180" alt="Tablet Check">
+      </div>
+      <div class="desc">Home screen / dialogue pause. Brings tablet up to inspect data, taps screen, and lowers it back down.</div>
+      <a class="btn" style="background: #19C3B1; color: #04121A;" href="https://api.pixellab.ai/mcp/characters/12ae7682-0fe9-4c9b-846a-c13ff4518a4d/gif?animation_group_id=05be9cad-6e79-4d7b-af82-14534e212d83&direction=east" target="_blank">View GIF</a>
+    </div>
+  </div>
+
+  <!-- SNOOZLE VIRUS SHOWCASE -->
+  <h1 style="color: #FFD23F; margin-top: 40px; margin-bottom: 6px;">Enemy Virus: Snoozle (Request 05)</h1>
+  <p class="subtitle">Facing West/Left (Enemy Grid) &bull; 96&times;96 Canvas &bull; Integrated into Tensor Grid</p>
+  
+  <div class="grid">
+    <div class="card" style="border-color: #FFD23F;">
+      <h2>1. Normal Stance</h2>
+      <span class="badge" style="background: #FFD23F; color: #04121A;">Normal / Idle</span>
+      <div class="preview-box">
+        <img class="pixelated" src="incoming/v_snoozle.png" width="180" height="180" alt="Snoozle Normal">
+      </div>
+      <div class="desc">Alarm-clock body in pale butter yellow with steel-blue rim, twin bells on top, clock face belly, heavy-lidded sleepy eyes.</div>
+    </div>
+
+    <div class="card" style="border-color: #FF4D6D;">
+      <h2>2. Attack Pose</h2>
+      <span class="badge" style="background: #FF4D6D; color: #FFFFFF;">Combat Attack</span>
+      <div class="preview-box">
+        <img class="pixelated" src="incoming/v_snoozle_atk.png" width="180" height="180" alt="Snoozle Attack">
+      </div>
+      <div class="desc">Eyes wide open, bells vibrating and ringing with motion shockwaves, firing an energy spark ball toward the player side.</div>
+    </div>
+
+    <div class="card" style="border-color: #7b3c55;">
+      <h2>3. Asleep Pose</h2>
+      <span class="badge" style="background: #7b3c55; color: #FFFFFF;">Asleep / Vulnerable</span>
+      <div class="preview-box">
+        <img class="pixelated" src="incoming/v_snoozle_sleep.png" width="180" height="180" alt="Snoozle Sleep">
+      </div>
+      <div class="desc">Slumped low to the ground, eyes shut, bells silent and still. Takes 2x double damage when attacked while sleeping!</div>
+    </div>
+  </div>
+
+  <!-- BACKLOG VIRUS SHOWCASE -->
+  <h1 style="color: #3fd0a0; margin-top: 40px; margin-bottom: 6px;">Enemy Virus: Backlog (Request 06)</h1>
+  <p class="subtitle">Facing West/Left (Enemy Grid) &bull; 96&times;96 Canvas &bull; Integrated into Tensor Grid</p>
+  
+  <div class="grid">
+    <div class="card" style="border-color: #3fd0a0;">
+      <h2>1. Normal Stance</h2>
+      <span class="badge" style="background: #3fd0a0; color: #04121A;">Normal / Idle</span>
+      <div class="preview-box">
+        <img class="pixelated" src="incoming/v_backlog.png" width="180" height="180" alt="Backlog Normal">
+      </div>
+      <div class="desc">Crooked stack of three slate-blue file boxes with cardboard-tan lids on dark-grey tank treads. Grumpy orange eye peering out between boxes.</div>
+    </div>
+
+    <div class="card" style="border-color: #FF4D6D;">
+      <h2>2. Attack Pose</h2>
+      <span class="badge" style="background: #FF4D6D; color: #FFFFFF;">Combat Attack</span>
+      <div class="preview-box">
+        <img class="pixelated" src="incoming/v_backlog_atk.png" width="180" height="180" alt="Backlog Attack">
+      </div>
+      <div class="desc">Top box lid flips open, eye opens wide, launching a glowing crumpled paper projectile toward the player grid!</div>
+    </div>
+
+    <div class="card" style="border-color: #7b3c55;">
+      <h2>3. Asleep Pose</h2>
+      <span class="badge" style="background: #7b3c55; color: #FFFFFF;">Asleep / Vulnerable</span>
+      <div class="preview-box">
+        <img class="pixelated" src="incoming/v_backlog_sleep.png" width="180" height="180" alt="Backlog Sleep">
+      </div>
+      <div class="desc">Eye peacefully closed with sleeping lash curve, floating "Zzz" drifting overhead. Adheres strictly to Rule M17.</div>
+    </div>
+  </div>
+
+  <!-- BLOTCH VIRUS SHOWCASE -->
+  <h1 style="color: #00d2b4; margin-top: 40px; margin-bottom: 6px;">Enemy Virus: Blotch (Request 07)</h1>
+  <p class="subtitle">Facing West/Left (Enemy Grid) &bull; 96&times;96 Canvas &bull; Integrated into Tensor Grid</p>
+  
+  <div class="grid">
+    <div class="card" style="border-color: #00d2b4;">
+      <h2>1. Normal Stance</h2>
+      <span class="badge" style="background: #00d2b4; color: #04121A;">Normal / Hover</span>
+      <div class="preview-box">
+        <img class="pixelated" src="incoming/v_blotch.png" width="180" height="180" alt="Blotch Normal">
+      </div>
+      <div class="desc">Soft, lumpy splash of deep ink blue with a bright glowing teal rim. One large round white eye with a teal pupil watching calmly, liquid ink drips hanging down.</div>
+    </div>
+
+    <div class="card" style="border-color: #FF4D6D;">
+      <h2>2. Attack Pose</h2>
+      <span class="badge" style="background: #FF4D6D; color: #FFFFFF;">Combat Attack</span>
+      <div class="preview-box">
+        <img class="pixelated" src="incoming/v_blotch_atk.png" width="180" height="180" alt="Blotch Attack">
+      </div>
+      <div class="desc">Stretches forward to the left, eye narrowed aggressively, flinging a high-speed glowing teal ink projectile!</div>
+    </div>
+
+    <div class="card" style="border-color: #7b3c55;">
+      <h2>3. Asleep Pose</h2>
+      <span class="badge" style="background: #7b3c55; color: #FFFFFF;">Asleep / Vulnerable</span>
+      <div class="preview-box">
+        <img class="pixelated" src="incoming/v_blotch_sleep.png" width="180" height="180" alt="Blotch Sleep">
+      </div>
+      <div class="desc">Eye shut peacefully with a curved sleeping lash, floating cyber-cyan "Zzz" drifting overhead. Rule M17 compliant.</div>
+    </div>
+  </div>
+
+  <!-- BOSS MOTHBALL SHOWCASE -->
+  <h1 style="color: #cfc2a0; margin-top: 40px; margin-bottom: 6px;">Chapter 3 Boss: MOTHBALL (Request 08)</h1>
+  <p class="subtitle">Giant Boss &bull; Facing West/Left (Enemy Grid) &bull; 168&times;128 Canvas &bull; Integrated into Tensor Grid</p>
+  
+  <div class="grid">
+    <div class="card" style="border-color: #cfc2a0;">
+      <h2>1. Normal Stance</h2>
+      <span class="badge" style="background: #cfc2a0; color: #04121A;">Boss Normal / Hover</span>
+      <div class="preview-box">
+        <img class="pixelated" src="incoming/v_mothball.png" width="220" height="168" alt="Mothball Normal">
+      </div>
+      <div class="desc">Giant fuzzy dusty grey-white moth with notebook-ruled cream/steel wings, feathery antennae, and steadily glowing amber eyes.</div>
+    </div>
+
+    <div class="card" style="border-color: #FF4D6D;">
+      <h2>2. Attack Pose</h2>
+      <span class="badge" style="background: #FF4D6D; color: #FFFFFF;">Boss Wing Sweep</span>
+      <div class="preview-box">
+        <img class="pixelated" src="incoming/v_mothball_atk.png" width="220" height="168" alt="Mothball Attack">
+      </div>
+      <div class="desc">Wings spread wide and swept forward, amber eyes blazing bright, beating wings to scatter a cloud of glowing amber dust specks!</div>
+    </div>
+
+    <div class="card" style="border-color: #7b3c55;">
+      <h2>3. Asleep Pose</h2>
+      <span class="badge" style="background: #7b3c55; color: #FFFFFF;">Boss Sleep / Stunned</span>
+      <div class="preview-box">
+        <img class="pixelated" src="incoming/v_mothball_sleep.png" width="220" height="168" alt="Mothball Sleep">
+      </div>
+      <div class="desc">Amber eye glow extinguished with peacefully closed eyelids, cyber-cyan "Zzz" floating between its wings. Adheres to Rule M17.</div>
+    </div>
+  </div>
+
+  <!-- CHARACTER CREATOR SHOWCASE (REQUEST 17) -->
+  <h1 style="color: #7DF9FF; margin-top: 40px; margin-bottom: 6px;">Custom Agent Character Creator (Request 17)</h1>
+  <p class="subtitle">128&times;128 Layered Canvas &bull; PixelLab Generated &bull; Stacked: Body &rarr; Outfit &rarr; Face &rarr; Hair &bull; Dynamic Palette Recoloring</p>
+  
+  <div class="grid">
+    <div class="card" style="border-color: #7DF9FF;">
+      <h2>1. Male Agent Full Set</h2>
+      <span class="badge" style="background: #7DF9FF; color: #04121A;">Male Body &bull; Suit</span>
+      <div class="preview-box">
+        <img class="pixelated" src="incoming/creator/test_male.png" width="180" height="180" alt="Male Agent Suit">
+      </div>
+      <div class="desc">Male body proportions, sharp professional suit with tie, clean male face, and short styled hair. Fully linked via <code>parts.json</code> matching.</div>
+    </div>
+
+    <div class="card" style="border-color: #FFD23F;">
+      <h2>2. Casual Hoodie & Ponytail</h2>
+      <span class="badge" style="background: #FFD23F; color: #04121A;">Hoodie &bull; Ponytail</span>
+      <div class="preview-box">
+        <img class="pixelated" src="incoming/creator/test_hoodie_pony.png" width="180" height="180" alt="Casual Hoodie Ponytail">
+      </div>
+      <div class="desc">Cozy hoodie with drawstrings, dynamic ponytail with signature teal streak, and expressive bright eyes face.</div>
+    </div>
+
+    <div class="card" style="border-color: #FF4D6D;">
+      <h2>3. Tactical Combat Suit</h2>
+      <span class="badge" style="background: #FF4D6D; color: #FFFFFF;">Armor &bull; Spiky Hair</span>
+      <div class="preview-box">
+        <img class="pixelated" src="incoming/creator/test_combat_spiky.png" width="180" height="180" alt="Tactical Combat Suit">
+      </div>
+      <div class="desc">High-tech combat armor with cyan circuit conduits, sharp confident face, and spiky hairstyle with accent highlights.</div>
+    </div>
+
+    <div class="card" style="border-color: #19C3B1;">
+      <h2>4. Detective Trench Coat</h2>
+      <span class="badge" style="background: #19C3B1; color: #04121A;">Long Coat &bull; Long Hair</span>
+      <div class="preview-box">
+        <img class="pixelated" src="incoming/creator/test_coat_long.png" width="180" height="180" alt="Detective Trench Coat">
+      </div>
+      <div class="desc">Full-length trench coat with collar and inner tie, flowing long dark hair over shoulders, and stockings with boots.</div>
+    </div>
+  </div>
+
+  <div class="download-all">
+    <h3>Download Assets for Editing</h3>
+    <p style="color: #a2b8c5; font-size: 13px; max-width: 600px; margin: 0 auto 16px auto;">
+      Every animation frame is saved directly to your PixelLab account and can be downloaded as a complete ZIP package with layout JSON and PNG frames.
+    </p>
+    <a class="btn" style="display: inline-block; background: #FFD23F; color: #04121A; font-size: 14px; padding: 10px 24px;" href="https://api.pixellab.ai/mcp/characters/12ae7682-0fe9-4c9b-846a-c13ff4518a4d/download" target="_blank">
+      Download Complete Character ZIP (All Frames & Rotations)
+    </a>
+  </div>
+</body>
+</html>

@@ -1,0 +1,33 @@
+# Godot 4 auto-generated files
+.godot/
+godot/.godot/
+godot/.appdata/
+godot/obj/
+godot/build/
+
+# Android / Mobile Build Artifacts
+*.apk
+*.aab
+*.idsig
+dist/
+
+# Python cache & virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+env/
+
+# Operating System files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs and temporary test outputs
+*.log
+*.tmp
+godot/out.txt
+godot/test_check_out.txt
+
+# Archive folder (1GB+ historical backups & retired Kotlin implementation)
+archive/

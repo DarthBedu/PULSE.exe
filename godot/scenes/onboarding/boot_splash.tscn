@@ -1,0 +1,222 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/onboarding/boot_splash.gd" id="1_boot"]
+[ext_resource type="Texture2D" path="res://assets/sprites/iris_px_south.png" id="2_iris"]
+
+[node name="BootSplash" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_boot")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.015, 0.02, 0.04, 1)
+
+[node name="TerminalPanel" type="PanelContainer" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -210.0
+offset_top = -220.0
+offset_right = 210.0
+offset_bottom = 180.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Margin" type="MarginContainer" parent="TerminalPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 16
+
+[node name="VBox" type="VBoxContainer" parent="TerminalPanel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Header" type="Label" parent="TerminalPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.2, 0.9, 1, 1)
+theme_override_font_sizes/font_size = 14
+text = "=== PULSE SYSTEM BIOS // INITIAL BOOT ==="
+
+[node name="HSeparator" type="HSeparator" parent="TerminalPanel/Margin/VBox"]
+layout_mode = 2
+
+[node name="TerminalText" type="Label" parent="TerminalPanel/Margin/VBox"]
+custom_minimum_size = Vector2(0, 240)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.8, 0.95, 1, 1)
+theme_override_constants/line_spacing = 6
+theme_override_font_sizes/font_size = 12
+text = "INITIALIZING..."
+autowrap_mode = 3
+
+[node name="Cursor" type="Label" parent="TerminalPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.3, 1, 0.6, 1)
+theme_override_font_sizes/font_size = 12
+text = "█ READY"
+
+[node name="EmergencePanel" type="Control" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Spotlight" type="ColorRect" parent="EmergencePanel"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -160.0
+offset_top = -280.0
+offset_right = 160.0
+offset_bottom = 120.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.06, 0.22, 0.38, 0.35)
+
+[node name="SpotlightFloor" type="ColorRect" parent="EmergencePanel"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -120.0
+offset_top = 95.0
+offset_right = 120.0
+offset_bottom = 115.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.12, 0.45, 0.75, 0.4)
+
+[node name="IrisSprite" type="Sprite2D" parent="EmergencePanel"]
+texture_filter = 0
+position = Vector2(240, 370)
+scale = Vector2(2.4, 2.4)
+texture = ExtResource("2_iris")
+
+[node name="DialogueBox" type="PanelContainer" parent="EmergencePanel"]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = -230.0
+offset_right = -16.0
+offset_bottom = -20.0
+grow_horizontal = 2
+grow_vertical = 0
+
+[node name="Margin" type="MarginContainer" parent="EmergencePanel/DialogueBox"]
+layout_mode = 2
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 12
+
+[node name="VBox" type="VBoxContainer" parent="EmergencePanel/DialogueBox/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="HeaderHBox" type="HBoxContainer" parent="EmergencePanel/DialogueBox/Margin/VBox"]
+layout_mode = 2
+
+[node name="ChapterTag" type="Label" parent="EmergencePanel/DialogueBox/Margin/VBox/HeaderHBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.2, 0.85, 1, 1)
+theme_override_font_sizes/font_size = 11
+text = ">> CHAPTER 1 // THE EMERGENCE"
+
+[node name="Spacer" type="Control" parent="EmergencePanel/DialogueBox/Margin/VBox/HeaderHBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="CounterLabel" type="Label" parent="EmergencePanel/DialogueBox/Margin/VBox/HeaderHBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.5, 0.75, 0.9, 1)
+theme_override_font_sizes/font_size = 11
+text = "1 / 8"
+
+[node name="SpeakerHBox" type="HBoxContainer" parent="EmergencePanel/DialogueBox/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="SpeakerName" type="Label" parent="EmergencePanel/DialogueBox/Margin/VBox/SpeakerHBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.85, 0.2, 1)
+theme_override_font_sizes/font_size = 15
+text = "⚡ IRIS"
+
+[node name="SpeakerRole" type="Label" parent="EmergencePanel/DialogueBox/Margin/VBox/SpeakerHBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.45, 0.7, 0.85, 1)
+theme_override_font_sizes/font_size = 11
+text = "[1ST PULSE PERSONA]"
+
+[node name="HSeparator" type="HSeparator" parent="EmergencePanel/DialogueBox/Margin/VBox"]
+layout_mode = 2
+
+[node name="DialogueText" type="RichTextLabel" parent="EmergencePanel/DialogueBox/Margin/VBox"]
+custom_minimum_size = Vector2(0, 85)
+layout_mode = 2
+theme_override_colors/default_color = Color(0.9, 0.96, 1, 1)
+theme_override_font_sizes/normal_font_size = 13
+theme_override_constants/line_separation = 4
+bbcode_enabled = true
+text = "Hello there..."
+scroll_active = false
+
+[node name="FooterHBox" type="HBoxContainer" parent="EmergencePanel/DialogueBox/Margin/VBox"]
+layout_mode = 2
+
+[node name="StatusTag" type="Label" parent="EmergencePanel/DialogueBox/Margin/VBox/FooterHBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.25, 0.6, 0.7, 1)
+theme_override_font_sizes/font_size = 10
+text = "[ NEURAL LINK ACTIVE ]"
+
+[node name="Spacer" type="Control" parent="EmergencePanel/DialogueBox/Margin/VBox/FooterHBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="TapPrompt" type="Label" parent="EmergencePanel/DialogueBox/Margin/VBox/FooterHBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.3, 0.95, 1, 1)
+theme_override_font_sizes/font_size = 11
+text = "▼ TAP TO CONTINUE"
+
+[node name="SkipButton" type="Button" parent="."]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -96.0
+offset_top = 16.0
+offset_right = -16.0
+offset_bottom = 44.0
+grow_horizontal = 0
+theme_override_colors/font_color = Color(0.5, 0.8, 0.95, 0.8)
+theme_override_font_sizes/font_size = 11
+text = "SKIP >>"
+flat = true

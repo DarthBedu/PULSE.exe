@@ -1,0 +1,226 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/agent_tab.gd" id="1_agent"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_card"]
+bg_color = Color(0.06, 0.09, 0.16, 0.95)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.18, 0.35, 0.6, 0.8)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[node name="AgentTab" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_agent")
+
+[node name="VBox" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 8.0
+offset_top = 6.0
+offset_right = -8.0
+offset_bottom = -8.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 8
+
+[node name="SubNav" type="HBoxContainer" parent="VBox"]
+custom_minimum_size = Vector2(0, 30)
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="PersonaBtn" type="Button" parent="VBox/SubNav"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 10
+text = "PERSONA"
+
+[node name="LookBtn" type="Button" parent="VBox/SubNav"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 10
+text = "LOOK"
+
+[node name="LoadoutsBtn" type="Button" parent="VBox/SubNav"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 10
+text = "LOADOUTS"
+
+[node name="CaseBtn" type="Button" parent="VBox/SubNav"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 10
+text = "CASE FILE"
+
+[node name="SettingsBtn" type="Button" parent="VBox/SubNav"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 10
+text = "SETTINGS"
+
+[node name="Scroll" type="ScrollContainer" parent="VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="Content" type="VBoxContainer" parent="VBox/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+
+[node name="PersonaPage" type="VBoxContainer" parent="VBox/Scroll/Content"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="OpTitle" type="Label" parent="VBox/Scroll/Content/PersonaPage"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.2, 0.85, 1, 1)
+theme_override_font_sizes/font_size = 11
+text = "OPERATOR NAME:"
+
+[node name="OpInput" type="LineEdit" parent="VBox/Scroll/Content/PersonaPage"]
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "Lan"
+
+[node name="AgentTitle" type="Label" parent="VBox/Scroll/Content/PersonaPage"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.2, 0.85, 1, 1)
+theme_override_font_sizes/font_size = 11
+text = "AGENT NAME:"
+
+[node name="AgentInput" type="LineEdit" parent="VBox/Scroll/Content/PersonaPage"]
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "IRIS.EXE"
+
+[node name="SaveBtn" type="Button" parent="VBox/Scroll/Content/PersonaPage"]
+custom_minimum_size = Vector2(0, 34)
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "SAVE IDENTITY"
+
+[node name="LookPage" type="VBoxContainer" parent="VBox/Scroll/Content"]
+visible = false
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="PortraitRect" type="TextureRect" parent="VBox/Scroll/Content/LookPage"]
+texture_filter = 1
+custom_minimum_size = Vector2(128, 128)
+layout_mode = 2
+size_flags_horizontal = 4
+expand_mode = 1
+stretch_mode = 5
+
+[node name="EditBtn" type="Button" parent="VBox/Scroll/Content/LookPage"]
+custom_minimum_size = Vector2(180, 36)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_font_sizes/font_size = 11
+text = "RE-CUSTOMIZE LOOK >>"
+
+[node name="LoadoutsPage" type="VBoxContainer" parent="VBox/Scroll/Content"]
+visible = false
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="Title" type="Label" parent="VBox/Scroll/Content/LoadoutsPage"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.2, 0.85, 1, 1)
+theme_override_font_sizes/font_size = 11
+text = "MANAGE COMBAT LOADOUTS (UP TO 6):"
+
+[node name="LoadoutList" type="VBoxContainer" parent="VBox/Scroll/Content/LoadoutsPage"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="CasePage" type="VBoxContainer" parent="VBox/Scroll/Content"]
+visible = false
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="Title" type="Label" parent="VBox/Scroll/Content/CasePage"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.85, 0.25, 1)
+theme_override_font_sizes/font_size = 11
+text = "CASE FILE // RECOVERED STORY SCRAPS:"
+
+[node name="ScrapsList" type="VBoxContainer" parent="VBox/Scroll/Content/CasePage"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="SettingsPage" type="VBoxContainer" parent="VBox/Scroll/Content"]
+visible = false
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+
+[node name="ChirpChk" type="CheckBox" parent="VBox/Scroll/Content/SettingsPage"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "Enable Text Chirp Sounds"
+
+[node name="BatteryChk" type="CheckBox" parent="VBox/Scroll/Content/SettingsPage"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "Low Processor / Battery Saver"
+
+[node name="ThemeTitle" type="Label" parent="VBox/Scroll/Content/SettingsPage"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.2, 0.85, 1, 1)
+theme_override_font_sizes/font_size = 11
+text = "COLOR THEME:"
+
+[node name="Themes" type="GridContainer" parent="VBox/Scroll/Content/SettingsPage"]
+layout_mode = 2
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 6
+columns = 2
+
+[node name="CyanBtn" type="Button" parent="VBox/Scroll/Content/SettingsPage/Themes"]
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 10
+text = "Cyan Cyber"
+
+[node name="GoldBtn" type="Button" parent="VBox/Scroll/Content/SettingsPage/Themes"]
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 10
+text = "Solar Gold"
+
+[node name="CrimsonBtn" type="Button" parent="VBox/Scroll/Content/SettingsPage/Themes"]
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 10
+text = "Crimson Blaze"
+
+[node name="UndernetBtn" type="Button" parent="VBox/Scroll/Content/SettingsPage/Themes"]
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 10
+text = "Undernet Void"

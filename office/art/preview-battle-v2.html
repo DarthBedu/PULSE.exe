@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Operator Cybernetic / Tron Battle Suite & Paper-Doll Creator Preview</title>
+  <style>
+    body {
+      background: #04121A;
+      color: #E6FBFF;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      margin: 0;
+      padding: 28px;
+    }
+    h1 { color: #7DF9FF; margin: 0 0 6px 0; font-size: 24px; letter-spacing: 1px; }
+    p.subtitle { color: #8da4b4; margin: 0 0 20px 0; font-size: 14px; }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 24px;
+      background: #08222c;
+      border: 1px solid #19C3B1;
+      border-radius: 8px;
+      padding: 12px 16px;
+      align-items: center;
+    }
+    .toolbar b { color: #FFD23F; font-size: 13px; margin-right: 6px; }
+    .toolbar button {
+      background: #0B2B36;
+      color: #E6FBFF;
+      border: 1px solid #19C3B1;
+      border-radius: 6px;
+      padding: 8px 14px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 13px;
+    }
+    .toolbar button.active {
+      background: #7DF9FF;
+      color: #04121A;
+      border-color: #FFFFFF;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 18px;
+      margin-bottom: 30px;
+    }
+    .card {
+      background: #0B2B36;
+      border: 1px solid #19C3B1;
+      border-radius: 8px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .card h2 { margin: 0 0 6px 0; font-size: 15px; color: #7DF9FF; }
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+    .preview-stage {
+      width: 210px;
+      height: 185px;
+      background: radial-gradient(circle at 50% 80%, #133e4e 0%, #05161f 75%);
+      border: 1px solid #164e63;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .floor-line {
+      position: absolute;
+      bottom: 14px;
+      left: 0;
+      right: 0;
+      height: 1px;
+      background: rgba(125, 249, 255, 0.3);
+    }
+    canvas {
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+    .desc {
+      margin-top: 10px;
+      font-size: 12px;
+      color: #a2b8c5;
+      line-height: 1.4;
+      text-align: center;
+    }
+    .status-pill {
+      margin-top: 6px;
+      font-family: monospace;
+      font-size: 11px;
+      color: #FFD23F;
+    }
+  </style>
+</head>
+<body>
+  <h1>TENSOR GRID &bull; Operator Cybernetic / Tron AI Combat Suite</h1>
+  <p class="subtitle">Dynamically generated from the Operator's Character Creator Look (Male &amp; Female paper-doll layers + custom colours)</p>
+
+  <div class="toolbar" id="presetBar">
+    <b>TEST OPERATOR LOOK:</b>
+    <button type="button" data-idx="0" class="active">1. Male &bull; Tron Armor + Blonde Spiky</button>
+    <button type="button" data-idx="1">2. Female &bull; Tron Armor + Pink Ponytail</button>
+    <button type="button" data-idx="2">3. Male &bull; Net Trench + Silver Short</button>
+    <button type="button" data-idx="3">4. Male &bull; Cyber Hoodie + Buzz Cut</button>
+    <button type="button" data-idx="4">5. Female &bull; Default Office Look</button>
+  </div>
+
+  <div class="grid">
+    <div class="card" style="border-color: #7DF9FF;">
+      <h2>1. AI Holographic Terminal</h2>
+      <span class="badge" style="background:#7DF9FF; color:#04121A;">Idle &bull; 8 Frames @ 8 FPS</span>
+      <div class="preview-stage">
+        <div class="floor-line"></div>
+        <canvas id="c_idle" width="149" height="133"></canvas>
+      </div>
+      <div class="desc">Isometric Tron hex floor pad, sequential suit circuit pulses, and floating holographic AI terminal with 3 orbiting tensor nodes.</div>
+      <div class="status-pill" id="st_idle">Frame 0</div>
+    </div>
+
+    <div class="card" style="border-color: #FFD23F;">
+      <h2>2. Tron De-Rez Light-Stream Warp</h2>
+      <span class="badge" style="background:#FFD23F; color:#04121A;">Move &bull; 3 Frames @ 12 FPS</span>
+      <div class="preview-stage">
+        <div class="floor-line"></div>
+        <canvas id="c_move" width="149" height="133"></canvas>
+      </div>
+      <div class="desc">Digital wireframe scanline phase shift, high-speed Tron light-ribbon stream, and vertical beam re-materialization.</div>
+      <div class="status-pill" id="st_move">Frame 8</div>
+    </div>
+
+    <div class="card" style="border-color: #FF4D6D;">
+      <h2>3. Hard-Light Vector Rail-Cannon</h2>
+      <span class="badge" style="background:#FF4D6D; color:#FFF;">Shoot &bull; 3 Frames</span>
+      <div class="preview-stage">
+        <div class="floor-line"></div>
+        <canvas id="c_shoot" width="149" height="133"></canvas>
+      </div>
+      <div class="desc">Forearm compiles a hard-light Tron vector rail-cannon with hexagonal targeting reticle, firing a coherent cyan data-laser.</div>
+      <div class="status-pill" id="st_shoot">Frame 11</div>
+    </div>
+
+    <div class="card" style="border-color: #00D2B4;">
+      <h2>4. AI Tensor Core Overclock</h2>
+      <span class="badge" style="background:#00D2B4; color:#04121A;">Charge &bull; 6 Frames @ 10 FPS</span>
+      <div class="preview-stage">
+        <div class="floor-line"></div>
+        <canvas id="c_charge" width="149" height="133"></canvas>
+      </div>
+      <div class="desc">Ascending binary matrix conduits and a rotating 3D wireframe octahedron Tensor Core prism radiating hard-light circuit arcs.</div>
+      <div class="status-pill" id="st_charge">Frame 14</div>
+    </div>
+
+    <div class="card" style="border-color: #A370F7;">
+      <h2>5. Hard-Light Tron Disc-Blade</h2>
+      <span class="badge" style="background:#A370F7; color:#FFF;">Sword &bull; 4 Frames</span>
+      <div class="preview-stage">
+        <div class="floor-line"></div>
+        <canvas id="c_sword" width="149" height="133"></canvas>
+      </div>
+      <div class="desc">Digital voxel blade compilation, wide Tron cyber-grid patterned crescent cleave, and digital data-cube shatter.</div>
+      <div class="status-pill" id="st_sword">Frame 20</div>
+    </div>
+
+    <div class="card" style="border-color: #E63946;">
+      <h2>6. Chromatic Scanline Glitch</h2>
+      <span class="badge" style="background:#E63946; color:#FFF;">Hurt &bull; 2 Frames</span>
+      <div class="preview-stage">
+        <div class="floor-line"></div>
+        <canvas id="c_hurt" width="149" height="133"></canvas>
+      </div>
+      <div class="desc">Horizontal digital scanline displacement with crimson/cyan chromatic aberration and firewall fragment de-sync.</div>
+      <div class="status-pill" id="st_hurt">Frame 24</div>
+    </div>
+  </div>
+
+  <script>
+    // Point ALOOK to root art/creator/parts.json when opened from office/art/
+    const origFetch = window.fetch.bind(window);
+    window.fetch = (url, opts) => {
+      if (typeof url === 'string' && url.startsWith('art/creator/')) return origFetch('../../' + url, opts);
+      return origFetch(url, opts);
+    };
+  </script>
+  <script src="../../agent_look.js"></script>
+  <script>
+    // Also rewrite image loads from art/creator/ when opened from office/art/
+    const PRESETS = [
+      { body: 'male', face: 'male_sharp', hair: 'spiky', outfit: 'combat', skin: 'tan', hairColor: 'blonde', eyes: 'cyan', outfitColor: 'crimson' },
+      { body: 'base', face: 'bright', hair: 'ponytail', outfit: 'combat', skin: 'light', hairColor: 'pink', eyes: 'violet', outfitColor: 'teal' },
+      { body: 'male', face: 'male', hair: 'male_short', outfit: 'coat', skin: 'beige', hairColor: 'silver', eyes: 'blue', outfitColor: 'royal' },
+      { body: 'male', face: 'male_bright', hair: 'buzz', outfit: 'hoodie', skin: 'brown', hairColor: 'black', eyes: 'amber', outfitColor: 'emerald' },
+      { body: 'base', face: 'base', hair: 'base', outfit: 'base', skin: 'light', hairColor: 'midnight', eyes: 'green', outfitColor: 'navy' }
+    ];
+    let activeSheet = new Image();
+    activeSheet.src = 'incoming/male_cyber_battle.png';
+    const FW = 149, FH = 133;
+
+    const anims = {
+      idle:   { frames: [0, 1, 2, 3, 4, 5, 6, 7], fps: 8 },
+      move:   { frames: [8, 9, 10], fps: 8 },
+      shoot:  { frames: [11, 12, 13], fps: 6 },
+      charge: { frames: [14, 15, 16, 17, 18, 19], fps: 10 },
+      sword:  { frames: [20, 21, 22, 23], fps: 8 },
+      hurt:   { frames: [24, 25], fps: 6 }
+    };
+
+    document.querySelectorAll('#presetBar button').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('#presetBar button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const look = PRESETS[+btn.dataset.idx];
+        if (window.ALOOK && ALOOK.ready) {
+          activeSheet = ALOOK.battleSheet(look);
+        }
+      };
+    });
+
+    addEventListener('pulse-look-ready', () => {
+      activeSheet = ALOOK.battleSheet(PRESETS[0]);
+    });
+
+    function tick(now) {
+      const t = now / 1000;
+      for (const [k, a] of Object.entries(anims)) {
+        const c = document.getElementById('c_' + k);
+        if (!c || !activeSheet) continue;
+        const g = c.getContext('2d');
+        const idx = a.frames[Math.floor(t * a.fps) % a.frames.length];
+        g.clearRect(0, 0, FW, FH);
+        g.imageSmoothingEnabled = false;
+        g.drawImage(activeSheet, idx * FW, 0, FW, FH, 0, 0, FW, FH);
+        const st = document.getElementById('st_' + k);
+        if (st) st.textContent = 'Frame ' + idx;
+      }
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>

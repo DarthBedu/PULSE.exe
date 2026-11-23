@@ -1,0 +1,36 @@
+{
+  "group_id": "dc9fc43c-da74-417a-94a6-5a6f8723d762",
+  "states": [
+    {
+      "character": {
+        "id": "12ae7682-0fe9-4c9b-846a-c13ff4518a4d",
+        "name": "Idle",
+        "prompt": "1. Cute female mature character\n2. Dark blue with teal strike bobcut short hair\n3. Green eye\n4. Have calm looks on her face\n5. Looks like Personal Assitant\n6. Will be use in game/app where user able to interact with it and fight virus together.\n7. Doesnt look chibi",
+        "size": {
+          "width": 128,
+          "height": 128
+        },
+        "template_id": "mannequin",
+        "directions": 8,
+        "view": "low top-down",
+        "created_at": "2026-11-14T09:24:54.127575+00:00"
+      },
+      "folder": "Idle",
+      "frames": {
+        "rotations": {
+          "south": "Idle/rotations/south.png",
+          "south-east": "Idle/rotations/south-east.png",
+          "east": "Idle/rotations/east.png",
+          "north-east": "Idle/rotations/north-east.png",
+          "north": "Idle/rotations/north.png",
+          "north-west": "Idle/rotations/north-west.png",
+          "west": "Idle/rotations/west.png",
+          "south-west": "Idle/rotations/south-west.png"
+        },
+        "animations": {}
+      }
+    }
+  ],
+  "export_version": "3.1",
+  "export_date": "2026-11-14T09:27:56.999414"
+}

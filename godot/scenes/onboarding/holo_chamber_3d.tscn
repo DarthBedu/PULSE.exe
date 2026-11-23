@@ -1,0 +1,234 @@
+[gd_scene format=3 uid="uid://d1c2b3a4e5f6"]
+
+[ext_resource type="Script" path="res://scripts/onboarding/holo_chamber_3d.gd" id="1_holo"]
+
+[sub_resource type="Environment" id="Environment_holo"]
+background_mode = 0
+ambient_light_source = 2
+ambient_light_color = Color(0.08, 0.12, 0.22, 1)
+ambient_light_energy = 1.0
+glow_enabled = true
+glow_intensity = 1.4
+glow_bloom = 0.3
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_ped_base"]
+top_radius = 0.95
+bottom_radius = 1.1
+height = 0.12
+radial_segments = 32
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ped_base"]
+albedo_color = Color(0.06, 0.1, 0.18, 1)
+metallic = 0.85
+roughness = 0.25
+emission_enabled = true
+emission = Color(0.05, 0.2, 0.45, 1)
+emission_energy_multiplier = 0.8
+
+[sub_resource type="TorusMesh" id="TorusMesh_ped_rim"]
+inner_radius = 0.92
+outer_radius = 0.96
+rings = 32
+ring_segments = 8
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ped_rim"]
+emission_enabled = true
+emission = Color(0.25, 0.85, 1, 1)
+emission_energy_multiplier = 2.5
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_hex"]
+top_radius = 0.75
+bottom_radius = 0.75
+height = 0.01
+radial_segments = 6
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_hex"]
+albedo_color = Color(0.04, 0.08, 0.14, 1)
+metallic = 0.9
+roughness = 0.15
+emission_enabled = true
+emission = Color(0.12, 0.45, 0.85, 1)
+emission_energy_multiplier = 1.0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_part"]
+transparency = 1
+blend_mode = 1
+albedo_color = Color(0.3, 0.9, 1, 0.8)
+emission_enabled = true
+emission = Color(0.3, 0.9, 1, 1)
+emission_energy_multiplier = 2.0
+
+[sub_resource type="BoxMesh" id="BoxMesh_spark"]
+material = SubResource("StandardMaterial3D_part")
+size = Vector3(0.03, 0.03, 0.03)
+
+[sub_resource type="TorusMesh" id="TorusMesh_ring_inner"]
+inner_radius = 1.08
+outer_radius = 1.11
+rings = 32
+ring_segments = 6
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ring_inner"]
+transparency = 1
+blend_mode = 1
+albedo_color = Color(0.2, 0.85, 1, 0.6)
+emission_enabled = true
+emission = Color(0.2, 0.85, 1, 1)
+emission_energy_multiplier = 2.5
+
+[sub_resource type="TorusMesh" id="TorusMesh_ring_outer"]
+inner_radius = 1.25
+outer_radius = 1.27
+rings = 32
+ring_segments = 6
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ring_outer"]
+transparency = 1
+blend_mode = 1
+albedo_color = Color(0.4, 0.9, 1, 0.4)
+emission_enabled = true
+emission = Color(0.4, 0.9, 1, 1)
+emission_energy_multiplier = 2.0
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_shadow"]
+top_radius = 0.35
+bottom_radius = 0.35
+height = 0.002
+radial_segments = 16
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_shadow"]
+transparency = 1
+albedo_color = Color(0, 0, 0, 0.55)
+
+[node name="HoloChamber3D" type="SubViewportContainer"]
+custom_minimum_size = Vector2(436, 220)
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 220.0
+grow_horizontal = 2
+stretch = true
+script = ExtResource("1_holo")
+
+[node name="SubViewport" type="SubViewport" parent="."]
+transparent_bg = true
+handle_input_locally = false
+size = Vector2i(436, 220)
+render_target_update_mode = 3
+
+[node name="World3D" type="Node3D" parent="SubViewport"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="SubViewport/World3D"]
+environment = SubResource("Environment_holo")
+
+[node name="Camera3D" type="Camera3D" parent="SubViewport/World3D"]
+transform = Transform3D(1, 0, 0, 0, 0.987688, 0.156434, 0, -0.156434, 0.987688, 0, 0.74, 2.15)
+fov = 34.0
+
+[node name="Lights" type="Node3D" parent="SubViewport/World3D"]
+
+[node name="KeyLight" type="DirectionalLight3D" parent="SubViewport/World3D/Lights"]
+transform = Transform3D(0.866025, -0.25, 0.433013, 0, 0.866025, 0.5, -0.5, -0.433013, 0.75, 1.5, 2.5, 2)
+light_color = Color(0.85, 0.92, 1, 1)
+light_energy = 1.2
+
+[node name="FloorLight" type="OmniLight3D" parent="SubViewport/World3D/Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.12, 0)
+light_color = Color(0.2, 0.85, 1, 1)
+light_energy = 2.5
+omni_range = 3.5
+
+[node name="RimLight" type="OmniLight3D" parent="SubViewport/World3D/Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.0, -1.0)
+light_color = Color(0.4, 0.9, 1, 1)
+light_energy = 1.8
+omni_range = 4.0
+
+[node name="PedestalMount" type="Node3D" parent="SubViewport/World3D"]
+
+[node name="PedestalBase" type="MeshInstance3D" parent="SubViewport/World3D/PedestalMount"]
+mesh = SubResource("CylinderMesh_ped_base")
+surface_material_override/0 = SubResource("StandardMaterial3D_ped_base")
+
+[node name="PedestalRim" type="MeshInstance3D" parent="SubViewport/World3D/PedestalMount"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.06, 0)
+mesh = SubResource("TorusMesh_ped_rim")
+surface_material_override/0 = SubResource("StandardMaterial3D_ped_rim")
+
+[node name="HexCore" type="MeshInstance3D" parent="SubViewport/World3D/PedestalMount"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.065, 0)
+mesh = SubResource("CylinderMesh_hex")
+surface_material_override/0 = SubResource("StandardMaterial3D_hex")
+
+[node name="CyberParticles" type="CPUParticles3D" parent="SubViewport/World3D/PedestalMount"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.08, 0)
+amount = 28
+lifetime = 2.2
+mesh = SubResource("BoxMesh_spark")
+emission_shape = 6
+emission_ring_axis = Vector3(0, 1, 0)
+emission_ring_height = 0.02
+emission_ring_radius = 0.85
+emission_ring_inner_radius = 0.3
+direction = Vector3(0, 1, 0)
+spread = 15.0
+gravity = Vector3(0, 0.4, 0)
+initial_velocity_min = 0.15
+initial_velocity_max = 0.4
+
+[node name="HoloRings" type="Node3D" parent="SubViewport/World3D"]
+
+[node name="InnerRing" type="MeshInstance3D" parent="SubViewport/World3D/HoloRings"]
+transform = Transform3D(0.965926, 0.258819, 0, -0.258819, 0.965926, 0, 0, 0, 1, 0, 0.50, 0)
+mesh = SubResource("TorusMesh_ring_inner")
+material_override = SubResource("StandardMaterial3D_ring_inner")
+
+[node name="OuterRing" type="MeshInstance3D" parent="SubViewport/World3D/HoloRings"]
+transform = Transform3D(0.939693, 0, -0.34202, 0, 1, 0, 0.34202, 0, 0.939693, 0, 0.50, 0)
+mesh = SubResource("TorusMesh_ring_outer")
+material_override = SubResource("StandardMaterial3D_ring_outer")
+
+[node name="AvatarMount" type="Node3D" parent="SubViewport/World3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.08, 0)
+
+[node name="Shadow" type="MeshInstance3D" parent="SubViewport/World3D/AvatarMount"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.005, 0)
+mesh = SubResource("CylinderMesh_shadow")
+surface_material_override/0 = SubResource("StandardMaterial3D_shadow")
+
+[node name="AvatarSprite3D" type="Sprite3D" parent="SubViewport/World3D/AvatarMount"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.44, 0)
+pixel_size = 0.0076
+billboard = 2
+texture_filter = 0
+render_priority = 5
+
+[node name="BodySprite3D" type="Sprite3D" parent="SubViewport/World3D/AvatarMount"]
+visible = false
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.44, 0)
+pixel_size = 0.0076
+billboard = 2
+texture_filter = 0
+
+[node name="OutfitSprite3D" type="Sprite3D" parent="SubViewport/World3D/AvatarMount"]
+visible = false
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.44, 0.002)
+pixel_size = 0.0076
+billboard = 2
+texture_filter = 0
+render_priority = 1
+
+[node name="FaceSprite3D" type="Sprite3D" parent="SubViewport/World3D/AvatarMount"]
+visible = false
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.44, 0.004)
+pixel_size = 0.0076
+billboard = 2
+texture_filter = 0
+render_priority = 2
+
+[node name="HairSprite3D" type="Sprite3D" parent="SubViewport/World3D/AvatarMount"]
+visible = false
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.44, 0.006)
+pixel_size = 0.0076
+billboard = 2
+texture_filter = 0
+render_priority = 3

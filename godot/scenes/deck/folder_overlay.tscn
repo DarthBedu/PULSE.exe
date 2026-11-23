@@ -1,0 +1,190 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/deck/folder_controller.gd" id="1_folder"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_folder"]
+bg_color = Color(0.04, 0.06, 0.12, 0.98)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.2, 0.8, 0.9, 0.9)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[node name="FolderOverlay" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_folder")
+
+[node name="Backdrop" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.01, 0.02, 0.05, 0.85)
+
+[node name="PanelContainer" type="PanelContainer" parent="."]
+custom_minimum_size = Vector2(440, 600)
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -220.0
+offset_top = -300.0
+offset_right = 220.0
+offset_bottom = 300.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_folder")
+
+[node name="Margin" type="MarginContainer" parent="PanelContainer"]
+layout_mode = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 16
+
+[node name="VBox" type="VBoxContainer" parent="PanelContainer/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="HeaderHBox" type="HBoxContainer" parent="PanelContainer/Margin/VBox"]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="PanelContainer/Margin/VBox/HeaderHBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.25, 0.85, 0.95, 1)
+theme_override_font_sizes/font_size = 14
+text = "📁 FOLDER CUSTOMIZATION"
+
+[node name="CountLabel" type="Label" parent="PanelContainer/Margin/VBox/HeaderHBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.85, 0.2, 1)
+theme_override_font_sizes/font_size = 12
+text = "FOLDER: 14/30"
+
+[node name="CloseBtn" type="Button" parent="PanelContainer/Margin/VBox/HeaderHBox"]
+custom_minimum_size = Vector2(36, 32)
+layout_mode = 2
+text = "✕"
+
+[node name="FolderHdr" type="Label" parent="PanelContainer/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.3, 0.9, 1.1, 1)
+theme_override_font_sizes/font_size = 11
+text = "ACTIVE DECK (TAP TO REMOVE TO PACK):"
+
+[node name="FolderScroll" type="ScrollContainer" parent="PanelContainer/Margin/VBox"]
+custom_minimum_size = Vector2(0, 220)
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="FolderGrid" type="GridContainer" parent="PanelContainer/Margin/VBox/FolderScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 6
+columns = 3
+
+[node name="HSeparator" type="HSeparator" parent="PanelContainer/Margin/VBox"]
+layout_mode = 2
+
+[node name="PackHdr" type="Label" parent="PanelContainer/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7, 0.7, 0.8, 1)
+theme_override_font_sizes/font_size = 11
+text = "CHIP PACK INVENTORY (TAP TO EQUIP IN DECK):"
+
+[node name="PackScroll" type="ScrollContainer" parent="PanelContainer/Margin/VBox"]
+custom_minimum_size = Vector2(0, 140)
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="PackGrid" type="GridContainer" parent="PanelContainer/Margin/VBox/PackScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 6
+columns = 3
+
+[node name="FooterHBox" type="HBoxContainer" parent="PanelContainer/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="OptimizeBtn" type="Button" parent="PanelContainer/Margin/VBox/FooterHBox"]
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1, 0.85, 0.2, 1)
+theme_override_font_sizes/font_size = 12
+text = "⚡ AUTO-OPTIMIZE (30 CHIPS)"
+
+[node name="PaMemoBtn" type="Button" parent="PanelContainer/Margin/VBox/FooterHBox"]
+custom_minimum_size = Vector2(110, 42)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.2, 0.95, 0.9, 1)
+theme_override_font_sizes/font_size = 12
+text = "📜 P.A. MEMO"
+
+[node name="PaMemoModal" type="PanelContainer" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -200.0
+offset_top = -240.0
+offset_right = 200.0
+offset_bottom = 240.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_folder")
+
+[node name="Margin" type="MarginContainer" parent="PaMemoModal"]
+layout_mode = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 16
+
+[node name="VBox" type="VBoxContainer" parent="PaMemoModal/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="HBox" type="HBoxContainer" parent="PaMemoModal/Margin/VBox"]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="PaMemoModal/Margin/VBox/HBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1, 0.85, 0.2, 1)
+theme_override_font_sizes/font_size = 15
+text = "📜 PROGRAM ADVANCE MEMO"
+
+[node name="ClosePaBtn" type="Button" parent="PaMemoModal/Margin/VBox/HBox"]
+layout_mode = 2
+text = " ✕ "
+
+[node name="Scroll" type="ScrollContainer" parent="PaMemoModal/Margin/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="MemoList" type="VBoxContainer" parent="PaMemoModal/Margin/VBox/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10

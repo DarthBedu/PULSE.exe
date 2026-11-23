@@ -1,0 +1,1150 @@
+extends Node3D
+class_name TensorArena25D
+
+signal player_hit(damage: int, remaining_hp: int)
+signal enemy_hit(enemy_idx: int, damage: int, remaining_hp: int)
+signal enemy_defeated(enemy_idx: int, enemy_name: String)
+signal battle_won(rewards: Dictionary)
+signal battle_lost
+signal combo_triggered(title: String, color: Color)
+signal parry_success
+signal threat_telegraphed(threat_name: String, duration: float)
+
+# Grid setup
+const ROWS: int = 3
+const COLS: int = 6
+const PLAYER_MAX_COL: int = 2
+const ENEMY_MIN_COL: int = 3
+
+const TILE_SPACING_X: float = 1.35
+const TILE_SPACING_Z: float = 1.05
+
+@onready var camera: Camera3D = $Camera3D
+@onready var panels_root: Node3D = $PanelsRoot
+@onready var entities_root: Node3D = $EntitiesRoot
+@onready var projectiles_root: Node3D = $ProjectilesRoot
+@onready var telegraphs_root: Node3D = $TelegraphsRoot
+@onready var background_root: Node3D = get_node_or_null("BackgroundRoot")
+@onready var vfx_root: Node3D = get_node_or_null("VfxRoot")
+
+# Hero
+var hero_sprite: AnimatedSprite3D = null
+var hero_shield_mesh: MeshInstance3D = null
+var hero_row: int = 1
+var hero_col: int = 1
+var is_hero_moving: bool = false
+var is_charging_buster: bool = false
+var buster_charge_timer: float = 0.0
+const BUSTER_CHARGE_MAX: float = 0.85
+var hero_shield_active: bool = false
+
+# Enemies: list of enemy dicts
+var enemies: Array = []
+
+# Projectiles: list of { "mesh": MeshInstance3D, "row": int, "damage": int, "speed": float, "is_charged": bool, "hit_indices": Array }
+var active_projectiles: Array = []
+
+# Trauma Camera Shake
+var trauma: float = 0.0
+var initial_cam_pos: Vector3
+var initial_cam_rot: Vector3
+var base_cam_pos: Vector3
+var base_cam_rot: Vector3
+
+# Panel Mesh storage [row][col]
+var panel_nodes: Array = []
+# Telegraph timers: { "key": { "row": r, "col": c, "time": t, "max": m, "damage": d, "mesh": node } }
+var active_telegraphs: Dictionary = {}
+
+# Compute dial in combat
+var compute_pct: float = 0.0
+const COMPUTE_FILL_RATE: float = 0.22 # ~4.5 seconds to 100%
+
+# Current battle configuration
+var current_config: Dictionary = {}
+var is_battle_active: bool = false
+var is_paused: bool = false
+
+# Combo tracking
+var last_chip_tag: String = ""
+
+func _ready() -> void:
+	initial_cam_pos = camera.position
+	initial_cam_rot = camera.rotation_degrees
+	base_cam_pos = initial_cam_pos
+	base_cam_rot = initial_cam_rot
+	update_camera_framing()
+	get_viewport().size_changed.connect(update_camera_framing)
+	_build_cyberspace_backdrop()
+	_build_3d_grid_panels()
+	_setup_hero_shield_mesh()
+	_spawn_hero_billboard()
+
+func set_paused(val: bool) -> void:
+	is_paused = val
+
+func setup_battle(config: Dictionary) -> void:
+	current_config = config
+	is_battle_active = true
+	is_paused = false
+	compute_pct = 50.0 # start at 50% ready
+	last_chip_tag = ""
+	_clear_telegraphs()
+	_clear_projectiles()
+	_clear_enemies()
+	
+	# Spawn enemies from config
+	var enemy_defs = config.get("enemies", [["trojan_tut", 4, 1]])
+	for i in range(enemy_defs.size()):
+		var def = enemy_defs[i]
+		var v_id = def[0]
+		var col = def[1]
+		var row = def[2]
+		_spawn_enemy(i, v_id, row, col)
+	
+	# Reset hero pos
+	hero_row = 1
+	hero_col = 1
+	_update_hero_position_immediate()
+	if hero_sprite:
+		hero_sprite.play("idle")
+
+func _process(delta: float) -> void:
+	if not is_battle_active or is_paused:
+		return
+	
+	# Compute dial progression
+	compute_pct = minf(100.0, compute_pct + delta * COMPUTE_FILL_RATE * 100.0)
+	
+	# Buster charge update
+	if is_charging_buster:
+		buster_charge_timer += delta
+		if buster_charge_timer >= BUSTER_CHARGE_MAX:
+			if hero_sprite and hero_sprite.animation != "charge":
+				hero_sprite.play("charge")
+			if hero_sprite:
+				var pulse = sin(Time.get_ticks_msec() * 0.02) * 0.3 + 1.2
+				hero_sprite.modulate = Color(pulse, pulse * 0.9, pulse * 1.3)
+	
+	# Update active projectiles
+	_update_projectiles(delta)
+	
+	# Update telegraphs
+	_update_telegraphs(delta)
+	
+	# Update active enemies AI
+	_update_enemies_ai(delta)
+	
+	# Update dynamic panel glows
+	_update_panel_visuals(delta)
+	
+	# Camera trauma decay
+	if trauma > 0.0:
+		trauma = maxf(0.0, trauma - delta * 2.8)
+		var shake = trauma * trauma
+		camera.position = base_cam_pos + Vector3(
+			randf_range(-0.15, 0.15) * shake,
+			randf_range(-0.1, 0.1) * shake,
+			randf_range(-0.15, 0.15) * shake
+		)
+		camera.rotation_degrees = base_cam_rot + Vector3(
+			randf_range(-1.2, 1.2) * shake,
+			randf_range(-1.5, 1.5) * shake,
+			randf_range(-0.8, 0.8) * shake
+		)
+	else:
+		camera.position = base_cam_pos
+		camera.rotation_degrees = base_cam_rot
+
+func add_trauma(amount: float) -> void:
+	trauma = clampf(trauma + amount, 0.0, 1.0)
+
+# --- CYBERSPACE BACKDROP & PARTICLES ---
+func _build_cyberspace_backdrop() -> void:
+	if not background_root:
+		background_root = get_node_or_null("BackgroundRoot")
+	if not background_root:
+		return
+	
+	for child in background_root.get_children():
+		child.queue_free()
+	
+	# 1. Dark Reflective Cyberspace Floor
+	var floor_mesh = MeshInstance3D.new()
+	var plane = PlaneMesh.new()
+	plane.size = Vector2(28.0, 22.0)
+	floor_mesh.mesh = plane
+	var f_mat = StandardMaterial3D.new()
+	f_mat.albedo_color = Color(0.010, 0.018, 0.038, 1.0)
+	f_mat.metallic = 0.94
+	f_mat.roughness = 0.12
+	floor_mesh.material_override = f_mat
+	floor_mesh.position = Vector3(0.0, -0.32, -0.8)
+	background_root.add_child(floor_mesh)
+	
+	## 2. Glowing Digital Rail Lines beneath grid
+	#for i in range(-2, 3):
+		#var rail = MeshInstance3D.new()
+		#var box = BoxMesh.new()
+		#box.size = Vector3(11.0, 0.02, 0.04)
+		#rail.mesh = box
+		#var r_mat = StandardMaterial3D.new()
+		#r_mat.albedo_color = Color(0.1, 0.4, 0.8, 0.7)
+		#r_mat.emission_enabled = true
+		#r_mat.emission = Color(0.1, 0.55, 1.0)
+		#r_mat.emission_energy_multiplier = 1.8
+		#rail.material_override = r_mat
+		#rail.position = Vector3(0.0, -0.28, float(i) * TILE_SPACING_Z)
+		#background_root.add_child(rail)
+	
+	# 3. Ambient Floating Cyberspace Data Particles
+	var particles = CPUParticles3D.new()
+	particles.emitting = true
+	particles.amount = 36
+	particles.lifetime = 3.6
+	particles.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	particles.emission_box_extents = Vector3(6.5, 0.4, 4.0)
+	particles.direction = Vector3(0, 1, 0)
+	particles.spread = 15.0
+	particles.gravity = Vector3(0, 0.35, 0)
+	particles.initial_velocity_min = 0.4
+	particles.initial_velocity_max = 1.1
+	
+	var p_mesh = BoxMesh.new()
+	p_mesh.size = Vector3(0.05, 0.05, 0.05)
+	particles.mesh = p_mesh
+	
+	var p_mat = StandardMaterial3D.new()
+	p_mat.albedo_color = Color(0.2, 0.85, 1.0, 0.8)
+	p_mat.emission_enabled = true
+	p_mat.emission = Color(0.1, 0.8, 1.0)
+	p_mat.emission_energy_multiplier = 2.5
+	particles.material_override = p_mat
+	particles.position = Vector3(0.0, -0.2, 0.0)
+	background_root.add_child(particles)
+
+func _setup_hero_shield_mesh() -> void:
+	hero_shield_mesh = MeshInstance3D.new()
+	var sph = SphereMesh.new()
+	sph.radius = 0.72
+	sph.height = 1.44
+	hero_shield_mesh.mesh = sph
+	var mat = StandardMaterial3D.new()
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_color = Color(0.1, 0.85, 1.0, 0.35)
+	mat.emission_enabled = true
+	mat.emission = Color(0.2, 0.9, 1.2)
+	mat.emission_energy_multiplier = 2.5
+	hero_shield_mesh.material_override = mat
+	hero_shield_mesh.visible = false
+	entities_root.add_child(hero_shield_mesh)
+
+# --- 3D GRID PANEL GENERATION ---
+func _build_3d_grid_panels() -> void:
+	for child in panels_root.get_children():
+		child.queue_free()
+	panel_nodes.clear()
+	
+	for r in range(ROWS):
+		var row_arr = []
+		for c in range(COLS):
+			var is_player = (c <= PLAYER_MAX_COL)
+			var tile_group = Node3D.new()
+			tile_group.position = grid_to_world_3d(r, c)
+			
+			# Base Plate
+			var plate = MeshInstance3D.new()
+			var box = BoxMesh.new()
+			box.size = Vector3(1.22, 0.12, 0.92)
+			plate.mesh = box
+			
+			var mat = StandardMaterial3D.new()
+			mat.metallic = 0.84
+			mat.roughness = 0.16
+			if is_player:
+				mat.albedo_color = Color(0.05, 0.14, 0.32, 1.0)
+				mat.emission_enabled = true
+				mat.emission = Color(0.0, 0.65, 0.95)
+				mat.emission_energy_multiplier = 0.45
+			else:
+				mat.albedo_color = Color(0.28, 0.04, 0.10, 1.0)
+				mat.emission_enabled = true
+				mat.emission = Color(0.95, 0.15, 0.28)
+				mat.emission_energy_multiplier = 0.45
+			plate.material_override = mat
+			tile_group.add_child(plate)
+			
+			# Neon Bevel Rim Border
+			var rim = MeshInstance3D.new()
+			var rim_box = BoxMesh.new()
+			rim_box.size = Vector3(1.26, 0.02, 0.96)
+			rim.mesh = rim_box
+			var rim_mat = StandardMaterial3D.new()
+			rim_mat.albedo_color = Color(1, 1, 1, 1)
+			rim_mat.emission_enabled = true
+			rim_mat.emission = Color(0.0, 0.9, 1.0) if is_player else Color(1.0, 0.2, 0.35)
+			rim_mat.emission_energy_multiplier = 1.6
+			rim.material_override = rim_mat
+			rim.position = Vector3(0.0, 0.065, 0.0)
+			tile_group.add_child(rim)
+			
+			# Center Glowing Circuit Core
+			var core = MeshInstance3D.new()
+			var core_box = BoxMesh.new()
+			core_box.size = Vector3(0.85, 0.01, 0.55)
+			core.mesh = core_box
+			var core_mat = StandardMaterial3D.new()
+			core_mat.emission_enabled = true
+			core_mat.emission = Color(0.0, 0.8, 1.0) if is_player else Color(1.0, 0.25, 0.35)
+			core_mat.emission_energy_multiplier = 0.7
+			core.material_override = core_mat
+			core.position = Vector3(0.0, 0.07, 0.0)
+			tile_group.add_child(core)
+			
+			panels_root.add_child(tile_group)
+			row_arr.append({
+				"group": tile_group,
+				"plate": plate,
+				"mat": mat,
+				"rim": rim,
+				"rim_mat": rim_mat,
+				"core": core,
+				"core_mat": core_mat,
+				"is_player": is_player,
+				"row": r,
+				"col": c
+			})
+		panel_nodes.append(row_arr)
+
+func _update_panel_visuals(_delta: float) -> void:
+	var t = Time.get_ticks_msec() * 0.006
+	for r in range(ROWS):
+		for c in range(COLS):
+			if r >= panel_nodes.size() or c >= panel_nodes[r].size():
+				continue
+			var p = panel_nodes[r][c]
+			var is_hero_tile = (r == hero_row and c == hero_col)
+			var is_enemy_tile = false
+			for e in enemies:
+				if e["alive"] and e["row"] == r and e["col"] == c:
+					is_enemy_tile = true
+					break
+			
+			if is_hero_tile:
+				var pulse = sin(t * 2.0) * 0.8 + 2.8
+				p["core_mat"].emission_energy_multiplier = pulse
+				p["rim_mat"].emission_energy_multiplier = 2.4
+			elif is_enemy_tile:
+				var pulse = sin(t * 2.0 + 1.2) * 0.8 + 2.8
+				p["core_mat"].emission_energy_multiplier = pulse
+				p["rim_mat"].emission_energy_multiplier = 2.4
+			else:
+				p["core_mat"].emission_energy_multiplier = 0.7
+				p["rim_mat"].emission_energy_multiplier = 1.4
+
+func grid_to_world_3d(r: int, c: int) -> Vector3:
+	var x = (float(c) - 2.5) * TILE_SPACING_X
+	var z = (float(r) - 1.0) * TILE_SPACING_Z
+	return Vector3(x, 0.0, z)
+
+## Convert 2D viewport coordinates to (row, col) grid coordinates via 3D raycasting
+func screen_to_grid(screen_pos: Vector2) -> Vector2i:
+	if not camera:
+		return Vector2i(-1, -1)
+	
+	var ray_origin: Vector3 = camera.project_ray_origin(screen_pos)
+	var ray_dir: Vector3 = camera.project_ray_normal(screen_pos)
+	
+	if is_zero_approx(ray_dir.y):
+		return Vector2i(-1, -1)
+	
+	# Ray-plane intersection with ground plane Y = 0 (where panels lie)
+	var t: float = -ray_origin.y / ray_dir.y
+	if t < 0.0:
+		return Vector2i(-1, -1)
+	
+	var hit_world: Vector3 = ray_origin + ray_dir * t
+	var c: int = roundi(hit_world.x / TILE_SPACING_X + 2.5)
+	var r: int = roundi(hit_world.z / TILE_SPACING_Z + 1.0)
+	
+	if r >= 0 and r < ROWS and c >= 0 and c < COLS:
+		return Vector2i(r, c)
+	return Vector2i(-1, -1)
+
+## Dynamically adapts the 2.5D camera framing to any mobile screen aspect ratio and resolution
+func update_camera_framing() -> void:
+	if not camera:
+		return
+	var vp = get_viewport()
+	if not vp:
+		return
+	var vp_size: Vector2 = vp.get_visible_rect().size
+	if vp_size.x <= 0 or vp_size.y <= 0:
+		return
+	
+	var aspect: float = vp_size.x / vp_size.y
+	const REF_ASPECT: float = 480.0 / 500.0 # ~0.96 portrait baseline
+	
+	var zoom_mult: float = 1.0
+	if aspect > REF_ASPECT:
+		# Wider or squarer screens (tablets, foldables, landscape) -> pull back so top/bottom rows stay in frame
+		zoom_mult = aspect / REF_ASPECT
+	elif aspect < 0.72:
+		# Ultra-narrow screens (e.g. 21:9 or 22:9 cover displays) -> pull back slightly for side breathing room
+		zoom_mult = 0.72 / aspect
+	
+	# Scale relative to the designer's camera transform configured in the scene
+	base_cam_pos = initial_cam_pos * zoom_mult
+	base_cam_rot = initial_cam_rot
+	
+	if trauma <= 0.0:
+		camera.position = base_cam_pos
+		camera.rotation_degrees = base_cam_rot
+
+# --- JUICY 3D COMBAT VISUALS ---
+func spawn_floating_text(pos: Vector3, text: String, color: Color, is_crit: bool = false) -> void:
+	if not vfx_root:
+		vfx_root = get_node_or_null("VfxRoot")
+	if not vfx_root:
+		return
+	
+	var lbl = Label3D.new()
+	lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	lbl.text = text
+	lbl.font_size = 28 if is_crit else 20
+	lbl.modulate = color
+	lbl.outline_modulate = Color(0, 0, 0, 0.95)
+	lbl.outline_size = 5
+	lbl.position = pos + Vector3(randf_range(-0.15, 0.15), 0.6, randf_range(-0.1, 0.1))
+	vfx_root.add_child(lbl)
+	
+	lbl.scale = Vector3(0.3, 0.3, 0.3)
+	var tw = create_tween().set_parallel(true)
+	tw.tween_property(lbl, "scale", Vector3.ONE * (1.3 if is_crit else 1.0), 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(lbl, "position:y", lbl.position.y + 0.85, 0.65).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.chain().tween_property(lbl, "modulate:a", 0.0, 0.2)
+	tw.finished.connect(func(): lbl.queue_free())
+
+func spawn_impact_sparks(pos: Vector3, color: Color, count: int = 14) -> void:
+	if not vfx_root:
+		vfx_root = get_node_or_null("VfxRoot")
+	if not vfx_root:
+		return
+	
+	var parts = CPUParticles3D.new()
+	parts.emitting = true
+	parts.one_shot = true
+	parts.explosiveness = 0.95
+	parts.amount = count
+	parts.lifetime = 0.35
+	parts.direction = Vector3(0, 1, 0)
+	parts.spread = 180.0
+	parts.initial_velocity_min = 2.4
+	parts.initial_velocity_max = 5.2
+	parts.damping_min = 4.0
+	parts.damping_max = 8.0
+	parts.position = pos
+	
+	var bmesh = BoxMesh.new()
+	bmesh.size = Vector3(0.07, 0.07, 0.07)
+	parts.mesh = bmesh
+	
+	var mat = StandardMaterial3D.new()
+	mat.albedo_color = color
+	mat.emission_enabled = true
+	mat.emission = color
+	mat.emission_energy_multiplier = 4.0
+	parts.material_override = mat
+	
+	vfx_root.add_child(parts)
+	get_tree().create_timer(0.45).timeout.connect(func(): parts.queue_free())
+
+func _spawn_parry_shockwave(pos: Vector3) -> void:
+	if not vfx_root:
+		vfx_root = get_node_or_null("VfxRoot")
+	if not vfx_root:
+		return
+	
+	var ring = MeshInstance3D.new()
+	var t_mesh = TorusMesh.new()
+	t_mesh.inner_radius = 0.85
+	t_mesh.outer_radius = 1.05
+	ring.mesh = t_mesh
+	var mat = StandardMaterial3D.new()
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_color = Color(0.3, 1.2, 0.5, 0.9)
+	mat.emission_enabled = true
+	mat.emission = Color(0.4, 1.4, 0.6)
+	mat.emission_energy_multiplier = 4.0
+	ring.material_override = mat
+	ring.position = pos
+	ring.scale = Vector3(0.2, 0.2, 0.2)
+	vfx_root.add_child(ring)
+	
+	var tw = create_tween().set_parallel(true)
+	tw.tween_property(ring, "scale", Vector3(3.8, 1.0, 3.8), 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(mat, "albedo_color:a", 0.0, 0.35)
+	tw.finished.connect(func(): ring.queue_free())
+
+# --- HERO BILLBOARD & MOVEMENT ---
+func _spawn_hero_billboard() -> void:
+	if hero_sprite:
+		hero_sprite.queue_free()
+	
+	hero_sprite = AnimatedSprite3D.new()
+	hero_sprite.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+	hero_sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	hero_sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	hero_sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	hero_sprite.pixel_size = 0.012
+	hero_sprite.sprite_frames = AgentLookCompositor.compose_battle_frames(Global.hero_look)
+	hero_sprite.animation = "idle"
+	hero_sprite.play("idle")
+	
+	entities_root.add_child(hero_sprite)
+	_update_hero_position_immediate()
+
+func _update_hero_position_immediate() -> void:
+	if hero_sprite:
+		var pos = grid_to_world_3d(hero_row, hero_col)
+		pos.y += 0.75 # sit on top of panel
+		hero_sprite.position = pos
+		if hero_shield_mesh and is_instance_valid(hero_shield_mesh):
+			hero_shield_mesh.position = pos
+
+func move_hero_to(target_r: int, target_c: int) -> void:
+	target_r = clamp(target_r, 0, ROWS - 1)
+	target_c = clamp(target_c, 0, PLAYER_MAX_COL)
+	step_hero(target_r - hero_row, target_c - hero_col)
+
+func step_hero(d_row: int, d_col: int) -> void:
+	if not is_battle_active or is_hero_moving:
+		return
+	var nr = clamp(hero_row + d_row, 0, ROWS - 1)
+	var nc = clamp(hero_col + d_col, 0, PLAYER_MAX_COL)
+	if nr == hero_row and nc == hero_col:
+		return
+	
+	hero_row = nr
+	hero_col = nc
+	is_hero_moving = true
+	SoundManager.play_select()
+	
+	# Tactile Panel bounce ripple!
+	if hero_row < panel_nodes.size() and hero_col < panel_nodes[hero_row].size():
+		var p_group = panel_nodes[hero_row][hero_col]["group"]
+		var tw_panel = create_tween()
+		p_group.scale.y = 1.35
+		tw_panel.tween_property(p_group, "scale:y", 1.0, 0.15).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	
+	if hero_sprite:
+		hero_sprite.play("move")
+	
+	var target_pos = grid_to_world_3d(hero_row, hero_col)
+	target_pos.y += 0.75
+	
+	var tween = create_tween()
+	tween.tween_property(hero_sprite, "position", target_pos, 0.10).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	if hero_shield_mesh and is_instance_valid(hero_shield_mesh):
+		var s_target = target_pos
+		create_tween().tween_property(hero_shield_mesh, "position", s_target, 0.10)
+	
+	tween.tween_callback(func():
+		is_hero_moving = false
+		if is_battle_active and hero_sprite and not is_charging_buster:
+			hero_sprite.play("idle")
+	)
+
+# --- BUSTER ATTACKS ---
+func start_charging_buster() -> void:
+	if not is_battle_active:
+		return
+	is_charging_buster = true
+	buster_charge_timer = 0.0
+
+func release_buster() -> void:
+	if not is_battle_active or not is_charging_buster:
+		return
+	is_charging_buster = false
+	var is_charged = (buster_charge_timer >= BUSTER_CHARGE_MAX)
+	buster_charge_timer = 0.0
+	
+	if hero_sprite:
+		hero_sprite.modulate = Color.WHITE
+		hero_sprite.play("shoot")
+		get_tree().create_timer(0.22).timeout.connect(func():
+			if is_battle_active and hero_sprite and not is_hero_moving:
+				hero_sprite.play("idle")
+		)
+	
+	var dmg = 45 if is_charged else (10 + Global.buster_power_count * 2)
+	spawn_3d_buster_projectile(hero_row, hero_col, dmg, is_charged)
+	if is_charged:
+		add_trauma(0.25)
+		SoundManager.play_charged()
+	else:
+		SoundManager.play_shoot()
+
+func spawn_3d_buster_projectile(row: int, col: int, damage: int, is_charged: bool) -> void:
+	var proj_node = Node3D.new()
+	var start_pos = grid_to_world_3d(row, col)
+	start_pos.y += 0.75
+	proj_node.position = start_pos
+	
+	var core_mesh = MeshInstance3D.new()
+	var mat = StandardMaterial3D.new()
+	mat.albedo_color = Color(1.0, 1.0, 1.0)
+	mat.emission_enabled = true
+	
+	if is_charged:
+		var sph = SphereMesh.new()
+		sph.radius = 0.36
+		sph.height = 0.72
+		core_mesh.mesh = sph
+		mat.emission = Color(1.0, 0.85, 0.15)
+		mat.emission_energy_multiplier = 4.5
+		
+		# Orbiting plasma ring
+		var ring = MeshInstance3D.new()
+		var t_mesh = TorusMesh.new()
+		t_mesh.inner_radius = 0.42
+		t_mesh.outer_radius = 0.52
+		ring.mesh = t_mesh
+		var r_mat = StandardMaterial3D.new()
+		r_mat.emission_enabled = true
+		r_mat.emission = Color(1.0, 0.9, 0.3)
+		r_mat.emission_energy_multiplier = 3.5
+		ring.material_override = r_mat
+		ring.rotation_degrees.z = 90
+		proj_node.add_child(ring)
+	else:
+		var box = BoxMesh.new()
+		box.size = Vector3(0.55, 0.18, 0.18)
+		core_mesh.mesh = box
+		mat.emission = Color(0.1, 0.95, 1.0)
+		mat.emission_energy_multiplier = 3.8
+	
+	core_mesh.material_override = mat
+	proj_node.add_child(core_mesh)
+	projectiles_root.add_child(proj_node)
+	
+	var proj_speed = 19.0 if is_charged else 16.0
+	active_projectiles.append({
+		"mesh": proj_node,
+		"row": row,
+		"damage": damage,
+		"speed": proj_speed,
+		"is_charged": is_charged,
+		"hit_indices": []
+	})
+
+func _update_projectiles(delta: float) -> void:
+	var to_remove = []
+	var max_x = grid_to_world_3d(0, COLS - 1).x + 1.5
+	
+	for i in range(active_projectiles.size()):
+		var p = active_projectiles[i]
+		if not is_instance_valid(p["mesh"]):
+			to_remove.append(i)
+			continue
+		
+		p["mesh"].position.x += p["speed"] * delta
+		
+		# Collision check against enemies in same row
+		for e in enemies:
+			if not e["alive"] or e["row"] != p["row"]:
+				continue
+			if p["hit_indices"].has(e["index"]):
+				continue
+			
+			var e_world_x = grid_to_world_3d(e["row"], e["col"]).x
+			if p["mesh"].position.x >= (e_world_x - 0.45):
+				p["hit_indices"].append(e["index"])
+				_damage_enemy(e["index"], p["damage"])
+				
+				# If not charged piercing, despawn projectile
+				if not p["is_charged"]:
+					p["mesh"].queue_free()
+					to_remove.append(i)
+					break
+		
+		# Out of bounds check
+		if p["mesh"].position.x > max_x:
+			p["mesh"].queue_free()
+			to_remove.append(i)
+	
+	# Clean up despawned projectiles (in reverse order)
+	to_remove.sort()
+	to_remove.reverse()
+	for idx in to_remove:
+		if idx >= 0 and idx < active_projectiles.size():
+			active_projectiles.remove_at(idx)
+
+# --- PROMPT CHIP CASTING ---
+func cast_prompt(prompt_id: String) -> bool:
+	if not is_battle_active or compute_pct < 50.0:
+		return false
+	
+	compute_pct = maxf(0.0, compute_pct - 50.0)
+	var pinfo = PromptData.get_prompt(prompt_id)
+	var p_type = pinfo.get("type", "buster")
+	var p_tag = pinfo.get("tag", "Strike")
+	var dmg = pinfo.get("damage", 40)
+	
+	# Combo evaluation
+	_check_prompt_combo(p_tag)
+	
+	match p_type:
+		"buster", "spread":
+			if hero_sprite:
+				hero_sprite.play("shoot")
+			spawn_3d_buster_projectile(hero_row, hero_col, dmg, true)
+			SoundManager.play_charged()
+		"sword":
+			if hero_sprite:
+				hero_sprite.play("sword")
+			_execute_sword_slash(hero_row, hero_col + 1, dmg)
+		"heal":
+			Global.heal_hp(dmg)
+			SoundManager.play_advance()
+		"defense":
+			_activate_barrier(3.5)
+			SoundManager.play_barrier()
+		"freeze":
+			_freeze_all_enemies(2.5)
+		_:
+			spawn_3d_buster_projectile(hero_row, hero_col, dmg, false)
+	
+	return true
+
+func _check_prompt_combo(cur_tag: String) -> void:
+	if last_chip_tag != "":
+		if last_chip_tag == "Boost" and cur_tag == "Strike":
+			combo_triggered.emit("⚡ COMBO: BOOST > STRIKE (+50% DMG!)", Color(1.0, 0.85, 0.2))
+			SoundManager.play_advance()
+		elif last_chip_tag == "Disrupt" and cur_tag == "Strike":
+			combo_triggered.emit("⚡ COMBO: DISRUPT > STRIKE (STUN!)", Color(0.3, 1.2, 0.6))
+			_freeze_all_enemies(1.5)
+			SoundManager.play_advance()
+		elif last_chip_tag == "Guard" and cur_tag == "Patch":
+			combo_triggered.emit("⚡ COMBO: GUARD > PATCH (+25 HP BONUS)", Color(0.2, 0.9, 1.0))
+			Global.heal_hp(25)
+			SoundManager.play_advance()
+	last_chip_tag = cur_tag
+
+func _execute_sword_slash(target_row: int, target_col: int, damage: int) -> void:
+	SoundManager.play_sword()
+	add_trauma(0.35)
+	
+	# Visual hard-light slash arc in 3D
+	var arc = MeshInstance3D.new()
+	var box = BoxMesh.new()
+	box.size = Vector3(0.3, 1.4, 1.2)
+	arc.mesh = box
+	var mat = StandardMaterial3D.new()
+	mat.albedo_color = Color(0.2, 0.9, 1.0)
+	mat.emission_enabled = true
+	mat.emission = Color(0.2, 0.9, 1.0)
+	mat.emission_energy_multiplier = 3.0
+	arc.material_override = mat
+	var target_pos = grid_to_world_3d(target_row, target_col)
+	target_pos.y += 0.75
+	arc.position = target_pos
+	projectiles_root.add_child(arc)
+	
+	for e in enemies:
+		if e["alive"] and e["row"] == target_row and (e["col"] == target_col or e["col"] == target_col + 1):
+			_damage_enemy(e["index"], damage)
+	
+	var tween = create_tween()
+	tween.tween_property(arc, "scale", Vector3(1.5, 1.5, 1.5), 0.15)
+	tween.tween_callback(func():
+		arc.queue_free()
+		if hero_sprite and is_battle_active and not is_hero_moving:
+			hero_sprite.play("idle")
+	)
+
+func _activate_barrier(duration: float) -> void:
+	hero_shield_active = true
+	if hero_sprite:
+		hero_sprite.modulate = Color(0.5, 1.5, 2.0)
+	get_tree().create_timer(duration).timeout.connect(func():
+		hero_shield_active = false
+		if is_instance_valid(hero_sprite):
+			hero_sprite.modulate = Color.WHITE
+	)
+
+func _freeze_all_enemies(duration: float) -> void:
+	for e in enemies:
+		if e["alive"]:
+			e["frozen_timer"] = duration
+			if is_instance_valid(e["sprite"]):
+				e["sprite"].modulate = Color(0.4, 0.7, 1.8)
+
+# --- PARRY & DEFENSE ---
+func trigger_guard() -> void:
+	if not is_battle_active:
+		return
+	hero_shield_active = true
+	SoundManager.play_barrier()
+	
+	if hero_shield_mesh and is_instance_valid(hero_shield_mesh):
+		hero_shield_mesh.visible = true
+		hero_shield_mesh.position = hero_sprite.position if hero_sprite else Vector3.ZERO
+		hero_shield_mesh.scale = Vector3(0.5, 0.5, 0.5)
+		create_tween().tween_property(hero_shield_mesh, "scale", Vector3.ONE, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	
+	if hero_sprite:
+		hero_sprite.modulate = Color(0.8, 1.4, 2.0)
+	
+	# Check if inside parry window (<= 0.45s) of any active telegraph on hero's tile
+	var parried = false
+	for k in active_telegraphs.keys():
+		var t = active_telegraphs[k]
+		if t["row"] == hero_row and t["col"] == hero_col:
+			if t["time"] <= 0.45:
+				parried = true
+				break
+	
+	if parried:
+		add_trauma(0.45)
+		SoundManager.play_parry()
+		parry_success.emit()
+		var h_pos = grid_to_world_3d(hero_row, hero_col)
+		_spawn_parry_shockwave(h_pos)
+		spawn_floating_text(h_pos, "★ PARRY COUNTER! ★", Color(0.3, 1.4, 0.6), true)
+		_clear_telegraphs_on_tile(hero_row, hero_col)
+	
+	get_tree().create_timer(0.4).timeout.connect(func():
+		hero_shield_active = false
+		if is_instance_valid(hero_shield_mesh):
+			hero_shield_mesh.visible = false
+		if is_instance_valid(hero_sprite):
+			hero_sprite.modulate = Color.WHITE
+	)
+
+# --- ENEMIES & AI ---
+func _spawn_enemy(idx: int, v_id: String, row: int, col: int) -> void:
+	var v_data = VirusDatabase.get_virus(v_id)
+	var art_id = v_data.get("art", v_id)
+	var v_frames = BnAtlas.get_virus_frames(art_id)
+	
+	var spr = AnimatedSprite3D.new()
+	spr.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+	spr.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	spr.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	spr.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	spr.pixel_size = 0.012
+	spr.sprite_frames = v_frames
+	spr.animation = "idle"
+	spr.play("idle")
+	
+	var pos = grid_to_world_3d(row, col)
+	pos.y += 0.75
+	spr.position = pos
+	entities_root.add_child(spr)
+	
+	# Floating 3D HP Label above enemy
+	var hp_lbl = Label3D.new()
+	hp_lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	hp_lbl.text = "%d HP" % v_data.get("hp", 40)
+	hp_lbl.font_size = 20
+	hp_lbl.modulate = Color(1.0, 0.4, 0.45)
+	hp_lbl.outline_modulate = Color.BLACK
+	hp_lbl.outline_size = 4
+	hp_lbl.position = Vector3(0, 0.85, 0)
+	spr.add_child(hp_lbl)
+	
+	var enemy_record = {
+		"index": idx,
+		"id": v_id,
+		"name": v_data.get("name", "Virus"),
+		"hp": v_data.get("hp", 40),
+		"max_hp": v_data.get("hp", 40),
+		"dmg": v_data.get("dmg", 10),
+		"row": row,
+		"col": col,
+		"fire_timer": randf_range(1.5, 2.5),
+		"fire_interval": v_data.get("fire", 2.6),
+		"telegraph_dur": v_data.get("telegraph", 1.3),
+		"move_timer": randf_range(1.5, 3.0),
+		"move_interval": v_data.get("move", 2.0),
+		"alive": true,
+		"sprite": spr,
+		"hp_label": hp_lbl,
+		"frozen_timer": 0.0,
+		"is_moving": false
+	}
+	enemies.append(enemy_record)
+
+func _update_enemies_ai(delta: float) -> void:
+	for e in enemies:
+		if not e["alive"]:
+			continue
+		
+		# Frozen state
+		if e["frozen_timer"] > 0.0:
+			e["frozen_timer"] -= delta
+			if e["frozen_timer"] <= 0.0 and is_instance_valid(e["sprite"]):
+				e["sprite"].modulate = Color.WHITE
+			continue
+		
+		# Movement AI
+		e["move_timer"] -= delta
+		if e["move_timer"] <= 0.0 and not e["is_moving"]:
+			e["move_timer"] = randf_range(e["move_interval"] * 0.8, e["move_interval"] * 1.4)
+			_step_enemy(e)
+		
+		# Attack AI
+		e["fire_timer"] -= delta
+		if e["fire_timer"] <= 0.0:
+			e["fire_timer"] = e["fire_interval"]
+			_start_enemy_attack(e)
+
+func _step_enemy(e: Dictionary) -> void:
+	# Choose an unoccupied enemy tile
+	var candidate_rows = [0, 1, 2]
+	var candidate_cols = [ENEMY_MIN_COL, ENEMY_MIN_COL + 1, COLS - 1]
+	candidate_rows.shuffle()
+	candidate_cols.shuffle()
+	
+	var target_r = e["row"]
+	var target_c = e["col"]
+	for r in candidate_rows:
+		for c in candidate_cols:
+			var occupied = false
+			for other in enemies:
+				if other["alive"] and other["index"] != e["index"] and other["row"] == r and other["col"] == c:
+					occupied = true
+					break
+			if not occupied:
+				target_r = r
+				target_c = c
+				break
+		if target_r != e["row"] or target_c != e["col"]:
+			break
+	
+	if target_r == e["row"] and target_c == e["col"]:
+		return
+	
+	e["row"] = target_r
+	e["col"] = target_c
+	e["is_moving"] = true
+	
+	var target_pos = grid_to_world_3d(target_r, target_c)
+	target_pos.y += 0.75
+	
+	var tween = create_tween()
+	# Hop arc in 3D
+	tween.tween_property(e["sprite"], "position:y", target_pos.y + 0.4, 0.08).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.parallel().tween_property(e["sprite"], "position:x", target_pos.x, 0.16)
+	tween.parallel().tween_property(e["sprite"], "position:z", target_pos.z, 0.16)
+	tween.chain().tween_property(e["sprite"], "position:y", target_pos.y, 0.08).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tween.tween_callback(func():
+		e["is_moving"] = false
+	)
+
+func _start_enemy_attack(e: Dictionary) -> void:
+	var t_row = e["row"]
+	var t_dur = e["telegraph_dur"]
+	threat_telegraphed.emit("%s ATK" % e["name"].to_upper(), t_dur)
+	
+	if is_instance_valid(e["sprite"]):
+		e["sprite"].play("attack")
+		get_tree().create_timer(0.4).timeout.connect(func():
+			if is_instance_valid(e["sprite"]) and e["alive"]:
+				e["sprite"].play("idle")
+		)
+	
+	# Spawn warning alert boxes on player side of the row (columns 0..2)
+	for c in range(PLAYER_MAX_COL + 1):
+		_create_telegraph_box(t_row, c, t_dur, e["dmg"])
+
+func _create_telegraph_box(r: int, c: int, duration: float, damage: int) -> void:
+	var k = "%d_%d" % [r, c]
+	if active_telegraphs.has(k):
+		return
+	
+	var box_mesh = MeshInstance3D.new()
+	var quad = BoxMesh.new()
+	quad.size = Vector3(1.2, 0.04, 0.9)
+	box_mesh.mesh = quad
+	
+	var mat = StandardMaterial3D.new()
+	mat.albedo_color = Color(1.0, 0.1, 0.2, 0.55)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.emission_enabled = true
+	mat.emission = Color(1.0, 0.2, 0.2)
+	mat.emission_energy_multiplier = 1.8
+	box_mesh.material_override = mat
+	
+	var pos = grid_to_world_3d(r, c)
+	pos.y += 0.08
+	box_mesh.position = pos
+	telegraphs_root.add_child(box_mesh)
+	
+	active_telegraphs[k] = {
+		"row": r,
+		"col": c,
+		"time": duration,
+		"max": duration,
+		"damage": damage,
+		"mesh": box_mesh
+	}
+
+func _update_telegraphs(delta: float) -> void:
+	var to_remove = []
+	for k in active_telegraphs.keys():
+		var t = active_telegraphs[k]
+		t["time"] -= delta
+		
+		# Animate opacity / flash as it nears impact
+		if is_instance_valid(t["mesh"]):
+			var pct = 1.0 - (t["time"] / t["max"])
+			var mat = t["mesh"].material_override as StandardMaterial3D
+			if mat:
+				if t["time"] <= 0.45:
+					# Brilliant green parry opportunity window!
+					mat.albedo_color = Color(0.2, 1.4, 0.5, 0.85)
+					mat.emission = Color(0.2, 1.6, 0.6)
+					mat.emission_energy_multiplier = 3.6
+				else:
+					mat.albedo_color = Color(1.0, 0.1, 0.2, 0.45 + pct * 0.35)
+					mat.emission = Color(1.0, 0.2 + pct * 0.4, 0.2)
+					mat.emission_energy_multiplier = 1.8 + pct * 1.5
+		
+		if t["time"] <= 0.0:
+			to_remove.append(k)
+			_execute_telegraph_impact(t)
+	
+	for k in to_remove:
+		if active_telegraphs.has(k):
+			if is_instance_valid(active_telegraphs[k]["mesh"]):
+				active_telegraphs[k]["mesh"].queue_free()
+			active_telegraphs.erase(k)
+
+func _execute_telegraph_impact(t: Dictionary) -> void:
+	if hero_row == t["row"] and hero_col == t["col"]:
+		if not hero_shield_active:
+			_damage_hero(t["damage"])
+		else:
+			SoundManager.play_barrier()
+			var h_pos = grid_to_world_3d(hero_row, hero_col)
+			h_pos.y += 0.75
+			spawn_floating_text(h_pos, "BLOCKED!", Color(0.2, 0.9, 1.0))
+			spawn_impact_sparks(h_pos, Color(0.2, 0.9, 1.0), 10)
+
+func _clear_telegraphs_on_tile(r: int, c: int) -> void:
+	var k = "%d_%d" % [r, c]
+	if active_telegraphs.has(k):
+		if is_instance_valid(active_telegraphs[k]["mesh"]):
+			active_telegraphs[k]["mesh"].queue_free()
+		active_telegraphs.erase(k)
+
+func _clear_telegraphs() -> void:
+	for k in active_telegraphs.keys():
+		if is_instance_valid(active_telegraphs[k]["mesh"]):
+			active_telegraphs[k]["mesh"].queue_free()
+	active_telegraphs.clear()
+
+func _clear_projectiles() -> void:
+	for p in active_projectiles:
+		if is_instance_valid(p.get("mesh")):
+			p["mesh"].queue_free()
+	active_projectiles.clear()
+	for child in projectiles_root.get_children():
+		child.queue_free()
+
+func _clear_enemies() -> void:
+	for e in enemies:
+		if is_instance_valid(e["sprite"]):
+			e["sprite"].queue_free()
+	enemies.clear()
+
+func _damage_hero(amount: int) -> void:
+	Global.take_damage(amount)
+	add_trauma(0.4)
+	SoundManager.play_hurt()
+	var h_pos = grid_to_world_3d(hero_row, hero_col)
+	h_pos.y += 0.75
+	spawn_impact_sparks(h_pos, Color(1.0, 0.2, 0.3), 16)
+	spawn_floating_text(h_pos, "-%d" % amount, Color(1.0, 0.25, 0.3), true)
+	if hero_sprite:
+		hero_sprite.play("hurt")
+		get_tree().create_timer(0.3).timeout.connect(func():
+			if is_battle_active and hero_sprite and not is_hero_moving:
+				hero_sprite.play("idle")
+		)
+	player_hit.emit(amount, Global.hp)
+	if Global.hp <= 0:
+		is_battle_active = false
+		battle_lost.emit()
+
+func _damage_enemy(idx: int, amount: int) -> void:
+	if idx < 0 or idx >= enemies.size():
+		return
+	var e = enemies[idx]
+	if not e["alive"]:
+		return
+	
+	e["hp"] -= amount
+	add_trauma(0.2)
+	SoundManager.play_hit()
+	
+	var e_pos = grid_to_world_3d(e["row"], e["col"])
+	e_pos.y += 0.75
+	spawn_impact_sparks(e_pos, Color(1.0, 0.85, 0.2) if amount >= 40 else Color(0.2, 0.9, 1.0))
+	spawn_floating_text(e_pos, "-%d" % amount, Color(1.0, 0.85, 0.2) if amount >= 40 else Color(1.0, 1.0, 0.4), amount >= 40)
+	
+	# Update floating 3D HP label
+	if is_instance_valid(e["hp_label"]):
+		e["hp_label"].text = "%d HP" % maxi(0, e["hp"])
+	
+	# Flash enemy sprite red
+	if is_instance_valid(e["sprite"]):
+		e["sprite"].modulate = Color(2.0, 0.4, 0.4)
+		get_tree().create_timer(0.12).timeout.connect(func():
+			if is_instance_valid(e["sprite"]):
+				e["sprite"].modulate = Color.WHITE
+		)
+	
+	enemy_hit.emit(idx, amount, maxi(0, e["hp"]))
+	
+	if e["hp"] <= 0:
+		e["alive"] = false
+		SoundManager.play_explode()
+		enemy_defeated.emit(idx, e["name"])
+		if is_instance_valid(e["sprite"]):
+			var tween = create_tween()
+			tween.tween_property(e["sprite"], "scale", Vector3.ZERO, 0.22)
+			tween.tween_callback(func(): e["sprite"].queue_free())
+		_check_battle_victory()
+
+func _check_battle_victory() -> void:
+	var all_dead = true
+	for e in enemies:
+		if e["alive"]:
+			all_dead = false
+			break
+	
+	if all_dead:
+		is_battle_active = false
+		var rew_tokens = current_config.get("tokens", 25)
+		var rew_exp = current_config.get("exp", 50)
+		var rew_chip = current_config.get("reward", "QuickShot")
+		Global.award_tokens(rew_tokens, "Tensor Grid Victory")
+		Global.add_exp(rew_exp)
+		if rew_chip != "":
+			Global.add_prompt_to_collection(rew_chip, 1)
+		
+		# Record sector net clear
+		var area = current_config.get("area", "task")
+		Global.areas[area] = Global.areas.get(area, 0) + 1
+		SaveManager.save_game()
+		
+		SoundManager.play_victory()
+		battle_won.emit({
+			"tokens": rew_tokens,
+			"exp": rew_exp,
+			"drop": rew_chip
+		})

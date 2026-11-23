@@ -1,0 +1,63 @@
+[gd_scene format=3 uid="uid://dc2xbdpmvrtsx"]
+
+[ext_resource type="Script" uid="uid://d0pp14vm6vjhn" path="res://scripts/battle/arena_25d.gd" id="1_arena3d"]
+
+[sub_resource type="Environment" id="Environment_arena"]
+background_mode = 1
+background_color = Color(0.012, 0.02, 0.045, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.12, 0.22, 0.38, 1)
+ambient_light_energy = 1.4
+tonemap_mode = 2
+tonemap_exposure = 1.12
+glow_enabled = true
+glow_intensity = 0.9
+glow_strength = 1.15
+glow_bloom = 0.35
+glow_blend_mode = 0
+
+[node name="Arena25D" type="Node3D" unique_id=2056022462]
+script = ExtResource("1_arena3d")
+
+[node name="Camera3D" type="Camera3D" parent="." unique_id=1978633740]
+transform = Transform3D(0.9999996, -0.00045721023, 0.00084559235, -0.00022440006, 0.74431676, 0.6678268, -0.0009347258, -0.66782665, 0.74431634, -0.60315394, 3.9377904, 9.53495)
+keep_aspect = 0
+fov = 47.812492
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=1123347433]
+transform = Transform3D(0.866025, -0.25, 0.433013, 0, 0.866025, 0.5, -0.5, -0.433013, 0.75, 2, 6, 4)
+light_color = Color(0.9004255, 0.9738434, 0.8175026, 1)
+light_energy = 0.01
+light_indirect_energy = 0.5
+light_volumetric_fog_energy = 0.01
+shadow_enabled = true
+
+[node name="PlayerSideLight" type="OmniLight3D" parent="." unique_id=603419592]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.6, 2.2, 0)
+light_color = Color(0, 1, 1, 1)
+light_energy = 0.0
+light_indirect_energy = 0.1
+light_volumetric_fog_energy = 0.5
+omni_range = 1.0
+omni_shadow_mode = 0
+
+[node name="EnemySideLight" type="OmniLight3D" parent="." unique_id=1904300748]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.6, 2.2, 0)
+light_color = Color(1, 0.18, 0.38, 1)
+light_energy = 2.4
+omni_range = 9.0
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=560259869]
+environment = SubResource("Environment_arena")
+
+[node name="BackgroundRoot" type="Node3D" parent="." unique_id=1598270388]
+
+[node name="PanelsRoot" type="Node3D" parent="." unique_id=1190042850]
+
+[node name="EntitiesRoot" type="Node3D" parent="." unique_id=2016524939]
+
+[node name="ProjectilesRoot" type="Node3D" parent="." unique_id=1993118450]
+
+[node name="TelegraphsRoot" type="Node3D" parent="." unique_id=689930889]
+
+[node name="VfxRoot" type="Node3D" parent="." unique_id=1184209939]

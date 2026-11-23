@@ -1,0 +1,1 @@
+PULSE bridge (server) on http://127.0.0.1:5100  vault=C:\Users\haika\Documents\PulseVault  vault_ok=True  web=True  allow=127.0.0.1/32,192.168.100.0/24,100.79.146.127/32,100.93.198.40/32  db=C:\Users\haika\Documents\PulseVault\PULSE\pulse.db  fts=True

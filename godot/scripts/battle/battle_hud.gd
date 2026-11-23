@@ -1,0 +1,354 @@
+extends Control
+
+signal battle_finished(victory: bool, rewards: Dictionary)
+signal open_order_drawer_requested
+
+@onready var subviewport: SubViewport = $ViewportContainer/SubViewport
+@onready var arena_3d: TensorArena25D = $ViewportContainer/SubViewport/Arena25D
+
+# Top Status Bar
+@onready var enemy_name_label: Label = $TopBar/EnemyHpContainer/EnemyName
+@onready var enemy_hp_bar: ProgressBar = $TopBar/EnemyHpContainer/EnemyHpBar
+
+# Status Strip
+@onready var player_hp_bar: ProgressBar = $StatusStrip/HBox/PlayerHpContainer/HpBar
+@onready var player_hp_text: Label = $StatusStrip/HBox/PlayerHpContainer/HpText
+@onready var threat_badge: Panel = $StatusStrip/HBox/ThreatBadge
+@onready var threat_label: Label = $StatusStrip/HBox/ThreatBadge/ThreatLabel
+@onready var threat_bar: ProgressBar = $StatusStrip/HBox/ThreatBadge/ThreatBar
+@onready var compute_dial_bar: ProgressBar = $StatusStrip/HBox/ComputeContainer/ComputeDialBar
+@onready var compute_dial_lbl: Label = $StatusStrip/HBox/ComputeContainer/ComputeDialBar/DialLabel
+
+# Hand Bar (5 slots)
+@onready var hand_container: HBoxContainer = $HandBar/SlotsRow
+
+# D-Pad Controls
+@onready var btn_up: Button = $Controls/HBox/DPad/BtnUp
+@onready var btn_down: Button = $Controls/HBox/DPad/BtnDown
+@onready var btn_left: Button = $Controls/HBox/DPad/BtnLeft
+@onready var btn_right: Button = $Controls/HBox/DPad/BtnRight
+
+# Actions
+@onready var btn_order: Button = $Controls/HBox/CenterActions/OrderBtn
+@onready var btn_shoot: Button = $Controls/HBox/RightActions/ShootBtn
+@onready var btn_guard: Button = $Controls/HBox/RightActions/GuardBtn
+
+# Active combat hand (5 prompt IDs)
+var current_hand: Array = []
+var threat_countdown: float = 0.0
+var threat_max_dur: float = 1.0
+var touch_start: Vector2 = Vector2.ZERO
+var touch_active: bool = false
+
+func _ready() -> void:
+	# Responsive D-Pad bindings (Instant on touch down)
+	if btn_up: btn_up.button_down.connect(func():
+		arena_3d.step_hero(-1, 0)
+		_punch_btn(btn_up)
+	)
+	if btn_down: btn_down.button_down.connect(func():
+		arena_3d.step_hero(1, 0)
+		_punch_btn(btn_down)
+	)
+	if btn_left: btn_left.button_down.connect(func():
+		arena_3d.step_hero(0, -1)
+		_punch_btn(btn_left)
+	)
+	if btn_right: btn_right.button_down.connect(func():
+		arena_3d.step_hero(0, 1)
+		_punch_btn(btn_right)
+	)
+	
+	# Action buttons
+	if btn_shoot:
+		btn_shoot.button_down.connect(func():
+			arena_3d.start_charging_buster()
+			_punch_btn(btn_shoot)
+		)
+		btn_shoot.button_up.connect(func(): arena_3d.release_buster())
+	if btn_guard:
+		btn_guard.button_down.connect(func():
+			arena_3d.trigger_guard()
+			_punch_btn(btn_guard)
+		)
+	if btn_order:
+		btn_order.pressed.connect(func(): open_order_drawer_requested.emit())
+	
+	# Viewport Touch & Swipe Gesture bindings
+	var vp_cont = get_node_or_null("ViewportContainer")
+	if vp_cont:
+		vp_cont.gui_input.connect(_on_viewport_gui_input)
+	
+	# Arena events
+	if arena_3d:
+		arena_3d.player_hit.connect(_on_player_hit)
+		arena_3d.enemy_hit.connect(_on_enemy_hit)
+		arena_3d.enemy_defeated.connect(_on_enemy_defeated)
+		arena_3d.threat_telegraphed.connect(_on_threat_telegraphed)
+		arena_3d.parry_success.connect(_on_parry_success)
+		arena_3d.battle_won.connect(_on_battle_won)
+		arena_3d.battle_lost.connect(_on_battle_lost)
+	
+	if threat_badge:
+		threat_badge.visible = false
+
+func _punch_btn(btn: Button) -> void:
+	if not btn: return
+	var tw = create_tween()
+	btn.scale = Vector2(0.92, 0.92)
+	tw.tween_property(btn, "scale", Vector2.ONE, 0.1).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+func _on_viewport_gui_input(event: InputEvent) -> void:
+	if not visible or not arena_3d or not arena_3d.is_battle_active:
+		return
+	
+	if event is InputEventScreenTouch or event is InputEventMouseButton:
+		if event.pressed:
+			touch_start = event.position
+			touch_active = true
+		else:
+			if touch_active:
+				var drag = event.position - touch_start
+				if drag.length() > 28.0:
+					# Responsive Swipe gesture
+					if abs(drag.x) > abs(drag.y):
+						if drag.x > 0: arena_3d.step_hero(0, 1)
+						else: arena_3d.step_hero(0, -1)
+					else:
+						if drag.y > 0: arena_3d.step_hero(1, 0)
+						else: arena_3d.step_hero(-1, 0)
+				else:
+					# Direct tap on player grid area via 3D camera raycast (resolution independent)
+					if arena_3d:
+						var grid_coord = arena_3d.screen_to_grid(event.position)
+						if grid_coord.x >= 0 and grid_coord.y >= 0 and grid_coord.y <= TensorArena25D.PLAYER_MAX_COL:
+							arena_3d.move_hero_to(grid_coord.x, grid_coord.y)
+				touch_active = false
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not visible or not arena_3d or not arena_3d.is_battle_active:
+		return
+	
+	# Movement: WASD or Arrow Keys
+	if event.is_action_pressed("ui_up") or (event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_W):
+		arena_3d.step_hero(-1, 0)
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("ui_down") or (event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_S):
+		arena_3d.step_hero(1, 0)
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("ui_left") or (event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_A):
+		arena_3d.step_hero(0, -1)
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("ui_right") or (event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_D):
+		arena_3d.step_hero(0, 1)
+		get_viewport().set_input_as_handled()
+	
+	# Buster Shoot & Charge: Space or J
+	if event.is_action_pressed("battle_shoot") or (event is InputEventKey and event.pressed and not event.echo and (event.keycode == KEY_SPACE or event.keycode == KEY_J)):
+		arena_3d.start_charging_buster()
+		get_viewport().set_input_as_handled()
+	elif event.is_action_released("battle_shoot") or (event is InputEventKey and not event.pressed and (event.keycode == KEY_SPACE or event.keycode == KEY_J)):
+		arena_3d.release_buster()
+		get_viewport().set_input_as_handled()
+	
+	# Guard / Parry Shield: Shift or K
+	if event is InputEventKey and event.pressed and not event.echo and (event.keycode == KEY_SHIFT or event.keycode == KEY_K):
+		arena_3d.trigger_guard()
+		get_viewport().set_input_as_handled()
+	
+	# Prompt Cast: 1, 2, 3, 4, 5
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_1: _on_slot_cast(0); get_viewport().set_input_as_handled()
+		elif event.keycode == KEY_2: _on_slot_cast(1); get_viewport().set_input_as_handled()
+		elif event.keycode == KEY_3: _on_slot_cast(2); get_viewport().set_input_as_handled()
+		elif event.keycode == KEY_4: _on_slot_cast(3); get_viewport().set_input_as_handled()
+		elif event.keycode == KEY_5: _on_slot_cast(4); get_viewport().set_input_as_handled()
+	
+	# Order Drawer / Pause: Tab, O, Enter
+	if event is InputEventKey and event.pressed and not event.echo and (event.keycode == KEY_TAB or event.keycode == KEY_O or event.keycode == KEY_ENTER):
+		open_order_drawer_requested.emit()
+		get_viewport().set_input_as_handled()
+
+func start_battle(config: Dictionary) -> void:
+	visible = true
+	# Initialize hand from active loadout
+	var lo_prompts = Global.get_active_loadout_prompts()
+	current_hand = lo_prompts.duplicate()
+	while current_hand.size() < 5:
+		current_hand.append("Cannon")
+	
+	_refresh_hand_ui()
+	_update_player_hp()
+	
+	# Setup enemy HP
+	var enemies = config.get("enemies", [["trojan_tut", 4, 1]])
+	if enemies.size() > 0:
+		var v_id = enemies[0][0]
+		var v_data = VirusDatabase.get_virus(v_id)
+		enemy_name_label.text = v_data.get("name", "Virus").to_upper()
+		enemy_hp_bar.max_value = v_data.get("hp", 40)
+		enemy_hp_bar.value = v_data.get("hp", 40)
+	
+	arena_3d.setup_battle(config)
+
+func _process(delta: float) -> void:
+	if not visible or not arena_3d or not arena_3d.is_battle_active:
+		return
+	
+	# Update compute dial
+	var cp = arena_3d.compute_pct
+	if compute_dial_bar:
+		compute_dial_bar.value = cp
+	if compute_dial_lbl:
+		compute_dial_lbl.text = "%d%%" % int(cp)
+	
+	if cp >= 50.0:
+		if compute_dial_bar: compute_dial_bar.modulate = Color(0.2, 1.0, 0.4)
+		_set_hand_clickable(true)
+	else:
+		if compute_dial_bar: compute_dial_bar.modulate = Color(0.7, 0.7, 0.8)
+		_set_hand_clickable(false)
+	
+	# Update threat countdown bar
+	if threat_countdown > 0.0:
+		threat_countdown = maxf(0.0, threat_countdown - delta)
+		if threat_bar: threat_bar.value = threat_countdown
+		if threat_countdown <= 0.45:
+			# Flash vibrant green parry signal!
+			if btn_guard:
+				var flash = sin(Time.get_ticks_msec() * 0.03) * 0.3 + 1.2
+				btn_guard.modulate = Color(0.2, flash * 1.4, 0.5)
+		else:
+			if btn_guard: btn_guard.modulate = Color(1.3, 0.4, 0.4) # Alert red
+		if threat_countdown <= 0.0:
+			if threat_badge: threat_badge.visible = false
+			if btn_guard: btn_guard.modulate = Color.WHITE
+	
+	# Buster charge visual on Shoot button
+	if arena_3d.is_charging_buster:
+		var charge_pct = clampf(arena_3d.buster_charge_timer / arena_3d.BUSTER_CHARGE_MAX, 0.0, 1.0)
+		if charge_pct >= 1.0:
+			var p = sin(Time.get_ticks_msec() * 0.02) * 0.2 + 1.2
+			if btn_shoot: btn_shoot.modulate = Color(p * 1.5, p * 1.3, 0.3)
+		else:
+			if btn_shoot: btn_shoot.modulate = Color(0.5 + charge_pct * 0.8, 1.0, 1.0)
+	elif btn_shoot and not (threat_countdown > 0.0):
+		btn_shoot.modulate = Color.WHITE
+
+func _set_hand_clickable(can_click: bool) -> void:
+	for slot in hand_container.get_children():
+		if slot is Button:
+			slot.disabled = not can_click
+			slot.modulate = Color(1.0, 1.0, 1.0) if can_click else Color(0.5, 0.5, 0.6)
+
+func _refresh_hand_ui() -> void:
+	for child in hand_container.get_children():
+		child.queue_free()
+	
+	for i in range(current_hand.size()):
+		var idx = i
+		var pid = current_hand[idx]
+		var pinfo = PromptData.get_prompt(pid)
+		var p_tag = pinfo.get("tag", "Strike")
+		var p_color = PromptData.TAG_COLORS.get(p_tag, Color.WHITE)
+		
+		var btn = Button.new()
+		btn.custom_minimum_size = Vector2(62, 54)
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn.add_theme_font_size_override("font_size", 9)
+		
+		# Cyberpunk holographic card style
+		var sb = StyleBoxFlat.new()
+		sb.bg_color = Color(0.04, 0.08, 0.16, 0.95)
+		sb.border_width_left = 2
+		sb.border_width_top = 2
+		sb.border_width_right = 2
+		sb.border_width_bottom = 2
+		sb.border_color = p_color
+		sb.set_corner_radius_all(6)
+		sb.shadow_color = Color(p_color.r, p_color.g, p_color.b, 0.35)
+		sb.shadow_size = 5
+		btn.add_theme_stylebox_override("normal", sb)
+		
+		var sb_pressed = sb.duplicate()
+		sb_pressed.bg_color = Color(0.12, 0.24, 0.42, 0.98)
+		btn.add_theme_stylebox_override("pressed", sb_pressed)
+		btn.add_theme_stylebox_override("hover", sb_pressed)
+		
+		var dmg = pinfo.get("damage", 0)
+		var dmg_str = "%d DMG" % dmg if dmg > 0 else "UTIL"
+		btn.text = "%s\n[%s]\n%s" % [pid, p_tag, dmg_str]
+		btn.add_theme_color_override("font_color", p_color)
+		
+		btn.pressed.connect(func():
+			_punch_btn(btn)
+			_on_slot_cast(idx)
+		)
+		hand_container.add_child(btn)
+
+func _on_slot_cast(idx: int) -> void:
+	if idx < 0 or idx >= current_hand.size():
+		return
+	var pid = current_hand[idx]
+	if arena_3d.cast_prompt(pid):
+		# Draw next prompt from deck / recycle
+		current_hand.remove_at(idx)
+		var pool = Global.get_active_loadout_prompts()
+		var next_pid = pool.pick_random() if pool.size() > 0 else "Cannon"
+		current_hand.append(next_pid)
+		_refresh_hand_ui()
+
+func _update_player_hp() -> void:
+	if player_hp_bar:
+		player_hp_bar.max_value = Global.max_hp
+		player_hp_bar.value = Global.hp
+	if player_hp_text:
+		player_hp_text.text = "%d/%d" % [Global.hp, Global.max_hp]
+
+func _on_player_hit(_dmg: int, _rem_hp: int) -> void:
+	_update_player_hp()
+
+func _on_enemy_hit(_idx: int, _dmg: int, rem_hp: int) -> void:
+	if enemy_hp_bar:
+		enemy_hp_bar.value = rem_hp
+
+func _on_enemy_defeated(_idx: int, _name: String) -> void:
+	# Find next alive enemy to track on HUD
+	var next_target = null
+	for e in arena_3d.enemies:
+		if e["alive"]:
+			next_target = e
+			break
+	if next_target != null:
+		if enemy_name_label:
+			enemy_name_label.text = next_target["name"].to_upper()
+		if enemy_hp_bar:
+			enemy_hp_bar.max_value = next_target["max_hp"]
+			enemy_hp_bar.value = next_target["hp"]
+	else:
+		if enemy_hp_bar: enemy_hp_bar.value = 0
+		if enemy_name_label: enemy_name_label.text = "DEFEATED"
+
+func _on_threat_telegraphed(threat_name: String, duration: float) -> void:
+	if threat_badge:
+		threat_badge.visible = true
+	if threat_label:
+		threat_label.text = "! %s %.1fs" % [threat_name, duration]
+	threat_max_dur = duration
+	threat_countdown = duration
+	if threat_bar:
+		threat_bar.max_value = duration
+		threat_bar.value = duration
+
+func _on_parry_success() -> void:
+	if threat_badge:
+		threat_badge.visible = false
+	threat_countdown = 0.0
+	if btn_guard:
+		btn_guard.modulate = Color.WHITE
+
+func _on_battle_won(rewards: Dictionary) -> void:
+	battle_finished.emit(true, rewards)
+
+func _on_battle_lost() -> void:
+	battle_finished.emit(false, {})

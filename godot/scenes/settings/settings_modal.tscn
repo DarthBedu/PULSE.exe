@@ -1,0 +1,196 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/settings/settings_controller.gd" id="1_settings"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_settings"]
+bg_color = Color(0.04, 0.07, 0.14, 0.96)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.2, 0.85, 1, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+shadow_color = Color(0.1, 0.4, 0.6, 0.3)
+shadow_size = 10
+
+[node name="SettingsModal" type="Control"]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_settings")
+
+[node name="Backdrop" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.01, 0.02, 0.04, 0.8)
+
+[node name="CenterContainer" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="PanelContainer" type="PanelContainer" parent="CenterContainer"]
+custom_minimum_size = Vector2(440, 560)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_settings")
+
+[node name="Margin" type="MarginContainer" parent="CenterContainer/PanelContainer"]
+layout_mode = 2
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 18
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_bottom = 18
+
+[node name="VBox" type="VBoxContainer" parent="CenterContainer/PanelContainer/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="HeaderHBox" type="HBoxContainer" parent="CenterContainer/PanelContainer/Margin/VBox"]
+layout_mode = 2
+
+[node name="TitleLabel" type="Label" parent="CenterContainer/PanelContainer/Margin/VBox/HeaderHBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.2, 0.85, 1, 1)
+theme_override_font_sizes/font_size = 16
+text = "⚙️ PET SYSTEM SETTINGS"
+
+[node name="CloseBtn" type="Button" parent="CenterContainer/PanelContainer/Margin/VBox/HeaderHBox"]
+custom_minimum_size = Vector2(32, 32)
+layout_mode = 2
+text = " ✕ "
+
+[node name="Scroll" type="ScrollContainer" parent="CenterContainer/PanelContainer/Margin/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="ContentVBox" type="VBoxContainer" parent="CenterContainer/PanelContainer/Margin/VBox/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 14
+
+[node name="AudioHdr" type="Label" parent="CenterContainer/PanelContainer/Margin/VBox/Scroll/ContentVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.85, 0.2, 1)
+theme_override_font_sizes/font_size = 13
+text = "🔊 AUDIO & CHIPTUNES"
+
+[node name="SfxToggle" type="CheckBox" parent="CenterContainer/PanelContainer/Margin/VBox/Scroll/ContentVBox"]
+layout_mode = 2
+button_pressed = true
+text = " Enable Sound Effects & Jingle Fanfares"
+
+[node name="VolHBox" type="HBoxContainer" parent="CenterContainer/PanelContainer/Margin/VBox/Scroll/ContentVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="VolLbl" type="Label" parent="CenterContainer/PanelContainer/Margin/VBox/Scroll/ContentVBox/VolHBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "Volume:"
+
+[node name="VolSlider" type="HSlider" parent="CenterContainer/PanelContainer/Margin/VBox/Scroll/ContentVBox/VolHBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+max_value = 1.0
+step = 0.05
+value = 1.0
+
+[node name="ChirpToggle" type="CheckBox" parent="CenterContainer/PanelContainer/Margin/VBox/Scroll/ContentVBox"]
+layout_mode = 2
+button_pressed = true
+text = " Typewriter Vocal Chirps in Chat"
+
+[node name="HSep1" type="HSeparator" parent="CenterContainer/PanelContainer/Margin/VBox/Scroll/ContentVBox"]
+layout_mode = 2
+
+[node name="LifeHdr" type="Label" parent="CenterContainer/PanelContainer/Margin/VBox/Scroll/ContentVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.85, 0.2, 1)
+theme_override_font_sizes/font_size = 13
+text = "🔋 POWER & CYBER SECURITY"
+
+[node name="EncountersToggle" type="CheckBox" parent="CenterContainer/PanelContainer/Margin/VBox/Scroll/ContentVBox"]
+layout_mode = 2
+button_pressed = true
+text = " In-PET Cyber Breach Alerts (Talk Mode)"
+
+[node name="BatterySaverToggle" type="CheckBox" parent="CenterContainer/PanelContainer/Margin/VBox/Scroll/ContentVBox"]
+layout_mode = 2
+text = " Battery Saver Mode (Low CPU Idle)"
+
+[node name="HSep2" type="HSeparator" parent="CenterContainer/PanelContainer/Margin/VBox/Scroll/ContentVBox"]
+layout_mode = 2
+
+[node name="ThemeHdr" type="Label" parent="CenterContainer/PanelContainer/Margin/VBox/Scroll/ContentVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.85, 0.2, 1)
+theme_override_font_sizes/font_size = 13
+text = "🎨 PET SHELL ACCENT THEME"
+
+[node name="ThemeGrid" type="GridContainer" parent="CenterContainer/PanelContainer/Margin/VBox/Scroll/ContentVBox"]
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+columns = 2
+
+[node name="ThemeCyan" type="Button" parent="CenterContainer/PanelContainer/Margin/VBox/Scroll/ContentVBox/ThemeGrid"]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.2, 0.85, 1, 1)
+theme_override_font_sizes/font_size = 12
+text = "🌐 Cyan Cyber"
+
+[node name="ThemeCrimson" type="Button" parent="CenterContainer/PanelContainer/Margin/VBox/Scroll/ContentVBox/ThemeGrid"]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1, 0.28, 0.35, 1)
+theme_override_font_sizes/font_size = 12
+text = "🔴 Crimson Blaze"
+
+[node name="ThemeUndernet" type="Button" parent="CenterContainer/PanelContainer/Margin/VBox/Scroll/ContentVBox/ThemeGrid"]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.7, 0.35, 1, 1)
+theme_override_font_sizes/font_size = 12
+text = "🟣 Undernet Void"
+
+[node name="ThemeGold" type="Button" parent="CenterContainer/PanelContainer/Margin/VBox/Scroll/ContentVBox/ThemeGrid"]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1, 0.82, 0.15, 1)
+theme_override_font_sizes/font_size = 12
+text = "🟡 Solar Gold"
+
+[node name="SetupHdr" type="Label" parent="CenterContainer/PanelContainer/Margin/VBox/Scroll/ContentVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.3, 0.9, 1, 1)
+theme_override_font_sizes/font_size = 13
+text = "🛠️ OPERATOR & PET CONFIGURATION"
+
+[node name="ReplaySetupBtn" type="Button" parent="CenterContainer/PanelContainer/Margin/VBox/Scroll/ContentVBox"]
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 12
+text = "🔄 RE-CALIBRATE / REDESIGN PET AVATAR"
