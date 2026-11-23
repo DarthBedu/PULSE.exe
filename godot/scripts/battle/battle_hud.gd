@@ -195,13 +195,13 @@ func start_battle(config: Dictionary) -> void:
 	var lo_prompts = Global.get_active_loadout_prompts()
 	current_hand = lo_prompts.duplicate()
 	if current_hand.size() < 5:
-		var starters = ["Tensor Beam", "Token Stream", "Multi-Head", "Zero-Shot", "Guardrail"]
+		var starters = ["Cannon", "QuickShot", "Spread", "Sword", "Barrier"]
 		for p in starters:
 			if current_hand.size() >= 5: break
 			if not current_hand.has(p):
 				current_hand.append(p)
 		while current_hand.size() < 5:
-			current_hand.append("Tensor Beam")
+			current_hand.append("Cannon")
 	if current_hand.size() > 5:
 		current_hand = current_hand.slice(0, 5)
 	
@@ -415,7 +415,7 @@ func _on_slot_cast(idx: int) -> void:
 		current_hand.remove_at(idx)
 		var pool = Global.get_active_loadout_prompts()
 		if pool.is_empty():
-			pool = ["Tensor Beam", "Token Stream", "Multi-Head", "Zero-Shot", "Guardrail"]
+			pool = ["Cannon", "QuickShot", "Spread", "Sword", "Barrier"]
 		var next_pid = pool.pick_random()
 		current_hand.append(next_pid)
 		_refresh_hand_ui()

@@ -1,103 +1,110 @@
 extends RefCounted
 class_name PromptData
 
-## Canonical 21 Battle Prompts, Tags, Prices & Combo Rules (Ported from prompts.js & PhoneGame.kt)
+## Canonical Battle Prompts, Tags, Prices & Combo Rules
+## Supports classic Mega Man / Battle Network names as primary, with AI aliases normalized.
 
 const ORDER: Array[String] = [
-	"Tensor Beam", "Multi-Head", "Checkpoint", "Latent Warp", "Guardrail", "Adversarial", "Zero-Shot",
-	"Token Stream", "Rate Limit", "Tick", "Clearout", "Priority", "Recall", "Restore", "Lantern",
+	"Cannon", "Sword", "Spread", "Heal", "Barrier", "QuickShot", "Bomb", "Jump", "Snooze",
+	"Tick", "Clearout", "Priority", "Recall", "Restore", "Lantern",
 	"Lullaby", "Dawn", "Breaker", "Keepsake", "Streak", "Done"
 ]
 
 const PROMPTS: Dictionary = {
-	"Tensor Beam": {
-		"name": "Tensor Beam", "kind": "Attack", "effect": "40 dmg, lane",
-		"what": "Fires a concentrated tensor beam down your lane. Hits first enemy.",
+	"Cannon": {
+		"name": "Cannon", "kind": "Attack", "effect": "40 dmg, lane",
+		"what": "Fires a high-powered energy cannon down your lane. Hits first enemy.",
 		"color": Color("#ffb020"), "tag": "Strike", "rarity": "common", "price": 10, "dmg": 40, "max_owned": 30
 	},
-	"Multi-Head": {
-		"name": "Multi-Head", "kind": "Attack", "effect": "25 dmg, 3 lanes",
-		"what": "Multi-Head attention burst that hits your lane and adjacent lanes.",
-		"color": Color("#ff5fd0"), "tag": "Strike", "rarity": "common", "price": 10, "dmg": 25, "max_owned": 30
-	},
-	"Checkpoint": {
-		"name": "Checkpoint", "kind": "Heal", "effect": "+40 HP",
-		"what": "Restores model state, recovering 40 HP for your Agent.",
-		"color": Color("#4fe08a"), "tag": "Patch", "rarity": "common", "price": 10, "dmg": 40, "max_owned": 30
-	},
-	"Latent Warp": {
-		"name": "Latent Warp", "kind": "Support", "effect": "warp",
-		"what": "Warps your Agent across latent space to a random free blue panel.",
-		"color": Color("#5fd0ff"), "tag": "Boost", "rarity": "common", "price": 10, "dmg": 0, "max_owned": 30
-	},
-	"Guardrail": {
-		"name": "Guardrail", "kind": "Support", "effect": "block 1 hit",
-		"what": "Deploys an AI safety guardrail that blocks the next incoming hit.",
-		"color": Color("#9fe3ff"), "tag": "Guard", "rarity": "uncommon", "price": 25, "dmg": 0, "max_owned": 30
-	},
-	"Adversarial": {
-		"name": "Adversarial", "kind": "Attack", "effect": "30 dmg, weakest",
-		"what": "Adversarial perturbation targeting the enemy with the least HP.",
-		"color": Color("#ff9f40"), "tag": "Strike", "rarity": "uncommon", "price": 25, "dmg": 30, "max_owned": 30
-	},
-	"Zero-Shot": {
-		"name": "Zero-Shot", "kind": "Attack", "effect": "60 dmg, close",
-		"what": "A precision zero-shot strike directly in front of you. Stand close.",
+	"Sword": {
+		"name": "Sword", "kind": "Attack", "effect": "60 dmg, close",
+		"what": "A precision cyber blade strike directly in front of you. Stand close.",
 		"color": Color("#ffffff"), "tag": "Strike", "rarity": "rare", "price": 50, "dmg": 60, "max_owned": 30
 	},
-	"Token Stream": {
-		"name": "Token Stream", "kind": "Attack", "effect": "3 x 15 dmg, lane",
-		"what": "Streams three rapid token blasts down your lane.",
-		"color": Color("#ffe066"), "tag": "Strike", "rarity": "common", "price": 10, "dmg": 45, "max_owned": 30
-	},
-	"Rate Limit": {
-		"name": "Rate Limit", "kind": "Support", "effect": "freeze 2.5 s",
-		"what": "Enforces a strict rate limit, freezing all enemies for 2.5 s.",
-		"color": Color("#b8a6ff"), "tag": "Disrupt", "rarity": "uncommon", "price": 25, "dmg": 0, "max_owned": 30
-	},
-	"Cannon": {
-		"name": "Tensor Beam", "kind": "Attack", "effect": "40 dmg, lane",
-		"what": "Fires a concentrated tensor beam down your lane. Hits first enemy.",
-		"color": Color("#ffb020"), "tag": "Strike", "rarity": "common", "price": 10, "dmg": 40, "max_owned": 30
-	},
 	"Spread": {
-		"name": "Multi-Head", "kind": "Attack", "effect": "25 dmg, 3 lanes",
-		"what": "Multi-Head attention burst that hits your lane and adjacent lanes.",
+		"name": "Spread", "kind": "Attack", "effect": "25 dmg, 3 lanes",
+		"what": "Explosive energy burst that hits your lane and adjacent lanes.",
 		"color": Color("#ff5fd0"), "tag": "Strike", "rarity": "common", "price": 10, "dmg": 25, "max_owned": 30
 	},
 	"Heal": {
-		"name": "Checkpoint", "kind": "Heal", "effect": "+40 HP",
+		"name": "Heal", "kind": "Heal", "effect": "+40 HP",
 		"what": "Restores model state, recovering 40 HP for your Agent.",
 		"color": Color("#4fe08a"), "tag": "Patch", "rarity": "common", "price": 10, "dmg": 40, "max_owned": 30
 	},
-	"Jump": {
-		"name": "Latent Warp", "kind": "Support", "effect": "warp",
-		"what": "Warps your Agent across latent space to a random free blue panel.",
-		"color": Color("#5fd0ff"), "tag": "Boost", "rarity": "common", "price": 10, "dmg": 0, "max_owned": 30
-	},
 	"Barrier": {
-		"name": "Guardrail", "kind": "Support", "effect": "block 1 hit",
-		"what": "Deploys an AI safety guardrail that blocks the next incoming hit.",
+		"name": "Barrier", "kind": "Support", "effect": "block 1 hit",
+		"what": "Deploys an energy barrier that blocks incoming hits for 3.5s.",
 		"color": Color("#9fe3ff"), "tag": "Guard", "rarity": "uncommon", "price": 25, "dmg": 0, "max_owned": 30
 	},
-	"Bomb": {
-		"name": "Adversarial", "kind": "Attack", "effect": "30 dmg, weakest",
-		"what": "Adversarial perturbation targeting the enemy with the least HP.",
-		"color": Color("#ff9f40"), "tag": "Strike", "rarity": "uncommon", "price": 25, "dmg": 30, "max_owned": 30
-	},
-	"Sword": {
-		"name": "Zero-Shot", "kind": "Attack", "effect": "60 dmg, close",
-		"what": "A precision zero-shot strike directly in front of you. Stand close.",
-		"color": Color("#ffffff"), "tag": "Strike", "rarity": "rare", "price": 50, "dmg": 60, "max_owned": 30
-	},
 	"QuickShot": {
-		"name": "Token Stream", "kind": "Attack", "effect": "3 x 15 dmg, lane",
-		"what": "Streams three rapid token blasts down your lane.",
+		"name": "QuickShot", "kind": "Attack", "effect": "3 x 15 dmg, lane",
+		"what": "Fires three rapid buster bursts down your lane.",
 		"color": Color("#ffe066"), "tag": "Strike", "rarity": "common", "price": 10, "dmg": 45, "max_owned": 30
 	},
+	"Bomb": {
+		"name": "Bomb", "kind": "Attack", "effect": "30 dmg, weakest",
+		"what": "Lobs an explosive targeting the enemy grid.",
+		"color": Color("#ff9f40"), "tag": "Strike", "rarity": "uncommon", "price": 25, "dmg": 30, "max_owned": 30
+	},
+	"Jump": {
+		"name": "Jump", "kind": "Support", "effect": "warp",
+		"what": "Warps your Agent to a random free panel on your side of the grid.",
+		"color": Color("#5fd0ff"), "tag": "Boost", "rarity": "common", "price": 10, "dmg": 0, "max_owned": 30
+	},
 	"Snooze": {
-		"name": "Rate Limit", "kind": "Support", "effect": "freeze 2.5 s",
-		"what": "Enforces a strict rate limit, freezing all enemies for 2.5 s.",
+		"name": "Snooze", "kind": "Support", "effect": "freeze 2.5 s",
+		"what": "Freezes all enemies for 2.5 s.",
+		"color": Color("#b8a6ff"), "tag": "Disrupt", "rarity": "uncommon", "price": 25, "dmg": 0, "max_owned": 30
+	},
+	"Freeze": {
+		"name": "Freeze", "kind": "Support", "effect": "freeze 2.5 s",
+		"what": "Freezes all enemies for 2.5 s.",
+		"color": Color("#b8a6ff"), "tag": "Disrupt", "rarity": "uncommon", "price": 25, "dmg": 0, "max_owned": 30
+	},
+	# Aliases for AI names
+	"Tensor Beam": {
+		"name": "Cannon", "kind": "Attack", "effect": "40 dmg, lane",
+		"what": "Fires a high-powered energy cannon down your lane. Hits first enemy.",
+		"color": Color("#ffb020"), "tag": "Strike", "rarity": "common", "price": 10, "dmg": 40, "max_owned": 30
+	},
+	"Zero-Shot": {
+		"name": "Sword", "kind": "Attack", "effect": "60 dmg, close",
+		"what": "A precision cyber blade strike directly in front of you. Stand close.",
+		"color": Color("#ffffff"), "tag": "Strike", "rarity": "rare", "price": 50, "dmg": 60, "max_owned": 30
+	},
+	"Multi-Head": {
+		"name": "Spread", "kind": "Attack", "effect": "25 dmg, 3 lanes",
+		"what": "Explosive energy burst that hits your lane and adjacent lanes.",
+		"color": Color("#ff5fd0"), "tag": "Strike", "rarity": "common", "price": 10, "dmg": 25, "max_owned": 30
+	},
+	"Checkpoint": {
+		"name": "Heal", "kind": "Heal", "effect": "+40 HP",
+		"what": "Restores model state, recovering 40 HP for your Agent.",
+		"color": Color("#4fe08a"), "tag": "Patch", "rarity": "common", "price": 10, "dmg": 40, "max_owned": 30
+	},
+	"Guardrail": {
+		"name": "Barrier", "kind": "Support", "effect": "block 1 hit",
+		"what": "Deploys an energy barrier that blocks incoming hits for 3.5s.",
+		"color": Color("#9fe3ff"), "tag": "Guard", "rarity": "uncommon", "price": 25, "dmg": 0, "max_owned": 30
+	},
+	"Token Stream": {
+		"name": "QuickShot", "kind": "Attack", "effect": "3 x 15 dmg, lane",
+		"what": "Fires three rapid buster bursts down your lane.",
+		"color": Color("#ffe066"), "tag": "Strike", "rarity": "common", "price": 10, "dmg": 45, "max_owned": 30
+	},
+	"Adversarial": {
+		"name": "Bomb", "kind": "Attack", "effect": "30 dmg, weakest",
+		"what": "Lobs an explosive targeting the enemy grid.",
+		"color": Color("#ff9f40"), "tag": "Strike", "rarity": "uncommon", "price": 25, "dmg": 30, "max_owned": 30
+	},
+	"Latent Warp": {
+		"name": "Jump", "kind": "Support", "effect": "warp",
+		"what": "Warps your Agent to a random free panel on your side of the grid.",
+		"color": Color("#5fd0ff"), "tag": "Boost", "rarity": "common", "price": 10, "dmg": 0, "max_owned": 30
+	},
+	"Rate Limit": {
+		"name": "Snooze", "kind": "Support", "effect": "freeze 2.5 s",
+		"what": "Freezes all enemies for 2.5 s.",
 		"color": Color("#b8a6ff"), "tag": "Disrupt", "rarity": "uncommon", "price": 25, "dmg": 0, "max_owned": 30
 	},
 	"Tick": {
@@ -128,135 +135,82 @@ const PROMPTS: Dictionary = {
 	"Lantern": {
 		"name": "Lantern", "kind": "Attack", "effect": "25 dmg, all, reveal",
 		"what": "Hits every virus, and for 4 s nothing can fade away.",
-		"color": Color("#ffeaa0"), "tag": "Disrupt", "rarity": "uncommon", "price": 25, "dmg": 25, "max_owned": 30
+		"color": Color("#ffdf6d"), "tag": "Disrupt", "rarity": "uncommon", "price": 25, "dmg": 25, "max_owned": 30
 	},
 	"Lullaby": {
-		"name": "Lullaby", "kind": "Support", "effect": "sleep 2 s, x2 dmg",
-		"what": "Puts the viruses to sleep. Sleeping viruses take double damage.",
-		"color": Color("#c9b8ff"), "tag": "Disrupt", "rarity": "rare", "price": 50, "dmg": 0, "max_owned": 30
+		"name": "Lullaby", "kind": "Support", "effect": "snooze all 4 s",
+		"what": "Freezes all viruses for 4 s. Taking damage wakes them up.",
+		"color": Color("#c4a8ff"), "tag": "Disrupt", "rarity": "rare", "price": 50, "dmg": 0, "max_owned": 30
 	},
 	"Dawn": {
-		"name": "Dawn", "kind": "Heal", "effect": "+50 HP, barrier",
-		"what": "Gives 50 HP and a Barrier.",
-		"color": Color("#ffb37a"), "tag": "Guard", "rarity": "rare", "price": 50, "dmg": 50, "max_owned": 30
+		"name": "Dawn", "kind": "Heal", "effect": "+60 HP, clear all spikes",
+		"what": "Gives 60 HP and clears every spike on the field.",
+		"color": Color("#ffe38f"), "tag": "Patch", "rarity": "rare", "price": 50, "dmg": 60, "max_owned": 30
 	},
 	"Breaker": {
-		"name": "Breaker", "kind": "Attack", "effect": "50 dmg, row, crack",
-		"what": "A big shot down your row. Cracks a hard shell so Pulse shots hurt it.",
-		"color": Color("#c0c8d8"), "tag": "Strike", "rarity": "rare", "price": 50, "dmg": 50, "max_owned": 30
+		"name": "Breaker", "kind": "Attack", "effect": "80 dmg, break panel",
+		"what": "Cracks the panel under the hit enemy.",
+		"color": Color("#ff5252"), "tag": "Strike", "rarity": "epic", "price": 100, "dmg": 80, "max_owned": 30
 	},
 	"Keepsake": {
-		"name": "Keepsake", "kind": "Support", "effect": "safe 5 s",
-		"what": "For 5 s no shot can hit your Agent.",
-		"color": Color("#ff9fd0"), "tag": "Guard", "rarity": "rare", "price": 50, "dmg": 0, "max_owned": 30
+		"name": "Keepsake", "kind": "Support", "effect": "double drop tokens",
+		"what": "Doubles the tokens you get at the end of this battle.",
+		"color": Color("#ffd152"), "tag": "Boost", "rarity": "epic", "price": 100, "dmg": 0, "max_owned": 30
 	},
 	"Streak": {
-		"name": "Streak", "kind": "Attack", "effect": "3 x 20 dmg, +HP",
-		"what": "Three shots down your row. +5 HP for each one that hits.",
-		"color": Color("#8affc1"), "tag": "Strike", "rarity": "rare", "price": 50, "dmg": 60, "max_owned": 30
+		"name": "Streak", "kind": "Attack", "effect": "10 x combos dmg",
+		"what": "Hits one virus for 10 times the combo count you have built up.",
+		"color": Color("#ff8a3d"), "tag": "Strike", "rarity": "epic", "price": 100, "dmg": 10, "max_owned": 30
 	},
 	"Done": {
-		"name": "Done", "kind": "Attack", "effect": "60 dmg, all",
-		"what": "Hits every virus on the field.",
-		"color": Color("#f6ff8a"), "tag": "Strike", "rarity": "rare", "price": 50, "dmg": 60, "max_owned": 30
+		"name": "Done", "kind": "Attack", "effect": "99 dmg, lane, slow",
+		"what": "Heavy finisher down your lane. Takes a second to fire.",
+		"color": Color("#ffffff"), "tag": "Strike", "rarity": "epic", "price": 100, "dmg": 99, "max_owned": 30
 	}
 }
 
-const TAG_LIST: Array[String] = ["Strike", "Guard", "Patch", "Disrupt", "Boost"]
-
-const TAG_ABOUT: Dictionary = {
-	"Strike": "hits viruses",
-	"Guard": "blocks attacks",
-	"Patch": "heals and cleans",
-	"Disrupt": "slows or spreads out",
-	"Boost": "helps the next one"
+const TAG_COLORS: Dictionary = {
+	"Strike": Color("#ff6b6b"),
+	"Patch": Color("#51cf66"),
+	"Guard": Color("#339af0"),
+	"Boost": Color("#fcc419"),
+	"Disrupt": Color("#cc5de8")
 }
 
 const TAG_MARK: Dictionary = {
 	"Strike": ">",
-	"Guard": "#",
 	"Patch": "+",
-	"Disrupt": "~",
-	"Boost": "^"
+	"Guard": "#",
+	"Boost": "^",
+	"Disrupt": "!"
 }
-
-const TAG_COLOR: Dictionary = {
-	"Strike": Color("#ff9f40"),
-	"Guard": Color("#5fd0ff"),
-	"Patch": Color("#4fe08a"),
-	"Disrupt": Color("#33d6ff"),
-	"Boost": Color("#ffd23f")
-}
-const TAG_COLORS: Dictionary = TAG_COLOR
 
 const COMBO_RULES: Array[Dictionary] = [
-	{
-		"id": "boost", "a": "Boost", "b": "*",
-		"short": "Boost > any",
-		"bonus": "+50%",
-		"text": "Boost makes the NEXT prompt you cast +50% stronger.",
-		"example": "Jump -> Cannon"
-	},
-	{
-		"id": "ds", "a": "Disrupt", "b": "Strike",
-		"short": "Disrupt > Strike",
-		"bonus": "+30% & Stop Attack",
-		"text": "A Strike right after a Disrupt hits +30% harder and stops the shown attack of a normal virus.",
-		"example": "Snooze -> Cannon"
-	},
-	{
-		"id": "gp", "a": "Guard", "b": "Patch",
-		"short": "Guard > Patch",
-		"bonus": "+25% Heal",
-		"text": "A Patch right after a Guard heals +25% more.",
-		"example": "Barrier -> Heal"
-	},
-	{
-		"id": "mix", "a": "*", "b": "*",
-		"short": "Two different tags",
-		"bonus": "+1 Compute step",
-		"text": "Two different tags in a row: +1 Compute step.",
-		"example": "Cannon -> Heal"
-	}
-]
-
-const UPGRADES: Array[Dictionary] = [
-	{
-		"id": "hp", "name": "HP Memory",
-		"what": "Permanently increases your Agent's Max HP by +25.",
-		"prices": [40, 80, 140, 220, 320], "max": 5
-	},
-	{
-		"id": "buster", "name": "Pulse Power",
-		"what": "Increases plain Pulse Shot damage by +5 and Charge Shot damage by +10.",
-		"prices": [50, 100, 180, 280, 400], "max": 5
-	},
-	{
-		"id": "custom", "name": "Compute Speed",
-		"what": "Speeds up your Compute Bar fill time by -0.5 seconds per level.",
-		"prices": [80, 180, 320], "max": 3
-	}
+	{ "lead": "Boost", "follow": "any", "bonus": "+50% damage next prompt" },
+	{ "lead": "Disrupt", "follow": "Strike", "bonus": "enemy takes extra damage" },
+	{ "lead": "Guard", "follow": "Patch", "bonus": "+50% healing bonus" },
+	{ "lead": "diff", "follow": "diff", "bonus": "+10 bonus damage" }
 ]
 
 static func normalize_name(legacy_name: String) -> String:
 	match legacy_name:
-		"Cannon", "Spread Gun": return "Tensor Beam"
-		"Sword", "Holo-Blade": return "Zero-Shot"
-		"Spread": return "Multi-Head"
-		"Heal", "Sys-Heal 50": return "Checkpoint"
-		"Barrier", "Aura Barrier": return "Guardrail"
-		"Bomb": return "Adversarial"
-		"Jump", "Area Grab": return "Latent Warp"
-		"QuickShot": return "Token Stream"
-		"Snooze": return "Rate Limit"
+		"Tensor Beam", "Spread Gun": return "Cannon"
+		"Zero-Shot", "Holo-Blade": return "Sword"
+		"Multi-Head": return "Spread"
+		"Checkpoint", "Sys-Heal 50": return "Heal"
+		"Guardrail", "Aura Barrier": return "Barrier"
+		"Adversarial": return "Bomb"
+		"Latent Warp", "Area Grab": return "Jump"
+		"Token Stream": return "QuickShot"
+		"Rate Limit": return "Snooze"
 		_:
 			if PROMPTS.has(legacy_name):
 				return legacy_name
-			return "Tensor Beam"
+			return "Cannon"
 
 static func get_prompt(p_name: String) -> Dictionary:
 	var norm = normalize_name(p_name)
-	return PROMPTS.get(norm, PROMPTS["Tensor Beam"])
+	return PROMPTS.get(norm, PROMPTS["Cannon"])
 
 static func tag_of(p_name: String) -> String:
 	var norm = normalize_name(p_name)

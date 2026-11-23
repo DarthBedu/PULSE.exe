@@ -59,18 +59,16 @@ script = ExtResource("1_hud")
 
 [node name="ViewportContainer" type="SubViewportContainer" parent="." unique_id=870399319]
 layout_mode = 1
-anchors_preset = -1
+anchors_preset = 10
 anchor_right = 1.0
-anchor_bottom = 0.75
 offset_top = 44.0
-offset_bottom = -134.0
+offset_bottom = 544.0
 grow_horizontal = 2
-grow_vertical = 2
 stretch = true
 
 [node name="SubViewport" type="SubViewport" parent="ViewportContainer" unique_id=2117719485]
 handle_input_locally = false
-size = Vector2i(480, 462)
+size = Vector2i(480, 500)
 render_target_update_mode = 4
 
 [node name="Arena25D" parent="ViewportContainer/SubViewport" unique_id=813870062 instance=ExtResource("2_arena3d")]
@@ -110,16 +108,13 @@ value = 100.0
 show_percentage = false
 
 [node name="HandBar" type="Panel" parent="." unique_id=1856794846]
-custom_minimum_size = Vector2(0, 88)
+custom_minimum_size = Vector2(0, 78)
 layout_mode = 1
-anchors_preset = -1
-anchor_top = 0.75
+anchors_preset = 10
 anchor_right = 1.0
-anchor_bottom = 0.75
-offset_top = -134.0
-offset_bottom = -46.0
+offset_top = 544.0
+offset_bottom = 622.0
 grow_horizontal = 2
-grow_vertical = 0
 theme_override_styles/panel = SubResource("StyleBoxFlat_top")
 
 [node name="ComputeHeader" type="HBoxContainer" parent="HandBar" unique_id=173829104]
@@ -127,9 +122,9 @@ layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
 offset_left = 8.0
-offset_top = 4.0
+offset_top = 2.0
 offset_right = -8.0
-offset_bottom = 24.0
+offset_bottom = 20.0
 grow_horizontal = 2
 theme_override_constants/separation = 8
 alignment = 1
@@ -160,24 +155,22 @@ anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_left = 6.0
-offset_top = 26.0
+offset_top = 22.0
 offset_right = -6.0
-offset_bottom = -3.0
+offset_bottom = -2.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_constants/separation = 4
 alignment = 1
 
 [node name="StatusStrip" type="Panel" parent="." unique_id=1326273678]
-custom_minimum_size = Vector2(0, 46)
+custom_minimum_size = Vector2(0, 36)
 layout_mode = 1
-anchors_preset = -1
-anchor_top = 0.75
+anchors_preset = 10
 anchor_right = 1.0
-anchor_bottom = 0.75
-offset_top = -46.0
+offset_top = 622.0
+offset_bottom = 658.0
 grow_horizontal = 2
-grow_vertical = 0
 theme_override_styles/panel = SubResource("StyleBoxFlat_top")
 
 [node name="HBox" type="HBoxContainer" parent="StatusStrip" unique_id=2014311440]
@@ -186,9 +179,9 @@ anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_left = 10.0
-offset_top = 4.0
+offset_top = 2.0
 offset_right = -10.0
-offset_bottom = -4.0
+offset_bottom = -2.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_constants/separation = 8
@@ -288,12 +281,12 @@ vertical_alignment = 1
 
 [node name="Controls" type="Panel" parent="." unique_id=1815042801]
 layout_mode = 1
-anchors_preset = -1
-anchor_top = 0.75
+anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+offset_top = 658.0
 grow_horizontal = 2
-grow_vertical = 0
+grow_vertical = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_top")
 
 [node name="HBox" type="Control" parent="Controls" unique_id=1176332190]
@@ -302,9 +295,9 @@ anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_left = 12.0
-offset_top = 8.0
+offset_top = 4.0
 offset_right = -12.0
-offset_bottom = -12.0
+offset_bottom = -4.0
 grow_horizontal = 2
 grow_vertical = 2
 
@@ -312,9 +305,9 @@ grow_vertical = 2
 custom_minimum_size = Vector2(148, 0)
 layout_mode = 0
 offset_left = 6.0
-offset_top = 8.5
-offset_right = 201.0
-offset_bottom = 193.0
+offset_top = 4.0
+offset_right = 196.0
+offset_bottom = 184.0
 theme_override_constants/h_separation = 4
 theme_override_constants/v_separation = 4
 columns = 3
@@ -377,32 +370,30 @@ size_flags_horizontal = 3
 size_flags_vertical = 3
 
 [node name="RightActions" type="Control" parent="Controls/HBox" unique_id=1870353079]
-custom_minimum_size = Vector2(160, 0)
 anchors_preset = 0
 offset_left = 296.0
 offset_right = 456.0
 offset_bottom = 193.0
 
 [node name="OrderBtn" type="Button" parent="Controls/HBox/RightActions" unique_id=649206221]
-custom_minimum_size = Vector2(0, 68)
+custom_minimum_size = Vector2(0, 36)
 layout_mode = 0
-offset_left = -33.0
-offset_top = 8.5
-offset_right = 91.0
-offset_bottom = 76.5
+offset_left = -24.0
+offset_top = 8.0
+offset_right = 126.0
+offset_bottom = 50.0
 theme_override_colors/font_color = Color(1, 0.85, 0.25, 1)
 theme_override_font_sizes/font_size = 12
 theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
-text = "ORDER
-(PAUSE)"
+text = "ORDER (PAUSE)"
 
 [node name="GuardBtn" type="Button" parent="Controls/HBox/RightActions" unique_id=1277188617]
 custom_minimum_size = Vector2(72, 72)
 layout_mode = 0
-offset_left = -40.0
-offset_top = 111.5
-offset_right = 32.0
-offset_bottom = 183.5
+offset_left = -44.0
+offset_top = 80.0
+offset_right = 28.0
+offset_bottom = 152.0
 size_flags_vertical = 4
 theme_override_font_sizes/font_size = 11
 theme_override_styles/normal = SubResource("StyleBoxFlat_circle_btn")
@@ -410,12 +401,12 @@ text = "PARRY
 SHIELD"
 
 [node name="ShootBtn" type="Button" parent="Controls/HBox/RightActions" unique_id=1042748132]
-custom_minimum_size = Vector2(78, 78)
+custom_minimum_size = Vector2(80, 80)
 layout_mode = 0
 offset_left = 64.0
-offset_top = 88.5
-offset_right = 142.0
-offset_bottom = 166.5
+offset_top = 74.0
+offset_right = 144.0
+offset_bottom = 154.0
 size_flags_vertical = 4
 theme_override_font_sizes/font_size = 12
 theme_override_styles/normal = SubResource("StyleBoxFlat_circle_btn")
