@@ -19,8 +19,11 @@ signal open_order_drawer_requested
 @onready var compute_dial_bar: ProgressBar = $StatusStrip/HBox/ComputeContainer/ComputeDialBar
 @onready var compute_dial_lbl: Label = $StatusStrip/HBox/ComputeContainer/ComputeDialBar/DialLabel
 
-# Hand Bar (5 slots)
+# Hand Bar (5 slots) & Compute Header
 @onready var hand_container: HBoxContainer = $HandBar/SlotsRow
+@onready var compute_header: HBoxContainer = get_node_or_null("HandBar/ComputeHeader")
+@onready var compute_header_bar: ProgressBar = get_node_or_null("HandBar/ComputeHeader/ComputeBar")
+@onready var compute_header_status: Label = get_node_or_null("HandBar/ComputeHeader/ComputeStatus")
 
 # D-Pad Controls
 @onready var btn_up: Button = $Controls/HBox/DPad/BtnUp
@@ -72,7 +75,13 @@ func _ready() -> void:
 			_punch_btn(btn_guard)
 		)
 	if btn_order:
-		btn_order.pressed.connect(func(): open_order_drawer_requested.emit())
+		btn_order.pressed.connect(func():
+			_punch_btn(btn_order)
+			if arena_3d and arena_3d.compute_pct >= 50.0 and current_hand.size() > 0:
+				_on_slot_cast(0)
+			else:
+				open_order_drawer_requested.emit()
+		)
 	
 	# Viewport Touch & Swipe Gesture bindings
 	var vp_cont = get_node_or_null("ViewportContainer")
@@ -94,7 +103,7 @@ func _ready() -> void:
 		threat_badge.visible = false
 	
 	# Auto-start battle if opened directly or running standalone
-	if arena_3d and not arena_3d.is_battle_active:
+	if current_hand.is_empty():
 		start_battle({
 			"name": "Trojan Simulation",
 			"enemies": [["trojan_tut", 4, 1]],
@@ -185,8 +194,16 @@ func start_battle(config: Dictionary) -> void:
 	# Initialize hand from active loadout
 	var lo_prompts = Global.get_active_loadout_prompts()
 	current_hand = lo_prompts.duplicate()
-	while current_hand.size() < 5:
-		current_hand.append("Cannon")
+	if current_hand.size() < 5:
+		var starters = ["Cannon", "QuickShot", "Spread", "Sword", "Barrier"]
+		for p in starters:
+			if current_hand.size() >= 5: break
+			if not current_hand.has(p):
+				current_hand.append(p)
+		while current_hand.size() < 5:
+			current_hand.append("Cannon")
+	if current_hand.size() > 5:
+		current_hand = current_hand.slice(0, 5)
 	
 	_refresh_hand_ui()
 	_update_player_hp()
@@ -206,19 +223,41 @@ func _process(delta: float) -> void:
 	if not visible or not arena_3d or not arena_3d.is_battle_active:
 		return
 	
-	# Update compute dial
+	# Update compute gauge & header
 	var cp = arena_3d.compute_pct
 	if compute_dial_bar:
 		compute_dial_bar.value = cp
 	if compute_dial_lbl:
 		compute_dial_lbl.text = "%d%%" % int(cp)
+	if compute_header_bar:
+		compute_header_bar.value = cp
 	
-	if cp >= 50.0:
-		if compute_dial_bar: compute_dial_bar.modulate = Color(0.2, 1.0, 0.4)
+	var is_ready = (cp >= 50.0)
+	if is_ready:
+		var pulse = sin(Time.get_ticks_msec() * 0.008) * 0.15 + 0.85
+		if compute_header_bar:
+			compute_header_bar.modulate = Color(0.2 * pulse, 1.0 * pulse, 0.4 * pulse)
+		if compute_dial_bar:
+			compute_dial_bar.modulate = Color(0.2, 1.0, 0.4)
+		if compute_header_status:
+			compute_header_status.text = "%d%% [TAP CHIP TO CAST!]" % int(cp)
+			compute_header_status.modulate = Color(0.3 * pulse, 1.2 * pulse, 0.5 * pulse)
 		_set_hand_clickable(true)
+		if btn_order:
+			btn_order.text = "⚡ CAST\nPROMPT"
+			btn_order.modulate = Color(1.0, 0.9, 0.3)
 	else:
-		if compute_dial_bar: compute_dial_bar.modulate = Color(0.7, 0.7, 0.8)
+		if compute_header_bar:
+			compute_header_bar.modulate = Color(0.3, 0.75, 1.0)
+		if compute_dial_bar:
+			compute_dial_bar.modulate = Color(0.7, 0.7, 0.8)
+		if compute_header_status:
+			compute_header_status.text = "%d%% [CHARGING...]" % int(cp)
+			compute_header_status.modulate = Color(0.65, 0.8, 1.0)
 		_set_hand_clickable(false)
+		if btn_order:
+			btn_order.text = "ORDER\n(PAUSE)"
+			btn_order.modulate = Color.WHITE
 	
 	# Update threat countdown bar
 	if threat_countdown > 0.0:
@@ -247,25 +286,45 @@ func _process(delta: float) -> void:
 		btn_shoot.modulate = Color.WHITE
 
 func _set_hand_clickable(can_click: bool) -> void:
-	for slot in hand_container.get_children():
-		if slot is Button:
+	if not hand_container:
+		return
+	for i in range(hand_container.get_child_count()):
+		var slot = hand_container.get_child(i)
+		if slot is Button and i < current_hand.size():
 			slot.disabled = not can_click
-			slot.modulate = Color(1.0, 1.0, 1.0) if can_click else Color(0.5, 0.5, 0.6)
+			var pid = current_hand[i]
+			var pinfo = PromptData.get_prompt(pid)
+			var p_tag = pinfo.get("tag", "Strike")
+			var p_color = PromptData.TAG_COLORS.get(p_tag, Color(0.2, 0.85, 1.0))
+			var dmg = pinfo.get("dmg", pinfo.get("damage", 0))
+			var dmg_str = "%d DMG" % dmg if dmg > 0 else (pinfo.get("effect", "UTIL"))
+			var status_str = "[⚡ CAST]" if can_click else "[50%⚡]"
+			slot.text = "%s\n[%s]\n%s %s" % [pid.to_upper(), p_tag.to_upper(), dmg_str, status_str]
+			slot.add_theme_color_override("font_color", p_color if can_click else Color(0.5, 0.55, 0.65))
+			slot.modulate = Color(1.1, 1.1, 1.1) if can_click else Color(0.65, 0.65, 0.75, 0.8)
 
 func _refresh_hand_ui() -> void:
+	if not hand_container:
+		return
 	for child in hand_container.get_children():
 		child.queue_free()
+	
+	var can_click = (arena_3d and arena_3d.compute_pct >= 50.0)
 	
 	for i in range(current_hand.size()):
 		var idx = i
 		var pid = current_hand[idx]
 		var pinfo = PromptData.get_prompt(pid)
 		var p_tag = pinfo.get("tag", "Strike")
-		var p_color = PromptData.TAG_COLORS.get(p_tag, Color.WHITE)
+		var p_color = PromptData.TAG_COLORS.get(p_tag, Color(0.2, 0.85, 1.0))
+		var dmg = pinfo.get("dmg", pinfo.get("damage", 0))
+		var dmg_str = "%d DMG" % dmg if dmg > 0 else (pinfo.get("effect", "UTIL"))
+		var status_str = "[⚡ CAST]" if can_click else "[50%⚡]"
 		
 		var btn = Button.new()
-		btn.custom_minimum_size = Vector2(62, 54)
+		btn.custom_minimum_size = Vector2(74, 52)
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		btn.add_theme_font_size_override("font_size", 9)
 		
 		# Cyberpunk holographic card style
@@ -281,15 +340,26 @@ func _refresh_hand_ui() -> void:
 		sb.shadow_size = 5
 		btn.add_theme_stylebox_override("normal", sb)
 		
-		var sb_pressed = sb.duplicate()
-		sb_pressed.bg_color = Color(0.12, 0.24, 0.42, 0.98)
-		btn.add_theme_stylebox_override("pressed", sb_pressed)
-		btn.add_theme_stylebox_override("hover", sb_pressed)
+		var sb_hover = sb.duplicate()
+		sb_hover.bg_color = Color(0.08, 0.16, 0.28, 0.98)
+		sb_hover.border_color = Color.WHITE
+		sb_hover.shadow_size = 8
+		btn.add_theme_stylebox_override("hover", sb_hover)
 		
-		var dmg = pinfo.get("damage", 0)
-		var dmg_str = "%d DMG" % dmg if dmg > 0 else "UTIL"
-		btn.text = "%s\n[%s]\n%s" % [pid, p_tag, dmg_str]
-		btn.add_theme_color_override("font_color", p_color)
+		var sb_pressed = sb.duplicate()
+		sb_pressed.bg_color = Color(0.14, 0.28, 0.48, 0.98)
+		btn.add_theme_stylebox_override("pressed", sb_pressed)
+		
+		var sb_disabled = sb.duplicate()
+		sb_disabled.bg_color = Color(0.03, 0.05, 0.09, 0.8)
+		sb_disabled.border_color = Color(0.2, 0.25, 0.35, 0.6)
+		sb_disabled.shadow_size = 0
+		btn.add_theme_stylebox_override("disabled", sb_disabled)
+		
+		btn.text = "%s\n[%s]\n%s %s" % [pid.to_upper(), p_tag.to_upper(), dmg_str, status_str]
+		btn.add_theme_color_override("font_color", p_color if can_click else Color(0.5, 0.55, 0.65))
+		btn.disabled = not can_click
+		btn.modulate = Color(1.1, 1.1, 1.1) if can_click else Color(0.65, 0.65, 0.75, 0.8)
 		
 		btn.pressed.connect(func():
 			_punch_btn(btn)
@@ -302,10 +372,13 @@ func _on_slot_cast(idx: int) -> void:
 		return
 	var pid = current_hand[idx]
 	if arena_3d.cast_prompt(pid):
+		SoundManager.play_advance()
 		# Draw next prompt from deck / recycle
 		current_hand.remove_at(idx)
 		var pool = Global.get_active_loadout_prompts()
-		var next_pid = pool.pick_random() if pool.size() > 0 else "Cannon"
+		if pool.is_empty():
+			pool = ["Cannon", "QuickShot", "Spread", "Sword", "Barrier"]
+		var next_pid = pool.pick_random()
 		current_hand.append(next_pid)
 		_refresh_hand_ui()
 

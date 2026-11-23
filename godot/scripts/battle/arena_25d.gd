@@ -17,8 +17,8 @@ const COLS: int = 6
 const PLAYER_MAX_COL: int = 2
 const ENEMY_MIN_COL: int = 3
 
-const TILE_SPACING_X: float = 1.38
-const TILE_SPACING_Z: float = 1.55
+const TILE_SPACING_X: float = 1.36
+const TILE_SPACING_Z: float = 1.38
 
 @export_group("Camera Tuning")
 ## Tilt angle in degrees (flatter angle for authentic 2.5D Battle Network isometric view)
@@ -28,15 +28,21 @@ const TILE_SPACING_Z: float = 1.55
 		_apply_camera_config()
 
 ## Distance from camera to battle center (calibrated to fully utilize screen space)
-@export_range(4.0, 14.0, 0.1) var camera_distance: float = 7.4:
+@export_range(4.0, 14.0, 0.1) var camera_distance: float = 7.8:
 	set(val):
 		camera_distance = val
 		_apply_camera_config()
 
 ## Vertical target elevation (waist height of combatants)
-@export_range(-1.0, 3.0, 0.1) var camera_target_y: float = 0.15:
+@export_range(-1.0, 3.0, 0.1) var camera_target_y: float = 0.18:
 	set(val):
 		camera_target_y = val
+		_apply_camera_config()
+
+## Target Z offset (shifts camera look point forward towards front row to prevent bottom cutoff)
+@export_range(-1.0, 2.0, 0.05) var camera_target_z: float = 0.35:
+	set(val):
+		camera_target_z = val
 		_apply_camera_config()
 
 ## Camera Field of View (horizontal FOV when keep_aspect is KEEP_WIDTH)
@@ -62,6 +68,7 @@ const BG_LACUNA_OVERRUN = preload("res://assets/sprites/tensor_grid/tensor_grid_
 # Hero
 var hero_sprite: AnimatedSprite3D = null
 var hero_shield_mesh: MeshInstance3D = null
+var hero_charge_aura: Node3D = null
 var hero_row: int = 1
 var hero_col: int = 1
 var is_hero_moving: bool = false
@@ -173,13 +180,29 @@ func _process(delta: float) -> void:
 	
 	# Buster charge update
 	if is_charging_buster:
-		buster_charge_timer += delta
-		if buster_charge_timer >= BUSTER_CHARGE_MAX:
+		buster_charge_timer = minf(BUSTER_CHARGE_MAX, buster_charge_timer + delta)
+		var is_max = (buster_charge_timer >= BUSTER_CHARGE_MAX)
+		if is_max:
 			if hero_sprite and hero_sprite.animation != "charge":
 				hero_sprite.play("charge")
 			if hero_sprite:
 				var pulse = sin(Time.get_ticks_msec() * 0.02) * 0.3 + 1.2
-				hero_sprite.modulate = Color(pulse, pulse * 0.9, pulse * 1.3)
+				hero_sprite.modulate = Color(pulse * 1.3, pulse * 1.1, pulse * 0.4)
+		if is_instance_valid(hero_charge_aura):
+			hero_charge_aura.rotation.y += delta * 12.0
+			var ring = hero_charge_aura.get_node_or_null("Ring")
+			if ring and ring.material_override:
+				var r_mat: StandardMaterial3D = ring.material_override
+				if is_max:
+					var p = sin(Time.get_ticks_msec() * 0.025) * 0.25 + 1.25
+					r_mat.emission = Color(1.3 * p, 1.1 * p, 0.25)
+					r_mat.emission_energy_multiplier = 4.2
+					ring.scale = Vector3.ONE * (1.1 + sin(Time.get_ticks_msec() * 0.03) * 0.15)
+				else:
+					var pct = buster_charge_timer / BUSTER_CHARGE_MAX
+					r_mat.emission = Color(0.2 + pct * 0.8, 0.85 + pct * 0.2, 1.0)
+					r_mat.emission_energy_multiplier = 2.0 + pct * 1.5
+					ring.scale = Vector3.ONE * (0.8 + pct * 0.3)
 	
 	# Update active projectiles
 	_update_projectiles(delta)
@@ -314,7 +337,7 @@ func _update_backdrop_transform() -> void:
 	backdrop_mesh.position = Vector3(
 		0.0,
 		camera_target_y - BACKDROP_DEPTH * sin(pitch_rad),
-		-BACKDROP_DEPTH * cos(pitch_rad)
+		camera_target_z - BACKDROP_DEPTH * cos(pitch_rad)
 	)
 	backdrop_mesh.rotation_degrees = Vector3(-camera_pitch, 0.0, 0.0)
 	
@@ -430,7 +453,7 @@ func _build_3d_grid_panels() -> void:
 			rim_mat.albedo_color = Color(0.3, 0.95, 1.0) if is_player else Color(1.0, 0.35, 0.45)
 			rim_mat.emission_enabled = true
 			rim_mat.emission = Color(0.2, 0.95, 1.0) if is_player else Color(1.0, 0.25, 0.38)
-			rim_mat.emission_energy_multiplier = 1.4
+			rim_mat.emission_energy_multiplier = 0.35
 			rim.material_override = rim_mat
 			rim.position = Vector3(0.0, 0.015, 0.0)
 			tile_group.add_child(rim)
@@ -443,7 +466,7 @@ func _build_3d_grid_panels() -> void:
 			var core_mat = StandardMaterial3D.new()
 			core_mat.emission_enabled = true
 			core_mat.emission = Color(0.15, 0.75, 1.0) if is_player else Color(1.0, 0.25, 0.38)
-			core_mat.emission_energy_multiplier = 0.6
+			core_mat.emission_energy_multiplier = 0.20
 			core.material_override = core_mat
 			core.position = Vector3(0.0, 0.022, 0.0)
 			tile_group.add_child(core)
@@ -479,16 +502,16 @@ func _update_panel_visuals(_delta: float) -> void:
 					break
 			
 			if is_hero_tile:
-				var pulse = sin(t * 2.0) * 0.8 + 2.8
+				var pulse = sin(t * 2.0) * 0.12 + 0.40
 				p["core_mat"].emission_energy_multiplier = pulse
-				p["rim_mat"].emission_energy_multiplier = 2.4
+				p["rim_mat"].emission_energy_multiplier = 0.50
 			elif is_enemy_tile:
-				var pulse = sin(t * 2.0 + 1.2) * 0.8 + 2.8
+				var pulse = sin(t * 2.0 + 1.2) * 0.12 + 0.40
 				p["core_mat"].emission_energy_multiplier = pulse
-				p["rim_mat"].emission_energy_multiplier = 2.4
+				p["rim_mat"].emission_energy_multiplier = 0.50
 			else:
-				p["core_mat"].emission_energy_multiplier = 0.7
-				p["rim_mat"].emission_energy_multiplier = 1.4
+				p["core_mat"].emission_energy_multiplier = 0.10
+				p["rim_mat"].emission_energy_multiplier = 0.20
 
 func grid_to_world_3d(r: int, c: int) -> Vector3:
 	var x = (float(c) - 2.5) * TILE_SPACING_X
@@ -532,7 +555,7 @@ func _apply_camera_config() -> void:
 	var offset_y = camera_distance * sin(pitch_rad)
 	var offset_z = camera_distance * cos(pitch_rad)
 	
-	initial_cam_pos = Vector3(0.0, camera_target_y + offset_y, offset_z)
+	initial_cam_pos = Vector3(0.0, camera_target_y + offset_y, camera_target_z + offset_z)
 	initial_cam_rot = Vector3(-camera_pitch, 0.0, 0.0)
 	base_cam_pos = initial_cam_pos
 	base_cam_rot = initial_cam_rot
@@ -581,19 +604,182 @@ func spawn_floating_text(pos: Vector3, text: String, color: Color, is_crit: bool
 	var lbl = Label3D.new()
 	lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	lbl.text = text
-	lbl.font_size = 28 if is_crit else 20
+	lbl.font_size = 30 if is_crit else 21
 	lbl.modulate = color
 	lbl.outline_modulate = Color(0, 0, 0, 0.95)
-	lbl.outline_size = 5
-	lbl.position = pos + Vector3(randf_range(-0.15, 0.15), 0.6, randf_range(-0.1, 0.1))
+	lbl.outline_size = 6
+	lbl.position = pos + Vector3(randf_range(-0.12, 0.12), 0.55, randf_range(-0.08, 0.08))
 	vfx_root.add_child(lbl)
 	
-	lbl.scale = Vector3(0.3, 0.3, 0.3)
+	# Tactile squash & stretch bounce!
+	lbl.scale = Vector3(1.65, 0.35, 1.0)
+	var tw = create_tween()
+	tw.tween_property(lbl, "scale", Vector3(0.72, 1.45, 1.0), 0.07).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	var final_s = Vector3.ONE * (1.35 if is_crit else 1.0)
+	tw.tween_property(lbl, "scale", final_s, 0.14).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+	
+	# Upward float with subtle drift
+	var tw_pos = create_tween().set_parallel(true)
+	tw_pos.tween_property(lbl, "position:y", lbl.position.y + 0.92, 0.65).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw_pos.tween_property(lbl, "position:x", lbl.position.x + randf_range(-0.20, 0.20), 0.65)
+	
+	# Fade out
+	var tw_fade = create_tween()
+	tw_fade.tween_interval(0.44)
+	tw_fade.tween_property(lbl, "modulate:a", 0.0, 0.20)
+	tw_fade.finished.connect(func(): lbl.queue_free())
+
+func _spawn_tile_step_ring(row: int, col: int, color: Color) -> void:
+	if not vfx_root:
+		vfx_root = get_node_or_null("VfxRoot")
+	if not vfx_root:
+		return
+	
+	var ring = MeshInstance3D.new()
+	var t_mesh = TorusMesh.new()
+	t_mesh.inner_radius = 0.30
+	t_mesh.outer_radius = 0.40
+	ring.mesh = t_mesh
+	
+	var mat = StandardMaterial3D.new()
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_color = Color(color.r, color.g, color.b, 0.85)
+	mat.emission_enabled = true
+	mat.emission = color
+	mat.emission_energy_multiplier = 2.5
+	ring.material_override = mat
+	
+	var pos = grid_to_world_3d(row, col)
+	pos.y = 0.035
+	ring.position = pos
+	ring.scale = Vector3(0.25, 0.2, 0.25)
+	vfx_root.add_child(ring)
+	
 	var tw = create_tween().set_parallel(true)
-	tw.tween_property(lbl, "scale", Vector3.ONE * (1.3 if is_crit else 1.0), 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.tween_property(lbl, "position:y", lbl.position.y + 0.85, 0.65).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tw.chain().tween_property(lbl, "modulate:a", 0.0, 0.2)
-	tw.finished.connect(func(): lbl.queue_free())
+	tw.tween_property(ring, "scale", Vector3(1.35, 0.2, 1.35), 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(mat, "albedo_color:a", 0.0, 0.22)
+	tw.finished.connect(func(): ring.queue_free())
+
+func _spawn_muzzle_flash(row: int, col: int, is_charged: bool) -> void:
+	if not vfx_root:
+		vfx_root = get_node_or_null("VfxRoot")
+	if not vfx_root:
+		return
+	
+	var flash = MeshInstance3D.new()
+	var sph = SphereMesh.new()
+	sph.radius = 0.24 if is_charged else 0.15
+	sph.height = sph.radius * 2.0
+	flash.mesh = sph
+	
+	var mat = StandardMaterial3D.new()
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_color = Color(1.0, 0.95, 0.35, 0.9) if is_charged else Color(0.4, 0.92, 1.0, 0.85)
+	mat.emission_enabled = true
+	mat.emission = mat.albedo_color
+	mat.emission_energy_multiplier = 4.5
+	flash.material_override = mat
+	
+	var pos = grid_to_world_3d(row, col)
+	pos.x += 0.45
+	pos.y += 0.75
+	flash.position = pos
+	vfx_root.add_child(flash)
+	
+	var tw = create_tween().set_parallel(true)
+	tw.tween_property(flash, "scale", Vector3(1.6, 1.6, 1.6), 0.10).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(mat, "albedo_color:a", 0.0, 0.10)
+	tw.finished.connect(func(): flash.queue_free())
+
+func _spawn_death_voxels(pos: Vector3, color: Color) -> void:
+	if not vfx_root:
+		vfx_root = get_node_or_null("VfxRoot")
+	if not vfx_root:
+		return
+	
+	# 28 exploding voxel cubes
+	var parts = CPUParticles3D.new()
+	parts.emitting = true
+	parts.one_shot = true
+	parts.explosiveness = 0.95
+	parts.amount = 28
+	parts.lifetime = 0.55
+	parts.direction = Vector3(0, 1, 0)
+	parts.spread = 180.0
+	parts.initial_velocity_min = 3.2
+	parts.initial_velocity_max = 6.8
+	parts.gravity = Vector3(0, -9.8, 0)
+	parts.position = pos
+	
+	var bmesh = BoxMesh.new()
+	bmesh.size = Vector3(0.11, 0.11, 0.11)
+	parts.mesh = bmesh
+	
+	var mat = StandardMaterial3D.new()
+	mat.albedo_color = color
+	mat.emission_enabled = true
+	mat.emission = color
+	mat.emission_energy_multiplier = 3.8
+	parts.material_override = mat
+	vfx_root.add_child(parts)
+	get_tree().create_timer(0.65).timeout.connect(func(): parts.queue_free())
+	
+	# Floor shockwave ring
+	var ring = MeshInstance3D.new()
+	var t_mesh = TorusMesh.new()
+	t_mesh.inner_radius = 0.35
+	t_mesh.outer_radius = 0.50
+	ring.mesh = t_mesh
+	var r_mat = StandardMaterial3D.new()
+	r_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	r_mat.albedo_color = Color(color.r, color.g, color.b, 0.9)
+	r_mat.emission_enabled = true
+	r_mat.emission = color
+	r_mat.emission_energy_multiplier = 4.0
+	ring.material_override = r_mat
+	var floor_pos = pos
+	floor_pos.y = 0.035
+	ring.position = floor_pos
+	ring.scale = Vector3(0.2, 0.2, 0.2)
+	vfx_root.add_child(ring)
+	
+	var tw = create_tween().set_parallel(true)
+	tw.tween_property(ring, "scale", Vector3(2.6, 0.2, 2.6), 0.32).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(r_mat, "albedo_color:a", 0.0, 0.32)
+	tw.finished.connect(func(): ring.queue_free())
+	
+	# Floating gold "DELETED!" popup
+	spawn_floating_text(pos + Vector3(0, 0.35, 0), "DELETED!", Color(1.0, 0.88, 0.2), true)
+
+func _spawn_heal_vfx(row: int, col: int) -> void:
+	if not vfx_root:
+		vfx_root = get_node_or_null("VfxRoot")
+	if not vfx_root:
+		return
+	var pos = grid_to_world_3d(row, col)
+	pos.y += 0.75
+	spawn_floating_text(pos, "+40 HP", Color(0.2, 0.95, 0.5), true)
+	
+	var ring = MeshInstance3D.new()
+	var t_mesh = TorusMesh.new()
+	t_mesh.inner_radius = 0.35
+	t_mesh.outer_radius = 0.45
+	ring.mesh = t_mesh
+	var mat = StandardMaterial3D.new()
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_color = Color(0.3, 1.2, 0.6, 0.85)
+	mat.emission_enabled = true
+	mat.emission = Color(0.2, 1.2, 0.5)
+	mat.emission_energy_multiplier = 3.0
+	ring.material_override = mat
+	ring.position = pos
+	vfx_root.add_child(ring)
+	
+	var tw = create_tween().set_parallel(true)
+	tw.tween_property(ring, "position:y", pos.y + 0.85, 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(ring, "scale", Vector3(1.3, 1.0, 1.3), 0.35)
+	tw.tween_property(mat, "albedo_color:a", 0.0, 0.35)
+	tw.finished.connect(func(): ring.queue_free())
 
 func spawn_impact_sparks(pos: Vector3, color: Color, count: int = 14) -> void:
 	if not vfx_root:
@@ -700,7 +886,8 @@ func step_hero(d_row: int, d_col: int) -> void:
 	is_hero_moving = true
 	SoundManager.play_select()
 	
-	# Tactile Panel bounce ripple!
+	# Tactile Panel bounce ripple + Cyber step ring!
+	_spawn_tile_step_ring(hero_row, hero_col, Color(0.25, 0.9, 1.0))
 	if hero_row < panel_nodes.size() and hero_col < panel_nodes[hero_row].size():
 		var p_group = panel_nodes[hero_row][hero_col]["group"]
 		var tw_panel = create_tween()
@@ -731,6 +918,32 @@ func start_charging_buster() -> void:
 		return
 	is_charging_buster = true
 	buster_charge_timer = 0.0
+	
+	if is_instance_valid(hero_charge_aura):
+		hero_charge_aura.queue_free()
+	
+	hero_charge_aura = Node3D.new()
+	hero_charge_aura.name = "ChargeAura"
+	
+	var ring = MeshInstance3D.new()
+	var t_mesh = TorusMesh.new()
+	t_mesh.inner_radius = 0.25
+	t_mesh.outer_radius = 0.33
+	ring.mesh = t_mesh
+	
+	var mat = StandardMaterial3D.new()
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_color = Color(0.25, 0.9, 1.0, 0.85)
+	mat.emission_enabled = true
+	mat.emission = Color(0.2, 0.9, 1.0)
+	mat.emission_energy_multiplier = 2.5
+	ring.material_override = mat
+	ring.name = "Ring"
+	ring.position.y = 0.45
+	hero_charge_aura.add_child(ring)
+	
+	if hero_sprite:
+		hero_sprite.add_child(hero_charge_aura)
 
 func release_buster() -> void:
 	if not is_battle_active or not is_charging_buster:
@@ -739,13 +952,28 @@ func release_buster() -> void:
 	var is_charged = (buster_charge_timer >= BUSTER_CHARGE_MAX)
 	buster_charge_timer = 0.0
 	
+	if is_instance_valid(hero_charge_aura):
+		hero_charge_aura.queue_free()
+		hero_charge_aura = null
+	
 	if hero_sprite:
 		hero_sprite.modulate = Color.WHITE
 		hero_sprite.play("shoot")
+		
+		# Juicy recoil tween
+		var recoil_x = -0.12 if is_charged else -0.06
+		var orig_pos = hero_sprite.position
+		var tw_recoil = create_tween()
+		tw_recoil.tween_property(hero_sprite, "position:x", orig_pos.x + recoil_x, 0.06).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tw_recoil.tween_property(hero_sprite, "position:x", orig_pos.x, 0.10).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		
 		get_tree().create_timer(0.22).timeout.connect(func():
 			if is_battle_active and hero_sprite and not is_hero_moving:
 				hero_sprite.play("idle")
 		)
+	
+	# Muzzle flash VFX
+	_spawn_muzzle_flash(hero_row, hero_col, is_charged)
 	
 	var dmg = 45 if is_charged else (10 + Global.buster_power_count * 2)
 	spawn_3d_buster_projectile(hero_row, hero_col, dmg, is_charged)
@@ -755,7 +983,7 @@ func release_buster() -> void:
 	else:
 		SoundManager.play_shoot()
 
-func spawn_3d_buster_projectile(row: int, col: int, damage: int, is_charged: bool, is_prompt: bool = false) -> void:
+func spawn_3d_buster_projectile(row: int, col: int, damage: int, is_charged: bool, is_prompt: bool = false, is_spread: bool = false) -> void:
 	var proj_node = Node3D.new()
 	var start_pos = grid_to_world_3d(row, col)
 	start_pos.y += 0.75
@@ -787,6 +1015,13 @@ func spawn_3d_buster_projectile(row: int, col: int, damage: int, is_charged: boo
 		ring.material_override = r_mat
 		ring.rotation_degrees.z = 90
 		proj_node.add_child(ring)
+	elif is_spread:
+		var sph = SphereMesh.new()
+		sph.radius = 0.28
+		sph.height = 0.56
+		core_mesh.mesh = sph
+		mat.emission = Color(1.0, 0.35, 0.85)
+		mat.emission_energy_multiplier = 4.0
 	else:
 		var box = BoxMesh.new()
 		box.size = Vector3(0.55, 0.18, 0.18)
@@ -806,6 +1041,7 @@ func spawn_3d_buster_projectile(row: int, col: int, damage: int, is_charged: boo
 		"speed": proj_speed,
 		"is_charged": is_charged,
 		"is_prompt": is_prompt,
+		"is_spread": is_spread,
 		"hit_indices": []
 	})
 
@@ -832,6 +1068,16 @@ func _update_projectiles(delta: float) -> void:
 			if p["mesh"].position.x >= (e_world_x - 0.45):
 				p["hit_indices"].append(e["index"])
 				_damage_enemy(e["index"], p["damage"])
+				
+				# If spread prompt: splash damage to adjacent rows
+				if p.get("is_spread", false):
+					for other_e in enemies:
+						if other_e["alive"] and other_e["index"] != e["index"]:
+							if abs(other_e["row"] - p["row"]) == 1:
+								_damage_enemy(other_e["index"], p["damage"])
+					var splash_pos = grid_to_world_3d(e["row"], e["col"])
+					splash_pos.y += 0.75
+					spawn_impact_sparks(splash_pos, Color(1.0, 0.4, 0.85), 18)
 				
 				# If not charged piercing, despawn projectile
 				if not p["is_charged"]:
@@ -864,10 +1110,20 @@ func cast_prompt(prompt_id: String) -> bool:
 	
 	compute_pct = maxf(0.0, compute_pct - 50.0)
 	var pinfo = PromptData.get_prompt(prompt_id)
-	var p_type = pinfo.get("type", "buster")
+	var p_type = pinfo.get("type", "")
 	var p_tag = pinfo.get("tag", "Strike")
-	var dmg = pinfo.get("damage", 40)
+	var dmg = pinfo.get("dmg", pinfo.get("damage", 40))
 	var p_name = pinfo.get("name", prompt_id)
+	
+	if p_type == "":
+		var p_lower = prompt_id.to_lower()
+		if "sword" in p_lower: p_type = "sword"
+		elif "quickshot" in p_lower: p_type = "quickshot"
+		elif "spread" in p_lower: p_type = "spread"
+		elif "heal" in p_lower or "restore" in p_lower: p_type = "heal"
+		elif "barrier" in p_lower or "guard" in p_lower: p_type = "defense"
+		elif "snooze" in p_lower or "freeze" in p_lower or "lullaby" in p_lower: p_type = "freeze"
+		else: p_type = "buster"
 	
 	# Activate cinematic attack zoom
 	is_prompt_active = true
@@ -878,10 +1134,24 @@ func cast_prompt(prompt_id: String) -> bool:
 	_check_prompt_combo(p_tag)
 	
 	match p_type:
-		"buster", "spread":
+		"buster":
 			if hero_sprite:
 				hero_sprite.play("shoot")
-			spawn_3d_buster_projectile(hero_row, hero_col, dmg, true, true)
+			spawn_3d_buster_projectile(hero_row, hero_col, dmg, true, true, false)
+			SoundManager.play_charged()
+		"quickshot":
+			if hero_sprite:
+				hero_sprite.play("shoot")
+			for shot_i in range(3):
+				get_tree().create_timer(shot_i * 0.09).timeout.connect(func():
+					if is_battle_active:
+						spawn_3d_buster_projectile(hero_row, hero_col, 15, false, true, false)
+						SoundManager.play_shoot()
+				)
+		"spread":
+			if hero_sprite:
+				hero_sprite.play("shoot")
+			spawn_3d_buster_projectile(hero_row, hero_col, dmg, false, true, true)
 			SoundManager.play_charged()
 		"sword":
 			if hero_sprite:
@@ -889,6 +1159,7 @@ func cast_prompt(prompt_id: String) -> bool:
 			_execute_sword_slash(hero_row, hero_col + 1, dmg, true)
 		"heal":
 			Global.heal_hp(dmg)
+			_spawn_heal_vfx(hero_row, hero_col)
 			SoundManager.play_advance()
 			_restore_camera_from_zoom()
 		"defense":
@@ -897,9 +1168,10 @@ func cast_prompt(prompt_id: String) -> bool:
 			_restore_camera_from_zoom()
 		"freeze":
 			_freeze_all_enemies(2.5)
+			SoundManager.play_advance()
 			_restore_camera_from_zoom()
 		_:
-			spawn_3d_buster_projectile(hero_row, hero_col, dmg, false, true)
+			spawn_3d_buster_projectile(hero_row, hero_col, dmg, false, true, false)
 	
 	return true
 
@@ -1162,6 +1434,12 @@ func _step_enemy(e: Dictionary) -> void:
 	tween.chain().tween_property(e["sprite"], "position:y", target_pos.y, 0.08).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tween.tween_callback(func():
 		e["is_moving"] = false
+		_spawn_tile_step_ring(target_r, target_c, Color(1.0, 0.25, 0.4))
+		if target_r < panel_nodes.size() and target_c < panel_nodes[target_r].size():
+			var p_group = panel_nodes[target_r][target_c]["group"]
+			var tw_panel = create_tween()
+			p_group.scale.y = 1.25
+			tw_panel.tween_property(p_group, "scale:y", 1.0, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	)
 
 func _start_enemy_attack(e: Dictionary) -> void:
@@ -1348,10 +1626,12 @@ func _damage_enemy(idx: int, amount: int) -> void:
 	if e["hp"] <= 0:
 		e["alive"] = false
 		SoundManager.play_explode()
+		add_trauma(0.40)
+		_spawn_death_voxels(e_pos, Color(1.0, 0.35, 0.45))
 		enemy_defeated.emit(idx, e["name"])
 		if is_instance_valid(e["sprite"]):
 			var tween = create_tween()
-			tween.tween_property(e["sprite"], "scale", Vector3.ZERO, 0.22)
+			tween.tween_property(e["sprite"], "scale", Vector3.ZERO, 0.18)
 			tween.tween_callback(func(): e["sprite"].queue_free())
 		_check_battle_victory()
 
