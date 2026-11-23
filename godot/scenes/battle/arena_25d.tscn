@@ -20,9 +20,9 @@ glow_blend_mode = 0
 script = ExtResource("1_arena3d")
 
 [node name="Camera3D" type="Camera3D" parent="." unique_id=1978633740]
-transform = Transform3D(0.9999996, -0.00045721023, 0.00084559235, -0.00022440006, 0.74431676, 0.6678268, -0.0009347258, -0.66782665, 0.74431634, -0.60315394, 3.9377904, 9.53495)
+transform = Transform3D(1, 0, 0, 0, 0.8660254, 0.5, 0, -0.5, 0.8660254, 0, 5.1, 8.314)
 keep_aspect = 0
-fov = 47.812492
+fov = 58.0
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=1123347433]
 transform = Transform3D(0.866025, -0.25, 0.433013, 0, 0.866025, 0.5, -0.5, -0.433013, 0.75, 2, 6, 4)

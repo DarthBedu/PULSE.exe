@@ -19,6 +19,32 @@ const ENEMY_MIN_COL: int = 3
 const TILE_SPACING_X: float = 1.35
 const TILE_SPACING_Z: float = 1.05
 
+@export_group("Camera Tuning")
+## Tilt angle in degrees (authentic 2.5D Battle Network isometric view is ~28° - 32°)
+@export_range(15.0, 60.0, 0.5) var camera_pitch: float = 30.0:
+	set(val):
+		camera_pitch = val
+		_apply_camera_config()
+
+## Distance from camera to battle center
+@export_range(6.0, 16.0, 0.1) var camera_distance: float = 9.6:
+	set(val):
+		camera_distance = val
+		_apply_camera_config()
+
+## Vertical target elevation (waist height of combatants)
+@export_range(-1.0, 3.0, 0.1) var camera_target_y: float = 0.3:
+	set(val):
+		camera_target_y = val
+		_apply_camera_config()
+
+## Camera Field of View (horizontal FOV when keep_aspect is KEEP_WIDTH)
+@export_range(30.0, 80.0, 0.5) var camera_fov: float = 58.0:
+	set(val):
+		camera_fov = val
+		if is_instance_valid(camera):
+			camera.fov = val
+
 @onready var camera: Camera3D = $Camera3D
 @onready var panels_root: Node3D = $PanelsRoot
 @onready var entities_root: Node3D = $EntitiesRoot
@@ -69,11 +95,7 @@ var is_paused: bool = false
 var last_chip_tag: String = ""
 
 func _ready() -> void:
-	initial_cam_pos = camera.position
-	initial_cam_rot = camera.rotation_degrees
-	base_cam_pos = initial_cam_pos
-	base_cam_rot = initial_cam_rot
-	update_camera_framing()
+	_apply_camera_config()
 	get_viewport().size_changed.connect(update_camera_framing)
 	_build_cyberspace_backdrop()
 	_build_3d_grid_panels()
@@ -371,9 +393,29 @@ func screen_to_grid(screen_pos: Vector2) -> Vector2i:
 		return Vector2i(r, c)
 	return Vector2i(-1, -1)
 
+func _apply_camera_config() -> void:
+	if not is_instance_valid(camera):
+		camera = get_node_or_null("Camera3D")
+	if not camera:
+		return
+	
+	camera.keep_aspect = Camera3D.KEEP_WIDTH
+	camera.fov = camera_fov
+	
+	var pitch_rad = deg_to_rad(camera_pitch)
+	var offset_y = camera_distance * sin(pitch_rad)
+	var offset_z = camera_distance * cos(pitch_rad)
+	
+	initial_cam_pos = Vector3(0.0, camera_target_y + offset_y, offset_z)
+	initial_cam_rot = Vector3(-camera_pitch, 0.0, 0.0)
+	base_cam_pos = initial_cam_pos
+	base_cam_rot = initial_cam_rot
+	
+	update_camera_framing()
+
 ## Dynamically adapts the 2.5D camera framing to any mobile screen aspect ratio and resolution
 func update_camera_framing() -> void:
-	if not camera:
+	if not is_instance_valid(camera):
 		return
 	var vp = get_viewport()
 	if not vp:
@@ -393,7 +435,7 @@ func update_camera_framing() -> void:
 		# Ultra-narrow screens (e.g. 21:9 or 22:9 cover displays) -> pull back slightly for side breathing room
 		zoom_mult = 0.72 / aspect
 	
-	# Scale relative to the designer's camera transform configured in the scene
+	# Scale relative to designer's configured camera position
 	base_cam_pos = initial_cam_pos * zoom_mult
 	base_cam_rot = initial_cam_rot
 	
