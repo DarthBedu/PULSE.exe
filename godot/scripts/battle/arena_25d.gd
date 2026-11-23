@@ -9,6 +9,7 @@ signal battle_lost
 signal combo_triggered(title: String, color: Color)
 signal parry_success
 signal threat_telegraphed(threat_name: String, duration: float)
+signal prompt_hit_triggered(enemy_name: String, enemy_hp: int, damage: int, chip_name: String)
 
 # Grid setup
 const ROWS: int = 3
@@ -16,24 +17,24 @@ const COLS: int = 6
 const PLAYER_MAX_COL: int = 2
 const ENEMY_MIN_COL: int = 3
 
-const TILE_SPACING_X: float = 1.35
-const TILE_SPACING_Z: float = 1.05
+const TILE_SPACING_X: float = 1.38
+const TILE_SPACING_Z: float = 1.55
 
 @export_group("Camera Tuning")
-## Tilt angle in degrees (authentic 2.5D Battle Network isometric view is ~28° - 32°)
-@export_range(15.0, 60.0, 0.5) var camera_pitch: float = 30.0:
+## Tilt angle in degrees (flatter angle for authentic 2.5D Battle Network isometric view)
+@export_range(15.0, 50.0, 0.5) var camera_pitch: float = 23.0:
 	set(val):
 		camera_pitch = val
 		_apply_camera_config()
 
-## Distance from camera to battle center
-@export_range(6.0, 16.0, 0.1) var camera_distance: float = 9.6:
+## Distance from camera to battle center (calibrated to fully utilize screen space)
+@export_range(4.0, 14.0, 0.1) var camera_distance: float = 7.4:
 	set(val):
 		camera_distance = val
 		_apply_camera_config()
 
 ## Vertical target elevation (waist height of combatants)
-@export_range(-1.0, 3.0, 0.1) var camera_target_y: float = 0.3:
+@export_range(-1.0, 3.0, 0.1) var camera_target_y: float = 0.15:
 	set(val):
 		camera_target_y = val
 		_apply_camera_config()
@@ -93,11 +94,16 @@ const COMPUTE_FILL_RATE: float = 0.22 # ~4.5 seconds to 100%
 
 # Current battle configuration
 var current_config: Dictionary = {}
-var is_battle_active: bool = false
+var is_battle_active: bool = true
 var is_paused: bool = false
 
 # Combo tracking
 var last_chip_tag: String = ""
+
+# Cinematic Attack Zoom & Split-Screen tracking
+var is_prompt_active: bool = false
+var active_prompt_name: String = ""
+var is_cinematic_zoom_active: bool = false
 
 func _ready() -> void:
 	_apply_camera_config()
@@ -106,6 +112,15 @@ func _ready() -> void:
 	_build_3d_grid_panels()
 	_setup_hero_shield_mesh()
 	_spawn_hero_billboard()
+	
+	if current_config.is_empty():
+		setup_battle({
+			"name": "Trojan Simulation",
+			"enemies": [["trojan_tut", 4, 1]],
+			"tokens": 25,
+			"exp": 50,
+			"reward": "QuickShot"
+		})
 
 func set_paused(val: bool) -> void:
 	is_paused = val
@@ -356,6 +371,20 @@ func _build_3d_grid_panels() -> void:
 		child.queue_free()
 	panel_nodes.clear()
 	
+	# Solid Under-Platform Backing to completely block background bleed through tile seams
+	var backing = MeshInstance3D.new()
+	backing.name = "GridBackingPlate"
+	var b_box = BoxMesh.new()
+	b_box.size = Vector3(float(COLS) * TILE_SPACING_X + 0.35, 0.08, float(ROWS) * TILE_SPACING_Z + 0.35)
+	backing.mesh = b_box
+	var back_mat = StandardMaterial3D.new()
+	back_mat.albedo_color = Color(0.012, 0.022, 0.048, 1.0)
+	back_mat.metallic = 0.0
+	back_mat.roughness = 1.0
+	backing.material_override = back_mat
+	backing.position = Vector3(0.0, -0.21, 0.0)
+	panels_root.add_child(backing)
+	
 	for r in range(ROWS):
 		var row_arr = []
 		for c in range(COLS):
@@ -363,58 +392,66 @@ func _build_3d_grid_panels() -> void:
 			var tile_group = Node3D.new()
 			tile_group.position = grid_to_world_3d(r, c)
 			
-			# Base Plate
+			# 1. Solid 3D Base Slab (gives each tile noticeable thickness and depth)
+			var slab = MeshInstance3D.new()
+			var s_box = BoxMesh.new()
+			s_box.size = Vector3(1.30, 0.20, 1.45)
+			slab.mesh = s_box
+			var slab_mat = StandardMaterial3D.new()
+			slab_mat.metallic = 0.0 # Matte solid - no background reflections
+			slab_mat.roughness = 0.88
+			slab_mat.albedo_color = Color(0.04, 0.16, 0.38, 1.0) if is_player else Color(0.38, 0.05, 0.09, 1.0)
+			slab.material_override = slab_mat
+			slab.position = Vector3(0.0, -0.10, 0.0)
+			tile_group.add_child(slab)
+			
+			# 2. Solid Top Face Plate (Vibrant, 100% opaque Battle Network tile surface)
 			var plate = MeshInstance3D.new()
 			var box = BoxMesh.new()
-			box.size = Vector3(1.22, 0.12, 0.92)
+			box.size = Vector3(1.24, 0.02, 1.39)
 			plate.mesh = box
-			
 			var mat = StandardMaterial3D.new()
-			mat.metallic = 0.84
-			mat.roughness = 0.16
+			mat.metallic = 0.0 # Solid - no reflection of backdrop lines
+			mat.roughness = 0.82
 			if is_player:
-				mat.albedo_color = Color(0.05, 0.14, 0.32, 1.0)
-				mat.emission_enabled = true
-				mat.emission = Color(0.0, 0.65, 0.95)
-				mat.emission_energy_multiplier = 0.45
+				mat.albedo_color = Color(0.12, 0.48, 0.88, 1.0) # Solid authentic cyan-blue
 			else:
-				mat.albedo_color = Color(0.28, 0.04, 0.10, 1.0)
-				mat.emission_enabled = true
-				mat.emission = Color(0.95, 0.15, 0.28)
-				mat.emission_energy_multiplier = 0.45
+				mat.albedo_color = Color(0.85, 0.16, 0.26, 1.0) # Solid authentic ruby-red
 			plate.material_override = mat
+			plate.position = Vector3(0.0, 0.005, 0.0)
 			tile_group.add_child(plate)
 			
-			# Neon Bevel Rim Border
+			# 3. High-Tech Inset Neon Bevel Rim Border
 			var rim = MeshInstance3D.new()
 			var rim_box = BoxMesh.new()
-			rim_box.size = Vector3(1.26, 0.02, 0.96)
+			rim_box.size = Vector3(1.26, 0.012, 1.41)
 			rim.mesh = rim_box
 			var rim_mat = StandardMaterial3D.new()
-			rim_mat.albedo_color = Color(1, 1, 1, 1)
+			rim_mat.albedo_color = Color(0.3, 0.95, 1.0) if is_player else Color(1.0, 0.35, 0.45)
 			rim_mat.emission_enabled = true
-			rim_mat.emission = Color(0.0, 0.9, 1.0) if is_player else Color(1.0, 0.2, 0.35)
-			rim_mat.emission_energy_multiplier = 1.6
+			rim_mat.emission = Color(0.2, 0.95, 1.0) if is_player else Color(1.0, 0.25, 0.38)
+			rim_mat.emission_energy_multiplier = 1.4
 			rim.material_override = rim_mat
-			rim.position = Vector3(0.0, 0.065, 0.0)
+			rim.position = Vector3(0.0, 0.015, 0.0)
 			tile_group.add_child(rim)
 			
-			# Center Glowing Circuit Core
+			# 4. Center Glowing Circuit Core
 			var core = MeshInstance3D.new()
 			var core_box = BoxMesh.new()
-			core_box.size = Vector3(0.85, 0.01, 0.55)
+			core_box.size = Vector3(0.82, 0.01, 0.92)
 			core.mesh = core_box
 			var core_mat = StandardMaterial3D.new()
 			core_mat.emission_enabled = true
-			core_mat.emission = Color(0.0, 0.8, 1.0) if is_player else Color(1.0, 0.25, 0.35)
-			core_mat.emission_energy_multiplier = 0.7
+			core_mat.emission = Color(0.15, 0.75, 1.0) if is_player else Color(1.0, 0.25, 0.38)
+			core_mat.emission_energy_multiplier = 0.6
 			core.material_override = core_mat
-			core.position = Vector3(0.0, 0.07, 0.0)
+			core.position = Vector3(0.0, 0.022, 0.0)
 			tile_group.add_child(core)
 			
 			panels_root.add_child(tile_group)
 			row_arr.append({
 				"group": tile_group,
+				"slab": slab,
 				"plate": plate,
 				"mat": mat,
 				"rim": rim,
@@ -651,7 +688,7 @@ func move_hero_to(target_r: int, target_c: int) -> void:
 	step_hero(target_r - hero_row, target_c - hero_col)
 
 func step_hero(d_row: int, d_col: int) -> void:
-	if not is_battle_active or is_hero_moving:
+	if is_hero_moving or is_paused:
 		return
 	var nr = clamp(hero_row + d_row, 0, ROWS - 1)
 	var nc = clamp(hero_col + d_col, 0, PLAYER_MAX_COL)
@@ -690,7 +727,7 @@ func step_hero(d_row: int, d_col: int) -> void:
 
 # --- BUSTER ATTACKS ---
 func start_charging_buster() -> void:
-	if not is_battle_active:
+	if is_paused:
 		return
 	is_charging_buster = true
 	buster_charge_timer = 0.0
@@ -718,7 +755,7 @@ func release_buster() -> void:
 	else:
 		SoundManager.play_shoot()
 
-func spawn_3d_buster_projectile(row: int, col: int, damage: int, is_charged: bool) -> void:
+func spawn_3d_buster_projectile(row: int, col: int, damage: int, is_charged: bool, is_prompt: bool = false) -> void:
 	var proj_node = Node3D.new()
 	var start_pos = grid_to_world_3d(row, col)
 	start_pos.y += 0.75
@@ -768,6 +805,7 @@ func spawn_3d_buster_projectile(row: int, col: int, damage: int, is_charged: boo
 		"damage": damage,
 		"speed": proj_speed,
 		"is_charged": is_charged,
+		"is_prompt": is_prompt,
 		"hit_indices": []
 	})
 
@@ -801,8 +839,14 @@ func _update_projectiles(delta: float) -> void:
 					to_remove.append(i)
 					break
 		
-		# Out of bounds check
+		# Out of bounds check -> Miss!
 		if p["mesh"].position.x > max_x:
+			if p["hit_indices"].is_empty():
+				# Spawn floating 3D text "MISS" directly at the miss point
+				var miss_pos = Vector3(max_x - 0.6, 0.65, grid_to_world_3d(p["row"], 0).z)
+				spawn_floating_text(miss_pos, "MISS", Color(0.70, 0.85, 0.95, 0.9))
+				if p.get("is_prompt", false):
+					_restore_camera_from_zoom()
 			p["mesh"].queue_free()
 			to_remove.append(i)
 	
@@ -823,6 +867,12 @@ func cast_prompt(prompt_id: String) -> bool:
 	var p_type = pinfo.get("type", "buster")
 	var p_tag = pinfo.get("tag", "Strike")
 	var dmg = pinfo.get("damage", 40)
+	var p_name = pinfo.get("name", prompt_id)
+	
+	# Activate cinematic attack zoom
+	is_prompt_active = true
+	active_prompt_name = p_name
+	_zoom_camera_to_player()
 	
 	# Combo evaluation
 	_check_prompt_combo(p_tag)
@@ -831,24 +881,51 @@ func cast_prompt(prompt_id: String) -> bool:
 		"buster", "spread":
 			if hero_sprite:
 				hero_sprite.play("shoot")
-			spawn_3d_buster_projectile(hero_row, hero_col, dmg, true)
+			spawn_3d_buster_projectile(hero_row, hero_col, dmg, true, true)
 			SoundManager.play_charged()
 		"sword":
 			if hero_sprite:
 				hero_sprite.play("sword")
-			_execute_sword_slash(hero_row, hero_col + 1, dmg)
+			_execute_sword_slash(hero_row, hero_col + 1, dmg, true)
 		"heal":
 			Global.heal_hp(dmg)
 			SoundManager.play_advance()
+			_restore_camera_from_zoom()
 		"defense":
 			_activate_barrier(3.5)
 			SoundManager.play_barrier()
+			_restore_camera_from_zoom()
 		"freeze":
 			_freeze_all_enemies(2.5)
+			_restore_camera_from_zoom()
 		_:
-			spawn_3d_buster_projectile(hero_row, hero_col, dmg, false)
+			spawn_3d_buster_projectile(hero_row, hero_col, dmg, false, true)
 	
 	return true
+
+func _zoom_camera_to_player() -> void:
+	if not is_instance_valid(camera):
+		return
+	is_cinematic_zoom_active = true
+	var p_pos = grid_to_world_3d(hero_row, hero_col)
+	var zoom_target = Vector3(
+		p_pos.x * 0.45,
+		base_cam_pos.y * 0.70,
+		base_cam_pos.z * 0.65
+	)
+	var tw = create_tween()
+	tw.tween_property(camera, "position", zoom_target, 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+func _restore_camera_from_zoom() -> void:
+	if not is_cinematic_zoom_active or not is_instance_valid(camera):
+		is_prompt_active = false
+		return
+	var tw = create_tween()
+	tw.tween_property(camera, "position", base_cam_pos, 0.28).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_callback(func():
+		is_cinematic_zoom_active = false
+		is_prompt_active = false
+	)
 
 func _check_prompt_combo(cur_tag: String) -> void:
 	if last_chip_tag != "":
@@ -865,7 +942,7 @@ func _check_prompt_combo(cur_tag: String) -> void:
 			SoundManager.play_advance()
 	last_chip_tag = cur_tag
 
-func _execute_sword_slash(target_row: int, target_col: int, damage: int) -> void:
+func _execute_sword_slash(target_row: int, target_col: int, damage: int, is_prompt: bool = false) -> void:
 	SoundManager.play_sword()
 	add_trauma(0.35)
 	
@@ -885,9 +962,19 @@ func _execute_sword_slash(target_row: int, target_col: int, damage: int) -> void
 	arc.position = target_pos
 	projectiles_root.add_child(arc)
 	
+	var hit_any = false
 	for e in enemies:
 		if e["alive"] and e["row"] == target_row and (e["col"] == target_col or e["col"] == target_col + 1):
 			_damage_enemy(e["index"], damage)
+			hit_any = true
+	
+	# If sword missed, show floating 3D text "MISS" at the target point
+	if not hit_any:
+		var miss_pos = grid_to_world_3d(target_row, target_col)
+		miss_pos.y += 0.65
+		spawn_floating_text(miss_pos, "MISS", Color(0.70, 0.85, 0.95, 0.9))
+		if is_prompt:
+			_restore_camera_from_zoom()
 	
 	var tween = create_tween()
 	tween.tween_property(arc, "scale", Vector3(1.5, 1.5, 1.5), 0.15)
@@ -916,7 +1003,7 @@ func _freeze_all_enemies(duration: float) -> void:
 
 # --- PARRY & DEFENSE ---
 func trigger_guard() -> void:
-	if not is_battle_active:
+	if is_paused:
 		return
 	hero_shield_active = true
 	SoundManager.play_barrier()
@@ -1213,6 +1300,12 @@ func _damage_hero(amount: int) -> void:
 		is_battle_active = false
 		battle_lost.emit()
 
+func hit_stop(duration: float = 0.05) -> void:
+	set_process(false)
+	get_tree().create_timer(duration).timeout.connect(func():
+		set_process(true)
+	)
+
 func _damage_enemy(idx: int, amount: int) -> void:
 	if idx < 0 or idx >= enemies.size():
 		return
@@ -1223,6 +1316,15 @@ func _damage_enemy(idx: int, amount: int) -> void:
 	e["hp"] -= amount
 	add_trauma(0.2)
 	SoundManager.play_hit()
+	
+	# Prompt Hit Cinematic Trigger (Zoom on player + Split-screen hit on enemy)
+	if is_prompt_active:
+		prompt_hit_triggered.emit(e["name"], maxi(0, e["hp"]), amount, active_prompt_name)
+		hit_stop(0.42)
+		add_trauma(0.55)
+		get_tree().create_timer(0.42).timeout.connect(func():
+			_restore_camera_from_zoom()
+		)
 	
 	var e_pos = grid_to_world_3d(e["row"], e["col"])
 	e_pos.y += 0.75

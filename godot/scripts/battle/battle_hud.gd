@@ -86,11 +86,22 @@ func _ready() -> void:
 		arena_3d.enemy_defeated.connect(_on_enemy_defeated)
 		arena_3d.threat_telegraphed.connect(_on_threat_telegraphed)
 		arena_3d.parry_success.connect(_on_parry_success)
+		arena_3d.prompt_hit_triggered.connect(_on_prompt_hit_triggered)
 		arena_3d.battle_won.connect(_on_battle_won)
 		arena_3d.battle_lost.connect(_on_battle_lost)
 	
 	if threat_badge:
 		threat_badge.visible = false
+	
+	# Auto-start battle if opened directly or running standalone
+	if arena_3d and not arena_3d.is_battle_active:
+		start_battle({
+			"name": "Trojan Simulation",
+			"enemies": [["trojan_tut", 4, 1]],
+			"tokens": 25,
+			"exp": 50,
+			"reward": "QuickShot"
+		})
 
 func _punch_btn(btn: Button) -> void:
 	if not btn: return
@@ -352,3 +363,126 @@ func _on_battle_won(rewards: Dictionary) -> void:
 
 func _on_battle_lost() -> void:
 	battle_finished.emit(false, {})
+
+# --- BATTLE PROMPT ATTACK SPLIT-SCREEN CINEMATIC ---
+var split_screen_root: Control = null
+
+func _on_prompt_hit_triggered(enemy_name: String, _enemy_hp: int, damage: int, chip_name: String) -> void:
+	_show_prompt_hit_split_screen(enemy_name, damage, chip_name)
+
+func _show_prompt_hit_split_screen(enemy_name: String, damage: int, chip_name: String) -> void:
+	if is_instance_valid(split_screen_root):
+		split_screen_root.queue_free()
+	
+	split_screen_root = Control.new()
+	split_screen_root.name = "SplitScreenHit"
+	split_screen_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	split_screen_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(split_screen_root)
+	
+	var vp_size = get_viewport_rect().size
+	var mid_y = vp_size.y * 0.40
+	
+	# 1. Left/Upper Panel: Operator Attack Cut-In (Cyan Cyber Theme)
+	var left_panel = Panel.new()
+	left_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	left_panel.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	left_panel.size = Vector2(vp_size.x, mid_y)
+	
+	var left_style = StyleBoxFlat.new()
+	left_style.bg_color = Color(0.02, 0.09, 0.22, 0.94)
+	left_style.border_width_bottom = 3
+	left_style.border_color = Color(0.2, 0.9, 1.0, 1.0)
+	left_style.shadow_color = Color(0.0, 0.6, 1.0, 0.4)
+	left_style.shadow_size = 12
+	left_panel.add_theme_stylebox_override("panel", left_style)
+	
+	var left_vbox = VBoxContainer.new()
+	left_vbox.set_anchors_preset(Control.PRESET_FULL_RECT)
+	left_vbox.alignment = BoxContainer.ALIGNMENT_CENTER
+	left_vbox.add_theme_constant_override("separation", 4)
+	
+	var l_sub = Label.new()
+	l_sub.text = "⚡ OPERATOR ENGAGE"
+	l_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l_sub.add_theme_color_override("font_color", Color(0.3, 0.95, 1.0))
+	l_sub.add_theme_font_size_override("font_size", 13)
+	left_vbox.add_child(l_sub)
+	
+	var l_chip = Label.new()
+	l_chip.text = "[ %s ]" % (chip_name.to_upper() if chip_name != "" else "BATTLE PROMPT")
+	l_chip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l_chip.add_theme_color_override("font_color", Color(1.0, 1.0, 1.0))
+	l_chip.add_theme_font_size_override("font_size", 20)
+	left_vbox.add_child(l_chip)
+	
+	left_panel.add_child(left_vbox)
+	split_screen_root.add_child(left_panel)
+	
+	# 2. Right/Lower Panel: Enemy Target Impact (Crimson Cyber Theme)
+	var right_panel = Panel.new()
+	right_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	right_panel.position = Vector2(0, mid_y + 4)
+	right_panel.size = Vector2(vp_size.x, vp_size.y * 0.30)
+	
+	var right_style = StyleBoxFlat.new()
+	right_style.bg_color = Color(0.24, 0.03, 0.07, 0.94)
+	right_style.border_width_top = 3
+	right_style.border_color = Color(1.0, 0.25, 0.35, 1.0)
+	right_style.shadow_color = Color(1.0, 0.1, 0.3, 0.45)
+	right_style.shadow_size = 12
+	right_panel.add_theme_stylebox_override("panel", right_style)
+	
+	var right_vbox = VBoxContainer.new()
+	right_vbox.set_anchors_preset(Control.PRESET_FULL_RECT)
+	right_vbox.alignment = BoxContainer.ALIGNMENT_CENTER
+	right_vbox.add_theme_constant_override("separation", 4)
+	
+	var r_sub = Label.new()
+	r_sub.text = "💥 TARGET IMPACT: %s" % (enemy_name.to_upper() if enemy_name != "" else "VIRUS")
+	r_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	r_sub.add_theme_color_override("font_color", Color(1.0, 0.45, 0.55))
+	r_sub.add_theme_font_size_override("font_size", 13)
+	right_vbox.add_child(r_sub)
+	
+	var r_dmg = Label.new()
+	r_dmg.text = "-%d HP DIRECT HIT!" % damage
+	r_dmg.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	r_dmg.add_theme_color_override("font_color", Color(1.0, 0.9, 0.15))
+	r_dmg.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
+	r_dmg.add_theme_font_size_override("font_size", 22)
+	right_vbox.add_child(r_dmg)
+	
+	right_panel.add_child(right_vbox)
+	split_screen_root.add_child(right_panel)
+	
+	# 3. High-Energy Slide-In Cut Animation
+	left_panel.position.x = -vp_size.x
+	right_panel.position.x = vp_size.x
+	
+	var tw = create_tween().set_parallel(true)
+	tw.tween_property(left_panel, "position:x", 0.0, 0.08).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(right_panel, "position:x", 0.0, 0.08).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	
+	# Flash Screen on impact
+	var flash_rect = ColorRect.new()
+	flash_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	flash_rect.color = Color(1.0, 1.0, 1.0, 0.6)
+	flash_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	split_screen_root.add_child(flash_rect)
+	
+	var tw_flash = create_tween()
+	tw_flash.tween_property(flash_rect, "color:a", 0.0, 0.12)
+	tw_flash.tween_callback(func(): flash_rect.queue_free())
+	
+	# Hold for dramatic hit-stop, then slide out
+	get_tree().create_timer(0.42).timeout.connect(func():
+		if is_instance_valid(split_screen_root):
+			var tw_out = create_tween().set_parallel(true)
+			tw_out.tween_property(left_panel, "position:x", -vp_size.x, 0.10).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+			tw_out.tween_property(right_panel, "position:x", vp_size.x, 0.10).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+			tw_out.chain().tween_callback(func():
+				if is_instance_valid(split_screen_root):
+					split_screen_root.queue_free()
+			)
+	)
