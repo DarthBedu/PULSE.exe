@@ -45,12 +45,17 @@ const TILE_SPACING_Z: float = 1.05
 		if is_instance_valid(camera):
 			camera.fov = val
 
+const BG_DEFAULT = preload("res://assets/sprites/tensor_grid/tensor_grid_bg/bn_arena.jpg")
+const BG_LACUNA_SINGULARITY = preload("res://assets/sprites/tensor_grid/tensor_grid_bg/boss_bg/lacuna/bn_arena_lacuna_singularity.png")
+const BG_LACUNA_OVERRUN = preload("res://assets/sprites/tensor_grid/tensor_grid_bg/boss_bg/lacuna/bn_arena_lacuna_overrun.png")
+
 @onready var camera: Camera3D = $Camera3D
 @onready var panels_root: Node3D = $PanelsRoot
 @onready var entities_root: Node3D = $EntitiesRoot
 @onready var projectiles_root: Node3D = $ProjectilesRoot
 @onready var telegraphs_root: Node3D = $TelegraphsRoot
 @onready var background_root: Node3D = get_node_or_null("BackgroundRoot")
+@onready var backdrop_mesh: MeshInstance3D = get_node_or_null("BackgroundRoot/ArenaBackdrop")
 @onready var vfx_root: Node3D = get_node_or_null("VfxRoot")
 
 # Hero
@@ -114,6 +119,19 @@ func setup_battle(config: Dictionary) -> void:
 	_clear_telegraphs()
 	_clear_projectiles()
 	_clear_enemies()
+	
+	# Update backdrop texture
+	var wave_idx = config.get("wave", config.get("wave_index", 0))
+	if config.has("background"):
+		var custom_bg = config["background"]
+		if custom_bg is Texture2D:
+			set_backdrop_texture(custom_bg)
+		elif custom_bg is String:
+			var loaded_bg = load(custom_bg)
+			if loaded_bg is Texture2D:
+				set_backdrop_texture(loaded_bg)
+	else:
+		update_background(wave_idx)
 	
 	# Spawn enemies from config
 	var enemy_defs = config.get("enemies", [["trojan_tut", 4, 1]])
@@ -188,39 +206,40 @@ func _build_cyberspace_backdrop() -> void:
 	if not background_root:
 		return
 	
+	backdrop_mesh = background_root.get_node_or_null("ArenaBackdrop")
+	if not backdrop_mesh:
+		backdrop_mesh = MeshInstance3D.new()
+		backdrop_mesh.name = "ArenaBackdrop"
+		var q_mesh = QuadMesh.new()
+		q_mesh.size = Vector2(33.0, 22.0)
+		backdrop_mesh.mesh = q_mesh
+		
+		var b_mat = StandardMaterial3D.new()
+		b_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		b_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		b_mat.albedo_texture = BG_DEFAULT
+		backdrop_mesh.material_override = b_mat
+		background_root.add_child(backdrop_mesh)
+	else:
+		# Ensure default texture and unshaded material
+		var b_mat = backdrop_mesh.material_override as StandardMaterial3D
+		if not b_mat:
+			b_mat = StandardMaterial3D.new()
+			b_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			b_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			backdrop_mesh.material_override = b_mat
+		if not b_mat.albedo_texture:
+			b_mat.albedo_texture = BG_DEFAULT
+	
+	_update_backdrop_transform()
+	
+	# Ambient Floating Cyberspace Data Particles (Clean up old particles if any)
 	for child in background_root.get_children():
-		child.queue_free()
+		if child is CPUParticles3D:
+			child.queue_free()
 	
-	# 1. Dark Reflective Cyberspace Floor
-	var floor_mesh = MeshInstance3D.new()
-	var plane = PlaneMesh.new()
-	plane.size = Vector2(28.0, 22.0)
-	floor_mesh.mesh = plane
-	var f_mat = StandardMaterial3D.new()
-	f_mat.albedo_color = Color(0.010, 0.018, 0.038, 1.0)
-	f_mat.metallic = 0.94
-	f_mat.roughness = 0.12
-	floor_mesh.material_override = f_mat
-	floor_mesh.position = Vector3(0.0, -0.32, -0.8)
-	background_root.add_child(floor_mesh)
-	
-	## 2. Glowing Digital Rail Lines beneath grid
-	#for i in range(-2, 3):
-		#var rail = MeshInstance3D.new()
-		#var box = BoxMesh.new()
-		#box.size = Vector3(11.0, 0.02, 0.04)
-		#rail.mesh = box
-		#var r_mat = StandardMaterial3D.new()
-		#r_mat.albedo_color = Color(0.1, 0.4, 0.8, 0.7)
-		#r_mat.emission_enabled = true
-		#r_mat.emission = Color(0.1, 0.55, 1.0)
-		#r_mat.emission_energy_multiplier = 1.8
-		#rail.material_override = r_mat
-		#rail.position = Vector3(0.0, -0.28, float(i) * TILE_SPACING_Z)
-		#background_root.add_child(rail)
-	
-	# 3. Ambient Floating Cyberspace Data Particles
 	var particles = CPUParticles3D.new()
+	particles.name = "AmbientDataParticles"
 	particles.emitting = true
 	particles.amount = 36
 	particles.lifetime = 3.6
@@ -244,6 +263,76 @@ func _build_cyberspace_backdrop() -> void:
 	particles.material_override = p_mat
 	particles.position = Vector3(0.0, -0.2, 0.0)
 	background_root.add_child(particles)
+
+func update_background(wave_idx: int) -> void:
+	var target_tex = BG_DEFAULT
+	if wave_idx == 3:
+		target_tex = BG_LACUNA_SINGULARITY
+	elif wave_idx >= 4:
+		target_tex = BG_LACUNA_OVERRUN
+	set_backdrop_texture(target_tex)
+
+func set_backdrop_texture(tex: Texture2D) -> void:
+	if not backdrop_mesh:
+		backdrop_mesh = get_node_or_null("BackgroundRoot/ArenaBackdrop")
+	if not backdrop_mesh:
+		return
+	var mat = backdrop_mesh.material_override as StandardMaterial3D
+	if not mat:
+		mat = StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		backdrop_mesh.material_override = mat
+	mat.albedo_texture = tex
+
+## Positions, orients, and scales the backdrop quad so bn_arena.jpg seamlessly covers the viewport behind the 3D grid
+func _update_backdrop_transform() -> void:
+	if not is_instance_valid(backdrop_mesh):
+		backdrop_mesh = get_node_or_null("BackgroundRoot/ArenaBackdrop")
+	if not backdrop_mesh:
+		return
+	
+	var pitch_rad = deg_to_rad(camera_pitch)
+	const BACKDROP_DEPTH: float = 6.0
+	
+	# Align backdrop center along camera optical axis behind the battle grid
+	backdrop_mesh.position = Vector3(
+		0.0,
+		camera_target_y - BACKDROP_DEPTH * sin(pitch_rad),
+		-BACKDROP_DEPTH * cos(pitch_rad)
+	)
+	backdrop_mesh.rotation_degrees = Vector3(-camera_pitch, 0.0, 0.0)
+	
+	# Calculate visible frustum dimensions at backdrop depth to cover viewport without distortion
+	var total_dist = camera_distance + BACKDROP_DEPTH
+	var fov_rad = deg_to_rad(camera_fov)
+	var frustum_w = 2.0 * total_dist * tan(fov_rad * 0.5)
+	
+	var vp = get_viewport()
+	var aspect: float = 0.98 # Default BattleHUD viewport aspect
+	if vp:
+		var vp_size = vp.get_visible_rect().size
+		if vp_size.x > 0 and vp_size.y > 0:
+			aspect = vp_size.x / vp_size.y
+	
+	var frustum_h = frustum_w / aspect
+	
+	# bn_arena aspect ratio is 600 / 400 = 1.5
+	const TEX_ASPECT: float = 1.5
+	
+	# Scale backdrop quad to fully cover both width and height (aspect-fill / cover mode)
+	var w_need = frustum_w * 1.3 # 30% margin for screen shake & trauma
+	var h_need = frustum_h * 1.3
+	
+	var scale_factor = maxf(w_need / TEX_ASPECT, h_need)
+	var quad_w = scale_factor * TEX_ASPECT
+	var quad_h = scale_factor
+	
+	var qm = backdrop_mesh.mesh as QuadMesh
+	if not qm:
+		qm = QuadMesh.new()
+		backdrop_mesh.mesh = qm
+	qm.size = Vector2(quad_w, quad_h)
 
 func _setup_hero_shield_mesh() -> void:
 	hero_shield_mesh = MeshInstance3D.new()
@@ -442,6 +531,8 @@ func update_camera_framing() -> void:
 	if trauma <= 0.0:
 		camera.position = base_cam_pos
 		camera.rotation_degrees = base_cam_rot
+	
+	_update_backdrop_transform()
 
 # --- JUICY 3D COMBAT VISUALS ---
 func spawn_floating_text(pos: Vector3, text: String, color: Color, is_crit: bool = false) -> void:
