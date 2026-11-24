@@ -244,6 +244,7 @@ func begin_think() -> void:
 	think_mode = true
 	think_left = BattleTuning.get_f("think_seconds")
 	BattleTuning.log_event("THINK", "start x%.2f for %.1fs" % [BattleTuning.get_f("think_slow"), think_left])
+	BattleVoice.play(self, "think_slowdown")
 	if not is_hit_stop_active:
 		Engine.time_scale = base_time_scale()
 
@@ -2327,6 +2328,7 @@ func cast_prompt(prompt_id: String) -> bool:
 	var p_tag = pinfo.get("tag", "Strike")
 	var dmg = pinfo.get("dmg", pinfo.get("damage", 40))
 	var p_name = pinfo.get("name", prompt_id)
+	BattleVoice.play(self, str(p_name))   # announcer says the order name
 	
 	if p_type == "":
 		if "cannon" in p_lower or "tensor beam" in p_lower or "done" in p_lower: p_type = "buster"
@@ -2991,6 +2993,7 @@ func trigger_guard() -> void:
 		add_trauma(0.45)
 		_vibrate(55)
 		SoundManager.play_parry()
+		BattleVoice.play(self, "parry_success")
 		parry_success.emit()
 		var h_pos = grid_to_world_3d(hero_row, hero_col)
 		_spawn_parry_shockwave(h_pos)
@@ -3735,6 +3738,7 @@ func _execute_trojan_dash(e: Dictionary) -> void:
 					add_trauma(0.60)
 					_vibrate(55)
 					SoundManager.play_parry()
+					BattleVoice.play(self, "parry_success")
 					parry_success.emit()
 					var h_pos = grid_to_world_3d(hero_row, hero_col)
 					h_pos.y += 0.95

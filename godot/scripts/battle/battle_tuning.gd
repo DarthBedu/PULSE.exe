@@ -16,6 +16,7 @@ const DEFS: Dictionary = {
 	"hit_stop_scale": [1.0, 0.0, 2.0, 0.1, "Hit-stop / slow-mo length x", "PACE"],
 	"think_slow": [0.2, 0.05, 1.0, 0.05, "Think mode speed while choosing orders (1 = no slow)", "PACE"],
 	"think_seconds": [5.0, 1.0, 30.0, 0.5, "Think mode time budget (real sec)", "PACE"],
+	"voice_volume": [0.8, 0.0, 1.0, 0.05, "Announcer voice volume (0 = off)", "PACE"],
 	"hero_move_time": [0.10, 0.04, 0.40, 0.01, "Hero step time (sec)", "PLAYER"],
 	"buster_cooldown": [0.18, 0.05, 0.60, 0.01, "Shot cooldown (sec)", "PLAYER"],
 	"buster_charge_max": [0.85, 0.30, 2.00, 0.05, "Full charge time (sec)", "PLAYER"],
