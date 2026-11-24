@@ -45,6 +45,8 @@ def tail_template():
 def make(i):
     if i == 10:        # dive: head detection is unreliable, use the trimmed long hair
         return make_trimmed(i)
+    if i == 22:        # sword mid-swing: head is bent and turned, keep the long hair as drawn so it matches the head
+        return Image.open(os.path.join(HL, 'hair_22.png')).convert('RGBA')
     # The hurt frames (24, 25) already have a real ponytail. Use frame 25's hair as a rigid sprite and
     # move it to each frame's head position.
     src = Image.open(os.path.join(HL, 'hair_25.png')).convert('RGBA')
@@ -54,6 +56,13 @@ def make(i):
     sx, sy = int(round(cx - c25x)), int(round(cy - c25y))
     out = Image.new('RGBA', (w, h), (0, 0, 0, 0))
     out.paste(src, (sx, sy))
+    # keep the fringe off the face: drop hair pixels that lie on the face skin of this frame (below the brow)
+    bald = Image.open(os.path.join(HL, 'bald_%02d.png' % i)).convert('RGBA')
+    bp, op = bald.load(), out.load()
+    for y in range(h):
+        for x in range(w):
+            if op[x, y][3] > 0 and y >= int(round(cy)) - 2 and bp[x, y][3] > 0 and is_skin(bp[x, y]) and x >= int(cx) - 1:
+                op[x, y] = (0, 0, 0, 0)
     return out
 
 def make_trimmed(i, tail_len=15, half_w=3):
