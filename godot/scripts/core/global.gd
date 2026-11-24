@@ -30,11 +30,13 @@ var setup_done: bool = false
 
 var hero_look: Dictionary = {
 	"body": "base",
-	"outfit": "combat",
+	"outfit": "f_combat",
 	"face": "bright",
 	"hair": "spiky",
-	"hair_color": "#00E5FF",
-	"outfit_color": "#00E5FF",
+	"skin": "light",
+	"hairColor": "midnight",
+	"eyes": "blue",
+	"outfitColor": "navy",
 	"preset": "classic"
 }
 
@@ -48,6 +50,8 @@ var intro_answers: Dictionary = {
 # Fighter Core Stats
 var hp: int = 100
 var max_hp: int = 100
+## Debug only: when true the hero takes no damage. Set by both debug panels. Never saved.
+var god_mode: bool = false
 var tokens: int = 250
 var exp_points: int = 0
 var level: int = 1
@@ -57,6 +61,7 @@ var buster_power: int = 10
 var custom_speed: float = 8.0
 var hp_memory_count: int = 0
 var buster_power_count: int = 0
+var compute_boost_count: int = 0
 
 # Settings & Theme Configuration
 var theme_id: String = "cyan"
@@ -279,7 +284,7 @@ func toggle_todo(index: int) -> bool:
 		return false
 	var item = todos[index]
 	item["done"] = not item["done"]
-	if item["done"]:
+	if item["done"] and not bool(item.get("rewarded", false)):
 		var w = item.get("weight", 2)
 		var token_reward = w * 5
 		var exp_reward = w * 15
@@ -288,6 +293,7 @@ func toggle_todo(index: int) -> bool:
 		add_exp(exp_reward)
 		add_compute_charge(1)
 		boost_sync(2.5)
+		item["rewarded"] = true
 	recalculate_fuel()
 	todo_list_updated.emit()
 	SaveManager.save_game()
@@ -359,6 +365,13 @@ func recalculate_fuel() -> void:
 	p2["day_bar_scan"] = clampf(base_fuel + sync_bonus, 10.0, 100.0)
 	fuel_changed.emit(p2["day_bar_scan"])
 
+# Tag (Strike/Boost/Patch/Guard/Disrupt) of a prompt by name. Legacy names are normalized by PromptData.
+func get_chip_tag(chip_name: String) -> String:
+	var t: String = PromptData.tag_of(chip_name)
+	return t if t != "" else "Strike"
+
+const RANK_ORDER: Dictionary = {"2": 1, "5": 2, "7": 3, "9": 4, "S": 5}
+
 # --- LOADOUTS & PROMPT INVENTORY ---
 func get_active_loadout() -> Dictionary:
 	if active_loadout_index >= 0 and active_loadout_index < loadouts.size():
@@ -367,7 +380,7 @@ func get_active_loadout() -> Dictionary:
 
 func get_active_loadout_prompts() -> Array:
 	var lo = get_active_loadout()
-	return lo.get("prompts", ["Tensor Beam", "Token Stream", "Multi-Head", "Zero-Shot", "Guardrail"])
+	return lo.get("prompts", ["Cannon", "QuickShot", "Spread", "Sword", "Barrier"])
 
 func set_active_loadout(index: int) -> void:
 	if index >= 0 and index < loadouts.size():
@@ -376,20 +389,50 @@ func set_active_loadout(index: int) -> void:
 
 func save_loadout(index: int, name: String, prompts: Array) -> void:
 	if index >= 0 and index < loadouts.size():
-		loadouts[index] = {"name": name, "prompts": prompts}
+		var norm_prompts: Array = []
+		for pr in prompts:
+			norm_prompts.append(PromptData.normalize_name(str(pr)))
+		loadouts[index] = {"name": name, "prompts": norm_prompts}
 		SaveManager.save_game()
 
+func normalize_collection() -> void:
+	var normalized: Dictionary = {}
+	for raw_key in collection.keys():
+		var qty := int(collection.get(raw_key, 0))
+		if qty <= 0:
+			continue
+		var canon := PromptData.normalize_name(str(raw_key))
+		normalized[canon] = int(normalized.get(canon, 0)) + qty
+	collection = normalized
+
 func add_prompt_to_collection(prompt_id: String, count: int = 1) -> void:
-	collection[prompt_id] = collection.get(prompt_id, 0) + count
+	var canon := PromptData.normalize_name(prompt_id)
+	collection[canon] = int(collection.get(canon, 0)) + count
 	SaveManager.save_game()
 
 func consume_prompt_from_collection(prompt_id: String, count: int = 1) -> bool:
-	var owned = collection.get(prompt_id, 0)
+	var canon := PromptData.normalize_name(prompt_id)
+	var owned := int(collection.get(canon, 0))
 	if owned >= count:
-		collection[prompt_id] = owned - count
+		collection[canon] = owned - count
 		SaveManager.save_game()
 		return true
 	return false
+
+func record_wave_rank(wave_key: String, rank: String) -> void:
+	if wave_key == "":
+		return
+	var existing := str(wave_records.get(wave_key, ""))
+	if existing == "" and wave_key.is_valid_int():
+		var ik := int(wave_key)
+		if wave_records.has(ik):
+			existing = str(wave_records[ik])
+			wave_records.erase(ik)
+	if int(RANK_ORDER.get(rank, 0)) > int(RANK_ORDER.get(existing, 0)):
+		wave_records[wave_key] = rank
+		SaveManager.save_game()
+	elif existing != "" and not wave_records.has(wave_key):
+		wave_records[wave_key] = existing
 
 # --- THEME & COMBAT STATS ---
 func set_theme(new_id: String) -> void:
@@ -402,6 +445,8 @@ func get_current_theme() -> Dictionary:
 	return THEMES.get(theme_id, THEMES["cyan"])
 
 func take_damage(amount: int) -> void:
+	if god_mode:
+		return
 	hp = maxi(0, hp - amount)
 	stats_changed.emit(hp, max_hp, tokens, exp_points)
 	if hp <= 0:

@@ -24,6 +24,12 @@ signal open_creator_requested
 @onready var edit_appearance_btn: Button = $VBox/Scroll/Content/LookPage/EditBtn
 
 # Loadout elements
+@onready var synergy_label: Label = $VBox/Scroll/Content/LoadoutsPage/SynergyLabel
+@onready var slot_editor: VBoxContainer = $VBox/Scroll/Content/LoadoutsPage/SlotEditor
+@onready var picker_panel: PanelContainer = $VBox/Scroll/Content/LoadoutsPage/PickerPanel
+@onready var picker_title: Label = $VBox/Scroll/Content/LoadoutsPage/PickerPanel/Margin/VBox/Header/PickerTitle
+@onready var picker_cancel_btn: Button = $VBox/Scroll/Content/LoadoutsPage/PickerPanel/Margin/VBox/Header/CancelBtn
+@onready var picker_list: VBoxContainer = $VBox/Scroll/Content/LoadoutsPage/PickerPanel/Margin/VBox/PickerList
 @onready var loadout_list: VBoxContainer = $VBox/Scroll/Content/LoadoutsPage/LoadoutList
 
 # Case elements
@@ -39,6 +45,13 @@ signal open_creator_requested
 
 var subnav_buttons: Array[Button] = []
 var pages: Array[VBoxContainer] = []
+var _editing_slot_idx: int = -1
+var _current_page_idx: int = 0
+
+func _get_accent_color() -> Color:
+	if Global.theme_id == "cyan":
+		return Color(0.2, 0.9, 1.0)
+	return Global.get_current_theme().get("primary", Color(0.2, 0.9, 1.0))
 
 func _ready() -> void:
 	subnav_buttons = [subnav_persona, subnav_look, subnav_loadouts, subnav_case, subnav_settings]
@@ -50,14 +63,19 @@ func _ready() -> void:
 	
 	save_persona_btn.pressed.connect(_on_save_persona)
 	edit_appearance_btn.pressed.connect(func(): open_creator_requested.emit())
+	if picker_cancel_btn:
+		picker_cancel_btn.pressed.connect(func():
+			_editing_slot_idx = -1
+			picker_panel.visible = false
+		)
 	
-	chirp_chk.button_pressed = Global.chirp_enabled
+	chirp_chk.set_pressed_no_signal(Global.chirp_enabled)
 	chirp_chk.toggled.connect(func(val):
 		Global.chirp_enabled = val
 		SaveManager.save_game()
 	)
 	
-	battery_chk.button_pressed = Global.battery_saver
+	battery_chk.set_pressed_no_signal(Global.battery_saver)
 	battery_chk.toggled.connect(func(val):
 		Global.battery_saver = val
 		OS.low_processor_usage_mode = val
@@ -68,17 +86,56 @@ func _ready() -> void:
 	theme_btn_gold.pressed.connect(func(): Global.set_theme("gold"))
 	theme_btn_crimson.pressed.connect(func(): Global.set_theme("crimson"))
 	theme_btn_undernet.pressed.connect(func(): Global.set_theme("undernet"))
+	Global.theme_changed.connect(func(_t):
+		var accent := _get_accent_color()
+		for i in range(subnav_buttons.size()):
+			subnav_buttons[i].modulate = accent if i == _current_page_idx else Color(0.7, 0.7, 0.7)
+		_update_theme_buttons()
+		if _current_page_idx == 2:
+			_refresh_loadouts_page()
+	)
 	
 	_switch_page(0)
 	refresh_agent_tab()
 
 func _switch_page(idx: int) -> void:
+	_current_page_idx = idx
+	var accent := _get_accent_color()
 	for i in range(pages.size()):
 		pages[i].visible = (i == idx)
 		if i == idx:
-			subnav_buttons[i].modulate = Color(0.2, 0.9, 1.0)
+			subnav_buttons[i].modulate = accent
 		else:
 			subnav_buttons[i].modulate = Color(0.7, 0.7, 0.7)
+	_editing_slot_idx = -1
+	if picker_panel:
+		picker_panel.visible = false
+	if idx == 2:
+		_refresh_loadouts_page()
+	elif idx == 3:
+		_refresh_case_page()
+	elif idx == 4:
+		_sync_settings_controls()
+
+func _sync_settings_controls() -> void:
+	if chirp_chk:
+		chirp_chk.set_pressed_no_signal(Global.chirp_enabled)
+	if battery_chk:
+		battery_chk.set_pressed_no_signal(Global.battery_saver)
+	_update_theme_buttons()
+
+func _update_theme_buttons() -> void:
+	var accent := _get_accent_color()
+	var map := {
+		"cyan": theme_btn_cyan,
+		"gold": theme_btn_gold,
+		"crimson": theme_btn_crimson,
+		"undernet": theme_btn_undernet
+	}
+	for tid in map.keys():
+		var btn: Button = map[tid]
+		if btn:
+			btn.modulate = accent if Global.theme_id == tid else Color.WHITE
 
 func refresh_agent_tab() -> void:
 	op_input.text = Global.operator_name
@@ -89,6 +146,7 @@ func refresh_agent_tab() -> void:
 	if tex:
 		look_portrait.texture = tex
 	
+	_sync_settings_controls()
 	_refresh_loadouts_page()
 	_refresh_case_page()
 
@@ -102,69 +160,312 @@ func _on_save_persona() -> void:
 		Global.agent_name = ag
 		Global.persona_name = ag
 	SaveManager.save_game()
+	Global.stats_changed.emit(Global.hp, Global.max_hp, Global.tokens, Global.exp_points)
 	SoundManager.play_confirm()
+	save_persona_btn.text = "✓ SAVED!"
+	get_tree().create_timer(1.2).timeout.connect(func():
+		if is_instance_valid(save_persona_btn):
+			save_persona_btn.text = "SAVE IDENTITY"
+	)
+
+func _get_normalized_active_prompts() -> Array:
+	var raw: Array = Global.get_active_loadout().get("prompts", [])
+	var out: Array = []
+	for p in raw:
+		out.append(PromptData.normalize_name(str(p)))
+	var defaults := ["Cannon", "QuickShot", "Spread", "Sword", "Barrier"]
+	for d in defaults:
+		if out.size() >= 5:
+			break
+		if not out.has(d):
+			out.append(d)
+	while out.size() < 5:
+		out.append("Cannon")
+	if out.size() > 5:
+		out = out.slice(0, 5)
+	return out
 
 func _refresh_loadouts_page() -> void:
+	var prompts := _get_normalized_active_prompts()
+	var lo := Global.get_active_loadout()
+	var lo_name := str(lo.get("name", "Standard"))
+	
+	if synergy_label:
+		var pa := ProgramAdvanceEngine.check_head_stack(prompts)
+		if not pa.is_empty():
+			synergy_label.text = "★ P.A. READY: %s (%d DMG) — %s" % [str(pa["title"]), int(pa["dmg"]), str(pa["description"])]
+			synergy_label.modulate = Color(1.0, 0.85, 0.2)
+		else:
+			var hint := PromptData.pair_hint(str(prompts[0]), str(prompts[1]))
+			if hint != "":
+				synergy_label.text = "⚡ %s" % hint
+				synergy_label.modulate = Color(0.3, 0.9, 1.0)
+			else:
+				synergy_label.text = "Tip: Stack 3x Cannon/Sword/Spread or Barrier+Heal+Jump in slots 1-3 for a P.A.!"
+				synergy_label.modulate = Color(0.7, 0.82, 0.92)
+	
+	if slot_editor:
+		for child in slot_editor.get_children():
+			child.queue_free()
+		for i in range(5):
+			var s_idx := i
+			var pid := str(prompts[s_idx])
+			var pinfo := PromptData.get_prompt(pid)
+			var tag := str(pinfo.get("tag", "Strike"))
+			var tag_col: Color = PromptData.TAG_COLORS.get(tag, Color.WHITE)
+			
+			var card := PanelContainer.new()
+			var st := StyleBoxFlat.new()
+			st.bg_color = Color(0.06, 0.1, 0.18, 0.95)
+			st.border_width_left = 3
+			st.border_width_top = 1
+			st.border_width_right = 1
+			st.border_width_bottom = 1
+			st.border_color = tag_col
+			st.set_corner_radius_all(4)
+			st.content_margin_left = 8
+			st.content_margin_right = 8
+			st.content_margin_top = 6
+			st.content_margin_bottom = 6
+			card.add_theme_stylebox_override("panel", st)
+			
+			var row := HBoxContainer.new()
+			row.add_theme_constant_override("separation", 6)
+			
+			var slot_lbl := Label.new()
+			slot_lbl.text = "#%d" % (s_idx + 1)
+			slot_lbl.custom_minimum_size = Vector2(22, 0)
+			slot_lbl.modulate = Color(0.6, 0.75, 0.9)
+			slot_lbl.add_theme_font_size_override("font_size", 11)
+			row.add_child(slot_lbl)
+			
+			var tex := BnAtlas.get_chip_texture(pid)
+			if tex:
+				var tr := TextureRect.new()
+				tr.texture = tex
+				tr.custom_minimum_size = Vector2(26, 22)
+				tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+				tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+				row.add_child(tr)
+			
+			var info_box := VBoxContainer.new()
+			info_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			info_box.add_theme_constant_override("separation", 1)
+			var nm := Label.new()
+			nm.text = str(pinfo.get("name", pid))
+			nm.add_theme_font_size_override("font_size", 12)
+			info_box.add_child(nm)
+			var eff := Label.new()
+			eff.text = "%s • %s" % [tag.to_upper(), str(pinfo.get("effect", ""))]
+			eff.modulate = tag_col
+			eff.add_theme_font_size_override("font_size", 10)
+			info_box.add_child(eff)
+			row.add_child(info_box)
+			
+			var up_btn := Button.new()
+			up_btn.text = "▲"
+			up_btn.custom_minimum_size = Vector2(36, 40)
+			up_btn.disabled = (s_idx == 0)
+			up_btn.pressed.connect(func():
+				var cur := _get_normalized_active_prompts()
+				var tmp = cur[s_idx - 1]
+				cur[s_idx - 1] = cur[s_idx]
+				cur[s_idx] = tmp
+				Global.save_loadout(Global.active_loadout_index, lo_name, cur)
+				SoundManager.play_select()
+				_editing_slot_idx = -1
+				if picker_panel: picker_panel.visible = false
+				_refresh_loadouts_page()
+			)
+			row.add_child(up_btn)
+			
+			var down_btn := Button.new()
+			down_btn.text = "▼"
+			down_btn.custom_minimum_size = Vector2(36, 40)
+			down_btn.disabled = (s_idx == 4)
+			down_btn.pressed.connect(func():
+				var cur := _get_normalized_active_prompts()
+				var tmp = cur[s_idx + 1]
+				cur[s_idx + 1] = cur[s_idx]
+				cur[s_idx] = tmp
+				Global.save_loadout(Global.active_loadout_index, lo_name, cur)
+				SoundManager.play_select()
+				_editing_slot_idx = -1
+				if picker_panel: picker_panel.visible = false
+				_refresh_loadouts_page()
+			)
+			row.add_child(down_btn)
+			
+			var swap_btn := Button.new()
+			swap_btn.text = "SWAP"
+			swap_btn.custom_minimum_size = Vector2(58, 40)
+			swap_btn.add_theme_font_size_override("font_size", 11)
+			swap_btn.pressed.connect(func(): _open_slot_picker(s_idx))
+			row.add_child(swap_btn)
+			
+			card.add_child(row)
+			slot_editor.add_child(card)
+	
 	for child in loadout_list.get_children():
 		child.queue_free()
 	
 	for i in range(Global.loadouts.size()):
 		var idx = i
-		var lo = Global.loadouts[idx]
+		var cur_lo = Global.loadouts[idx]
+		var card := PanelContainer.new()
+		var card_sb := StyleBoxFlat.new()
+		var is_active: bool = (idx == Global.active_loadout_index)
+		card_sb.bg_color = Color(0.08, 0.14, 0.24, 0.95) if is_active else Color(0.05, 0.08, 0.15, 0.9)
+		card_sb.border_width_left = 2 if is_active else 1
+		card_sb.border_width_top = 1
+		card_sb.border_width_right = 1
+		card_sb.border_width_bottom = 1
+		card_sb.border_color = _get_accent_color() if is_active else Color(0.2, 0.35, 0.55)
+		card_sb.set_corner_radius_all(4)
+		card_sb.content_margin_left = 8
+		card_sb.content_margin_right = 8
+		card_sb.content_margin_top = 6
+		card_sb.content_margin_bottom = 6
+		card.add_theme_stylebox_override("panel", card_sb)
+		
+		var vbox := VBoxContainer.new()
+		vbox.add_theme_constant_override("separation", 4)
+		
 		var hbox = HBoxContainer.new()
-		hbox.custom_minimum_size = Vector2(0, 36)
+		hbox.add_theme_constant_override("separation", 8)
 		
 		var select_btn = Button.new()
-		select_btn.text = "ACTIVE" if idx == Global.active_loadout_index else "EQUIP"
-		if idx == Global.active_loadout_index:
-			select_btn.modulate = Color(0.2, 0.9, 1.0)
+		select_btn.text = "ACTIVE" if is_active else "EQUIP"
+		select_btn.custom_minimum_size = Vector2(74, 40)
+		select_btn.add_theme_font_size_override("font_size", 11)
+		if is_active:
+			select_btn.modulate = _get_accent_color()
 		select_btn.pressed.connect(func():
 			Global.set_active_loadout(idx)
 			SoundManager.play_confirm()
+			_editing_slot_idx = -1
+			if picker_panel: picker_panel.visible = false
 			_refresh_loadouts_page()
 		)
 		hbox.add_child(select_btn)
 		
 		var name_lbl = Label.new()
-		name_lbl.text = "%d. %s" % [idx + 1, lo.get("name", "Slot %d" % (idx + 1))]
+		name_lbl.text = "%d. %s" % [idx + 1, cur_lo.get("name", "Slot %d" % (idx + 1))]
 		name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		name_lbl.add_theme_font_size_override("font_size", 11)
+		name_lbl.add_theme_font_size_override("font_size", 12)
 		hbox.add_child(name_lbl)
+		vbox.add_child(hbox)
 		
-		var prompts = lo.get("prompts", [])
-		var p_str = ", ".join(prompts)
+		var raw_prompts: Array = cur_lo.get("prompts", [])
+		var disp_prompts: Array[String] = []
+		for rp in raw_prompts:
+			disp_prompts.append(PromptData.normalize_name(str(rp)))
 		var p_lbl = Label.new()
-		p_lbl.text = "[%s]" % p_str
-		p_lbl.modulate = Color(0.7, 0.8, 0.9)
-		p_lbl.add_theme_font_size_override("font_size", 9)
-		hbox.add_child(p_lbl)
+		p_lbl.text = "[%s]" % ", ".join(disp_prompts)
+		p_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		p_lbl.modulate = Color(0.75, 0.85, 0.95)
+		p_lbl.add_theme_font_size_override("font_size", 11)
+		vbox.add_child(p_lbl)
 		
-		loadout_list.add_child(hbox)
+		card.add_child(vbox)
+		loadout_list.add_child(card)
+
+func _open_slot_picker(slot_idx: int) -> void:
+	if not picker_panel or not picker_list:
+		return
+	Global.normalize_collection()
+	_editing_slot_idx = slot_idx
+	if picker_title:
+		picker_title.text = "CHOOSE PROMPT FOR SLOT #%d:" % (slot_idx + 1)
+	for c in picker_list.get_children():
+		c.queue_free()
+	
+	var cur_prompts := _get_normalized_active_prompts()
+	var lo := Global.get_active_loadout()
+	var lo_name := str(lo.get("name", "Standard"))
+	
+	for pid in PromptData.ORDER:
+		var owned := int(Global.collection.get(pid, 0))
+		if owned <= 0:
+			continue
+		var used_other := 0
+		for j in range(cur_prompts.size()):
+			if j != slot_idx and str(cur_prompts[j]) == pid:
+				used_other += 1
+		var pinfo := PromptData.get_prompt(pid)
+		var tag := str(pinfo.get("tag", "Strike"))
+		var btn := Button.new()
+		btn.custom_minimum_size = Vector2(0, 44)
+		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		btn.add_theme_font_size_override("font_size", 11)
+		btn.clip_text = true
+		var eff := str(pinfo.get("effect", ""))
+		btn.text = "%s [%s] %s (%d/%d avail)" % [str(pinfo.get("name", pid)), tag.to_upper(), eff, maxi(0, owned - used_other), owned]
+		btn.disabled = (used_other >= owned)
+		btn.modulate = PromptData.TAG_COLORS.get(tag, Color.WHITE) if not btn.disabled else Color(0.55, 0.55, 0.55)
+		btn.pressed.connect(func():
+			var updated := _get_normalized_active_prompts()
+			updated[slot_idx] = pid
+			Global.save_loadout(Global.active_loadout_index, lo_name, updated)
+			SoundManager.play_confirm()
+			_editing_slot_idx = -1
+			picker_panel.visible = false
+			_refresh_loadouts_page()
+		)
+		picker_list.add_child(btn)
+	
+	picker_panel.visible = true
+	SoundManager.play_select()
 
 func _refresh_case_page() -> void:
 	for child in scraps_list.get_children():
 		child.queue_free()
 	
+	var scrap_map: Dictionary = {}
+	for sc in CaseFileController.ALL_SCRAPS:
+		scrap_map[sc["id"]] = sc
+	
+	if Global.scraps_found.is_empty():
+		var empty_lbl := Label.new()
+		empty_lbl.text = "No story scraps decoded yet. Clear sectors to recover fragments."
+		empty_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		empty_lbl.modulate = Color(0.65, 0.75, 0.85)
+		empty_lbl.add_theme_font_size_override("font_size", 11)
+		scraps_list.add_child(empty_lbl)
+		return
+	
 	for s_id in Global.scraps_found:
+		var sid := str(s_id)
+		var info: Dictionary = scrap_map.get(sid, {})
 		var panel = PanelContainer.new()
-		panel.custom_minimum_size = Vector2(0, 48)
 		var style = StyleBoxFlat.new()
 		style.bg_color = Color(0.06, 0.1, 0.18, 0.9)
+		style.border_width_left = 2
+		style.border_color = Color(1.0, 0.85, 0.25, 0.8)
 		style.set_corner_radius_all(4)
+		style.content_margin_left = 10
+		style.content_margin_right = 10
+		style.content_margin_top = 8
+		style.content_margin_bottom = 8
 		panel.add_theme_stylebox_override("panel", style)
 		
 		var vbox = VBoxContainer.new()
-		vbox.add_theme_constant_override("separation", 2)
+		vbox.add_theme_constant_override("separation", 3)
 		
 		var id_lbl = Label.new()
-		id_lbl.text = "SCRAP %s // RECOVERED" % s_id.to_upper()
+		if not info.is_empty():
+			id_lbl.text = "[CH.%d] %s" % [int(info.get("ch", 1)), str(info.get("title", sid))]
+		else:
+			id_lbl.text = "SCRAP %s // RECOVERED" % sid.to_upper()
 		id_lbl.modulate = Color(1.0, 0.85, 0.25)
-		id_lbl.add_theme_font_size_override("font_size", 10)
+		id_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		id_lbl.add_theme_font_size_override("font_size", 11)
 		vbox.add_child(id_lbl)
 		
 		var text_lbl = Label.new()
-		text_lbl.text = "Fractured reminder fragment: 'Wake up, 06:40. Dismissed. -L.'"
-		text_lbl.add_theme_font_size_override("font_size", 10)
+		text_lbl.text = str(info.get("text", "Recovered encrypted memory fragment."))
+		text_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		text_lbl.add_theme_font_size_override("font_size", 11)
 		vbox.add_child(text_lbl)
 		
 		panel.add_child(vbox)

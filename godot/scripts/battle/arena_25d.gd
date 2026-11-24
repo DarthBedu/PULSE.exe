@@ -10,47 +10,63 @@ signal combo_triggered(title: String, color: Color)
 signal parry_success
 signal threat_telegraphed(threat_name: String, duration: float)
 signal prompt_hit_triggered(enemy_name: String, enemy_hp: int, damage: int, chip_name: String)
+signal counter_hit_triggered(enemy_name: String)
+signal prompts_locked_changed(lock_time: float)
+signal program_advance_triggered(pa_title: String)
 
-# Grid setup (Mega Man Star Force 3rd-Person Perspective: 3 Wide Lanes x 6 Deep Rows)
+# Grid setup (Mega Man Star Force 3rd-Person Perspective: Dynamic Topologies)
+const DEFAULT_LANES: int = 3
+const DEFAULT_ROWS: int = 6
+const DEFAULT_PLAYER_MAX_ROW: int = 2
+const DEFAULT_ENEMY_MIN_ROW: int = 3
+
+# Static compatibility constants
 const LANES: int = 3
 const COLS: int = 3
 const ROWS: int = 6
-const PLAYER_MAX_ROW: int = 2 # Rows 0, 1, 2 are Player territory (closer to camera)
-const ENEMY_MIN_ROW: int = 3  # Rows 3, 4, 5 are Enemy territory (further away)
-const PLAYER_MAX_COL: int = 2 # Left=0, Center=1, Right=2
+const PLAYER_MAX_ROW: int = 2
+const ENEMY_MIN_ROW: int = 3
+const PLAYER_MAX_COL: int = 2
 const ENEMY_MIN_COL: int = 0
 
-# Mega Man Star Force Scale: Big, chunky, expansive combat panels
-const TILE_SPACING_X: float = 2.05
-const TILE_SPACING_Z: float = 1.70
+# Dynamic Topology Configuration (Standard 3x6, Wide 5x6, Deep 3x8, Overdrive 5x8)
+var lanes: int = 3
+var rows: int = 6
+var player_max_row: int = 2 # Rows 0..player_max_row are Player territory
+var enemy_min_row: int = 3  # Rows enemy_min_row..rows-1 are Enemy territory
+
+# Mega Man Star Force Scale: Big, chunky, expansive combat panels filling the screen
+const TILE_SPACING_X: float = 2.50
+const TILE_SPACING_Z: float = 2.40
+const HERO_Y_OFFSET: float = 1.15
 
 @export_group("Camera Tuning")
-## Tilt angle in degrees (authentic Mega Man Star Force behind-the-back 3rd person perspective)
-@export_range(15.0, 40.0, 0.5) var camera_pitch: float = 27.0:
+## Tilt angle in degrees (standardized behind-the-back 3rd person perspective)
+@export_range(5.0, 60.0, 0.5) var camera_pitch: float = 12.5:
 	set(val):
 		camera_pitch = val
 		_apply_camera_config()
 
 ## Distance from camera to battle center
-@export_range(4.0, 14.0, 0.1) var camera_distance: float = 8.8:
+@export_range(4.0, 14.0, 0.1) var camera_distance: float = 8.4:
 	set(val):
 		camera_distance = val
 		_apply_camera_config()
 
-## Vertical target elevation (hero waist height)
-@export_range(-1.0, 3.0, 0.1) var camera_target_y: float = 0.50:
+## Vertical target elevation
+@export_range(-2.0, 4.0, 0.05) var camera_target_y: float = 2.085:
 	set(val):
 		camera_target_y = val
 		_apply_camera_config()
 
-## Target Z offset (shifts camera look point forward)
-@export_range(-2.0, 2.0, 0.05) var camera_target_z: float = 0.50:
+## Target Z offset
+@export_range(-2.0, 4.0, 0.05) var camera_target_z: float = -0.034:
 	set(val):
 		camera_target_z = val
 		_apply_camera_config()
 
 ## Camera Field of View (immersive wide Star Force FOV)
-@export_range(30.0, 85.0, 0.5) var camera_fov: float = 58.0:
+@export_range(30.0, 85.0, 0.5) var camera_fov: float = 62.0:
 	set(val):
 		camera_fov = val
 		if is_instance_valid(camera):
@@ -71,15 +87,61 @@ const BG_LACUNA_OVERRUN = preload("res://assets/sprites/tensor_grid/tensor_grid_
 
 # Hero (Iris Model)
 var hero_sprite: AnimatedSprite3D = null
+## Which model the hero uses: "custom" = the player's saved look, "iris" = the fixed IRIS model (debug switch)
+var hero_model_mode: String = "custom"
+var _hero_look_key: String = ""
+var hero_stack_y: float = 1.58
+const HERO_CUSTOM_PIXEL_SIZE: float = 0.021
+## Feet of the custom frames sit at row 119 of 133. This pixel shift (positive = up) lands them where the IRIS feet are. Tune by eye.
+const HERO_CUSTOM_FEET_PX: float = 52.5   # feet are 52.5 px below the frame centre (anchor row 119 of 133)
+const HERO_CUSTOM_HEAD_PX: float = 48.5
+# Hand-drawn sheets: the figure is about 72 px tall (feet row 120, head row 46), the code sprite is about 100 px.
+const HERO_ART_SCALE: float = 1.4
+const HERO_ART_FEET_PX: float = 53.5
+const HERO_ART_HEAD_PX: float = 20.5
+# Tile colours (dimmed so the hero stays readable against them; raise to brighten the floor again)
+const TILE_PLAYER_PLATE := Color(0.06, 0.25, 0.48, 1.0)
+const TILE_ENEMY_PLATE := Color(0.62, 0.11, 0.18, 1.0)
+const TILE_PLAYER_RIM := Color(0.17, 0.52, 0.58)
+const TILE_ENEMY_RIM := Color(0.68, 0.24, 0.31)   # head top is about 48.5 px above the frame centre
+const HERO_FEET_LIFT: float = 0.05        # keep the feet just above the tile surface
 var hero_shield_mesh: MeshInstance3D = null
 var hero_charge_aura: Node3D = null
+var hero_prompt_stack: Node3D = null
+var hero_prompt_slots: Array = []
+var hero_prompt_queue: Array = []
+var hero_pa_label: Label3D = null
+var active_program_advance: Dictionary = {}
+var prompt_lock_timer: float = 0.0
 var hero_row: int = 1 # Start on mid row of player side
 var hero_col: int = 1 # Start on center lane
 var is_hero_moving: bool = false
+var is_warp_slashing: bool = false
+var queued_hero_move: Vector2i = Vector2i.ZERO
 var is_charging_buster: bool = false
 var buster_charge_timer: float = 0.0
 const BUSTER_CHARGE_MAX: float = 0.85
+var buster_cooldown_timer: float = 0.0
+const BUSTER_FIRE_COOLDOWN: float = 0.18
+var auto_charge_timer: float = 0.0
+const AUTO_CHARGE_DURATION: float = 1.65
+var _charge_ready_notified: bool = false
 var hero_shield_active: bool = false
+var guard_cooldown_timer: float = 0.0
+const GUARD_COOLDOWN: float = 1.0
+
+# 3D Lane Lock-On Reticle
+var lock_on_reticle: Node3D = null
+var _lock_ring_mat: StandardMaterial3D = null
+var _lock_ring_mesh: MeshInstance3D = null
+var _lock_crosshair: Node3D = null
+
+# Real Buster Rank Performance Tracking
+var battle_elapsed_time: float = 0.0
+var battle_damage_taken: int = 0
+var battle_moves_count: int = 0
+var battle_parries_landed: int = 0
+var battle_counters_landed: int = 0
 
 # Enemies: list of enemy dicts
 var enemies: Array = []
@@ -87,12 +149,16 @@ var enemies: Array = []
 # Projectiles: list of { "mesh": Node3D, "col": int, "damage": int, "speed": float, "is_charged": bool, "hit_indices": Array }
 var active_projectiles: Array = []
 
-# Trauma Camera Shake
+# Trauma Camera Shake & Manual Camera Control
 var trauma: float = 0.0
 var initial_cam_pos: Vector3
 var initial_cam_rot: Vector3
 var base_cam_pos: Vector3
 var base_cam_rot: Vector3
+var manual_camera_enabled: bool = false
+var manual_cam_pos: Vector3 = Vector3(0.0, 3.60, 6.80)
+var manual_cam_rot: Vector3 = Vector3(-12.5, 0.0, 0.0)
+var manual_cam_fov: float = 62.0
 
 # Panel Mesh storage [row][col]
 var panel_nodes: Array = []
@@ -107,14 +173,17 @@ const COMPUTE_FILL_RATE: float = 0.22 # ~4.5 seconds to 100%
 var current_config: Dictionary = {}
 var is_battle_active: bool = true
 var is_paused: bool = false
+var _battle_gen: int = 0
 
 # Combo tracking
 var last_chip_tag: String = ""
 
-# Cinematic Attack Zoom & Split-Screen tracking
+# Cinematic Attack Zoom & Hit-Stop tracking
 var is_prompt_active: bool = false
 var active_prompt_name: String = ""
-var is_cinematic_zoom_active: bool = false
+var zoom_offset_pos: Vector3 = Vector3.ZERO
+var zoom_offset_fov: float = 0.0
+var is_hit_stop_active: bool = false
 
 func _ready() -> void:
 	_apply_camera_config()
@@ -123,6 +192,7 @@ func _ready() -> void:
 	_build_3d_grid_panels()
 	_setup_hero_shield_mesh()
 	_spawn_hero_billboard()
+	_build_lock_on_reticle()
 	
 	if current_config.is_empty():
 		setup_battle({
@@ -133,15 +203,66 @@ func _ready() -> void:
 			"reward": "Cannon"
 		})
 
+func _vibrate(ms: int) -> void:
+	if Global.battery_saver:
+		return
+	if DisplayServer.get_name() != "headless":
+		Input.vibrate_handheld(ms)
+
 func set_paused(val: bool) -> void:
 	is_paused = val
 
+func _battle_timer(dur: float, ignore_time_scale: bool = false) -> SceneTreeTimer:
+	return get_tree().create_timer(dur, false, false, ignore_time_scale)
+
 func setup_battle(config: Dictionary) -> void:
+	refresh_hero_model()
+	_battle_gen += 1
 	current_config = config
 	is_battle_active = true
 	is_paused = false
 	compute_pct = 50.0 # start at 50% ready
 	last_chip_tag = ""
+	queued_hero_move = Vector2i.ZERO
+	guard_cooldown_timer = 0.0
+	is_warp_slashing = false
+	buster_cooldown_timer = 0.0
+	auto_charge_timer = 0.0
+	_charge_ready_notified = false
+	prompt_lock_timer = 0.0
+	active_program_advance = {}
+	prompts_locked_changed.emit(0.0)
+	battle_elapsed_time = 0.0
+	battle_damage_taken = 0
+	battle_moves_count = 0
+	battle_parries_landed = 0
+	battle_counters_landed = 0
+	if is_instance_valid(hero_prompt_stack):
+		hero_prompt_stack.visible = true
+	
+	# Extract dynamic grid topology (Standard 3x6 default, or custom per level)
+	var prev_lanes = lanes
+	var prev_rows = rows
+	lanes = config.get("lanes", 3)
+	rows = config.get("rows", 6)
+	player_max_row = config.get("player_max_row", (rows / 2) - 1)
+	enemy_min_row = config.get("enemy_min_row", rows / 2)
+	
+	if lanes != prev_lanes or rows != prev_rows or panel_nodes.is_empty():
+		_apply_camera_config()
+		_build_3d_grid_panels()
+	else:
+		for r_i in range(panel_nodes.size()):
+			for c_i in range(panel_nodes[r_i].size()):
+				set_panel_state(r_i, c_i, "normal")
+	
+	var traps_cfg = config.get("traps", {})
+	if traps_cfg is Dictionary:
+		for t_key in traps_cfg.keys():
+			var parts = str(t_key).replace("_", ",").split(",")
+			if parts.size() >= 2:
+				set_panel_state(int(parts[0]), int(parts[1]), str(traps_cfg[t_key]))
+	
 	_clear_telegraphs()
 	_clear_projectiles()
 	_clear_enemies()
@@ -164,21 +285,23 @@ func setup_battle(config: Dictionary) -> void:
 	for i in range(enemy_defs.size()):
 		var def = enemy_defs[i]
 		var v_id = def[0]
-		var r = 4
-		var c = 1
+		var r = clampi(enemy_min_row + 1, enemy_min_row, rows - 1)
+		var c = lanes / 2
 		if def.size() >= 3:
-			if def[1] >= 3: # Legacy format [id, col_3to5, row_0to2]
-				r = def[1]
-				c = clampi(def[2], 0, LANES - 1)
+			if def[1] >= enemy_min_row:
+				r = clampi(def[1], enemy_min_row, rows - 1)
+				c = clampi(def[2], 0, lanes - 1)
 			else:
-				r = clampi(def[1], ENEMY_MIN_ROW, ROWS - 1)
-				c = clampi(def[2], 0, LANES - 1)
+				r = clampi(def[1], enemy_min_row, rows - 1)
+				c = clampi(def[2], 0, lanes - 1)
 		_spawn_enemy(i, v_id, r, c)
 	
 	# Reset hero pos
-	hero_row = 1 # Mid player row
-	hero_col = 1 # Center lane
+	hero_row = clampi(config.get("hero_row", player_max_row / 2), 0, player_max_row)
+	hero_col = clampi(config.get("hero_col", lanes / 2), 0, lanes - 1)
 	_update_hero_position_immediate()
+	if not manual_camera_enabled:
+		update_camera_framing()
 	if hero_sprite:
 		hero_sprite.play("idle")
 
@@ -186,13 +309,22 @@ func _process(delta: float) -> void:
 	if not is_battle_active or is_paused:
 		return
 	
-	# Compute dial progression
-	compute_pct = minf(100.0, compute_pct + delta * COMPUTE_FILL_RATE * 100.0)
+	# Performance & cooldown timers
+	battle_elapsed_time += delta
+	var compute_mult := 1.0 + 0.15 * float(Global.compute_boost_count)
+	compute_pct = minf(100.0, compute_pct + delta * COMPUTE_FILL_RATE * compute_mult * 100.0)
+	guard_cooldown_timer = maxf(0.0, guard_cooldown_timer - delta)
+	buster_cooldown_timer = maxf(0.0, buster_cooldown_timer - delta)
+	if prompt_lock_timer > 0.0:
+		prompt_lock_timer = maxf(0.0, prompt_lock_timer - delta)
+		if prompt_lock_timer <= 0.0:
+			prompts_locked_changed.emit(0.0)
+	_update_hero_prompt_stack_visuals()
 	
-	# Buster charge update
+	# Buster manual & Star Force Auto-Charge update
 	if is_charging_buster:
 		buster_charge_timer = minf(BUSTER_CHARGE_MAX, buster_charge_timer + delta)
-		var is_max = (buster_charge_timer >= BUSTER_CHARGE_MAX)
+		var is_max = (buster_charge_timer >= BUSTER_CHARGE_MAX) or (auto_charge_timer >= AUTO_CHARGE_DURATION)
 		if is_max:
 			if hero_sprite and hero_sprite.animation != "charge":
 				hero_sprite.play("charge")
@@ -214,6 +346,19 @@ func _process(delta: float) -> void:
 					r_mat.emission = Color(0.2 + pct * 0.8, 0.85 + pct * 0.2, 1.0)
 					r_mat.emission_energy_multiplier = 2.0 + pct * 1.5
 					ring.scale = Vector3.ONE * (0.8 + pct * 0.3)
+	else:
+		auto_charge_timer = minf(AUTO_CHARGE_DURATION, auto_charge_timer + delta)
+		if is_instance_valid(hero_sprite) and not hero_shield_active:
+			if auto_charge_timer >= AUTO_CHARGE_DURATION:
+				var gp = sin(Time.get_ticks_msec() * 0.015) * 0.14 + 1.16
+				hero_sprite.modulate = Color(gp * 1.08, gp * 1.02, 0.86)
+			elif hero_sprite.modulate != Color.WHITE:
+				hero_sprite.modulate = Color.WHITE
+	
+	var is_fully_charged = (buster_charge_timer >= BUSTER_CHARGE_MAX) or (auto_charge_timer >= AUTO_CHARGE_DURATION)
+	if is_fully_charged and not _charge_ready_notified:
+		_charge_ready_notified = true
+		_vibrate(20)
 	
 	# Update active projectiles
 	_update_projectiles(delta)
@@ -224,26 +369,47 @@ func _process(delta: float) -> void:
 	# Update active enemies AI
 	_update_enemies_ai(delta)
 	
-	# Update dynamic panel glows
+	# Update 3D lock-on reticle & dynamic panel glows
+	_update_lock_on_reticle(delta)
 	_update_panel_visuals(delta)
 	
-	# Camera trauma decay
-	if trauma > 0.0:
-		trauma = maxf(0.0, trauma - delta * 2.8)
-		var shake = trauma * trauma
-		camera.position = base_cam_pos + Vector3(
-			randf_range(-0.18, 0.18) * shake,
-			randf_range(-0.12, 0.12) * shake,
-			randf_range(-0.18, 0.18) * shake
-		)
-		camera.rotation_degrees = base_cam_rot + Vector3(
-			randf_range(-1.4, 1.4) * shake,
-			randf_range(-1.8, 1.8) * shake,
-			randf_range(-1.0, 1.0) * shake
-		)
+	# Dynamic Over-The-Shoulder Camera Tracking (or Manual Camera override)
+	if manual_camera_enabled:
+		base_cam_pos = manual_cam_pos
+		base_cam_rot = manual_cam_rot
 	else:
-		camera.position = base_cam_pos
-		camera.rotation_degrees = base_cam_rot
+		var target_cam = _get_hero_camera_target()
+		var damp = 1.0 - exp(-12.0 * delta)
+		base_cam_pos.x = lerpf(base_cam_pos.x, target_cam.x, damp)
+		base_cam_pos.y = lerpf(base_cam_pos.y, target_cam.y, damp)
+		base_cam_pos.z = lerpf(base_cam_pos.z, target_cam.z, damp)
+
+	# Apply trauma camera shake
+	var shake_pos = Vector3.ZERO
+	var shake_rot = Vector3.ZERO
+	if trauma > 0.0:
+		trauma = maxf(0.0, trauma - delta * 3.0)
+		var shake = trauma * trauma
+		shake_pos = Vector3(
+			randf_range(-0.22, 0.22) * shake,
+			randf_range(-0.16, 0.16) * shake,
+			randf_range(-0.22, 0.22) * shake
+		)
+		shake_rot = Vector3(
+			randf_range(-1.8, 1.8) * shake,
+			randf_range(-2.2, 2.2) * shake,
+			randf_range(-1.2, 1.2) * shake
+		)
+	
+	if is_instance_valid(camera):
+		if manual_camera_enabled:
+			camera.position = base_cam_pos + shake_pos
+			camera.rotation_degrees = base_cam_rot + shake_rot
+			camera.fov = clampf(manual_cam_fov, 25.0, 90.0)
+		else:
+			camera.position = base_cam_pos + zoom_offset_pos + shake_pos
+			camera.rotation_degrees = base_cam_rot + shake_rot
+			camera.fov = clampf(camera_fov + zoom_offset_fov, 25.0, 85.0)
 
 func add_trauma(amount: float) -> void:
 	trauma = clampf(trauma + amount, 0.0, 1.0)
@@ -340,14 +506,14 @@ func _update_backdrop_transform() -> void:
 	if not backdrop_mesh:
 		return
 	
-	backdrop_mesh.position = Vector3(0.0, 4.2, -15.5)
+	backdrop_mesh.position = Vector3(0.0, 6.5, -22.0)
 	backdrop_mesh.rotation_degrees = Vector3(-6.0, 0.0, 0.0)
 	
 	var qm = backdrop_mesh.mesh as QuadMesh
 	if not qm:
 		qm = QuadMesh.new()
 		backdrop_mesh.mesh = qm
-	qm.size = Vector2(38.0, 24.0)
+	qm.size = Vector2(56.0, 36.0)
 
 func _setup_hero_shield_mesh() -> void:
 	hero_shield_mesh = MeshInstance3D.new()
@@ -375,7 +541,7 @@ func _build_3d_grid_panels() -> void:
 	var backing = MeshInstance3D.new()
 	backing.name = "GridBackingPlate"
 	var b_box = BoxMesh.new()
-	b_box.size = Vector3(float(LANES) * TILE_SPACING_X + 0.40, 0.10, float(ROWS) * TILE_SPACING_Z + 0.40)
+	b_box.size = Vector3(float(lanes) * TILE_SPACING_X + 0.80, 0.14, float(rows) * TILE_SPACING_Z + 0.80)
 	backing.mesh = b_box
 	var back_mat = StandardMaterial3D.new()
 	back_mat.albedo_color = Color(0.012, 0.022, 0.048, 1.0)
@@ -385,38 +551,38 @@ func _build_3d_grid_panels() -> void:
 	backing.position = Vector3(0.0, -0.22, 0.0)
 	panels_root.add_child(backing)
 	
-	for r in range(ROWS):
+	for r in range(rows):
 		var row_arr = []
-		for c in range(LANES):
-			var is_player = (r <= PLAYER_MAX_ROW)
+		for c in range(lanes):
+			var is_player = (r <= player_max_row)
 			var tile_group = Node3D.new()
 			tile_group.position = grid_to_world_3d(r, c)
 			
 			# 1. Solid 3D Base Slab (Star Force heavy combat platform)
 			var slab = MeshInstance3D.new()
 			var s_box = BoxMesh.new()
-			s_box.size = Vector3(1.95, 0.22, 1.62)
+			s_box.size = Vector3(2.40, 0.28, 2.25)
 			slab.mesh = s_box
 			var slab_mat = StandardMaterial3D.new()
 			slab_mat.metallic = 0.0
 			slab_mat.roughness = 0.88
 			slab_mat.albedo_color = Color(0.04, 0.16, 0.38, 1.0) if is_player else Color(0.38, 0.05, 0.09, 1.0)
 			slab.material_override = slab_mat
-			slab.position = Vector3(0.0, -0.11, 0.0)
+			slab.position = Vector3(0.0, -0.14, 0.0)
 			tile_group.add_child(slab)
 			
 			# 2. Solid Top Face Plate (100% opaque Battle Network / Star Force tile surface)
 			var plate = MeshInstance3D.new()
 			var box = BoxMesh.new()
-			box.size = Vector3(1.88, 0.02, 1.56)
+			box.size = Vector3(2.32, 0.025, 2.18)
 			plate.mesh = box
 			var mat = StandardMaterial3D.new()
 			mat.metallic = 0.0
 			mat.roughness = 0.82
 			if is_player:
-				mat.albedo_color = Color(0.12, 0.48, 0.88, 1.0) # Solid cyan-blue
+				mat.albedo_color = TILE_PLAYER_PLATE # Solid cyan-blue
 			else:
-				mat.albedo_color = Color(0.85, 0.16, 0.26, 1.0) # Solid ruby-red
+				mat.albedo_color = TILE_ENEMY_PLATE # Solid ruby-red
 			plate.material_override = mat
 			plate.position = Vector3(0.0, 0.005, 0.0)
 			tile_group.add_child(plate)
@@ -424,10 +590,10 @@ func _build_3d_grid_panels() -> void:
 			# 3. High-Tech Inset Neon Bevel Rim Border
 			var rim = MeshInstance3D.new()
 			var rim_box = BoxMesh.new()
-			rim_box.size = Vector3(1.90, 0.015, 1.58)
+			rim_box.size = Vector3(2.35, 0.02, 2.21)
 			rim.mesh = rim_box
 			var rim_mat = StandardMaterial3D.new()
-			rim_mat.albedo_color = Color(0.3, 0.95, 1.0) if is_player else Color(1.0, 0.35, 0.45)
+			rim_mat.albedo_color = TILE_PLAYER_RIM if is_player else TILE_ENEMY_RIM
 			rim_mat.emission_enabled = true
 			rim_mat.emission = Color(0.2, 0.95, 1.0) if is_player else Color(1.0, 0.25, 0.38)
 			rim_mat.emission_energy_multiplier = 0.35
@@ -438,7 +604,7 @@ func _build_3d_grid_panels() -> void:
 			# 4. Center Glowing Circuit Core
 			var core = MeshInstance3D.new()
 			var core_box = BoxMesh.new()
-			core_box.size = Vector3(1.36, 0.01, 1.08)
+			core_box.size = Vector3(1.65, 0.012, 1.55)
 			core.mesh = core_box
 			var core_mat = StandardMaterial3D.new()
 			core_mat.emission_enabled = true
@@ -460,17 +626,304 @@ func _build_3d_grid_panels() -> void:
 				"core_mat": core_mat,
 				"is_player": is_player,
 				"row": r,
-				"col": c
+				"col": c,
+				"state": "normal",
+				"regen_timer": 0.0,
+				"trap_mesh": null,
+				"heal_tick_timer": 0.0
 			})
 		panel_nodes.append(row_arr)
 
-func _update_panel_visuals(_delta: float) -> void:
+func _is_tile_occupied(r: int, c: int) -> bool:
+	if hero_row == r and hero_col == c:
+		return true
+	for e in enemies:
+		if e["alive"] and int(e["row"]) == r and int(e["col"]) == c:
+			return true
+	return false
+
+func is_panel_walkable(r: int, c: int) -> bool:
+	if r < 0 or r >= panel_nodes.size() or c < 0 or c >= panel_nodes[r].size():
+		return false
+	return str(panel_nodes[r][c].get("state", "normal")) != "broken"
+
+func set_panel_state(r: int, c: int, state: String) -> void:
+	if r < 0 or r >= panel_nodes.size() or c < 0 or c >= panel_nodes[r].size():
+		return
+	var p = panel_nodes[r][c]
+	p["state"] = state
+	if is_instance_valid(p.get("trap_mesh", null)):
+		p["trap_mesh"].queue_free()
+	p["trap_mesh"] = null
+
+	var is_player: bool = bool(p["is_player"])
+	var slab = p["slab"] as MeshInstance3D
+	var plate = p["plate"] as MeshInstance3D
+	var core = p["core"] as MeshInstance3D
+	var mat = p["mat"] as StandardMaterial3D
+	var rim_mat = p["rim_mat"] as StandardMaterial3D
+	var core_mat = p["core_mat"] as StandardMaterial3D
+
+	match state:
+		"normal":
+			p["regen_timer"] = 0.0
+			p["heal_tick_timer"] = 0.0
+			if is_instance_valid(slab): slab.visible = true
+			if is_instance_valid(plate): plate.visible = true
+			if is_instance_valid(core): core.visible = true
+			if mat:
+				mat.albedo_color = TILE_PLAYER_PLATE if is_player else TILE_ENEMY_PLATE
+			if rim_mat:
+				rim_mat.albedo_color = TILE_PLAYER_RIM if is_player else TILE_ENEMY_RIM
+				rim_mat.emission = Color(0.2, 0.95, 1.0) if is_player else Color(1.0, 0.25, 0.38)
+				rim_mat.emission_energy_multiplier = 0.35
+			if core_mat:
+				core_mat.emission = Color(0.15, 0.75, 1.0) if is_player else Color(1.0, 0.25, 0.38)
+				core_mat.emission_energy_multiplier = 0.20
+		"cracked":
+			p["regen_timer"] = 0.0
+			if is_instance_valid(slab): slab.visible = true
+			if is_instance_valid(plate): plate.visible = true
+			if is_instance_valid(core): core.visible = true
+			if mat:
+				mat.albedo_color = Color(0.28, 0.24, 0.16, 1.0)
+			if rim_mat:
+				rim_mat.albedo_color = Color(1.0, 0.72, 0.18)
+				rim_mat.emission = Color(1.0, 0.65, 0.12)
+				rim_mat.emission_energy_multiplier = 0.55
+			var crack_root = Node3D.new()
+			crack_root.name = "CrackOverlay"
+			var crack_mat = StandardMaterial3D.new()
+			crack_mat.albedo_color = Color(0.05, 0.03, 0.02, 1.0)
+			crack_mat.emission_enabled = true
+			crack_mat.emission = Color(1.0, 0.58, 0.12)
+			crack_mat.emission_energy_multiplier = 1.6
+			for ang in [32.0, -32.0]:
+				var bar = MeshInstance3D.new()
+				var bmesh = BoxMesh.new()
+				bmesh.size = Vector3(2.15, 0.03, 0.12)
+				bar.mesh = bmesh
+				bar.material_override = crack_mat
+				bar.position = Vector3(0.0, 0.026, 0.0)
+				bar.rotation_degrees.y = ang
+				crack_root.add_child(bar)
+			p["group"].add_child(crack_root)
+			p["trap_mesh"] = crack_root
+		"broken":
+			p["regen_timer"] = 5.5
+			if is_instance_valid(slab): slab.visible = false
+			if is_instance_valid(plate): plate.visible = false
+			if is_instance_valid(core): core.visible = false
+			if rim_mat:
+				rim_mat.albedo_color = Color(0.16, 0.18, 0.24, 0.45)
+				rim_mat.emission = Color(0.12, 0.15, 0.22)
+				rim_mat.emission_energy_multiplier = 0.08
+		"spike":
+			p["regen_timer"] = 0.0
+			if is_instance_valid(slab): slab.visible = true
+			if is_instance_valid(plate): plate.visible = true
+			if is_instance_valid(core): core.visible = true
+			if mat:
+				mat.albedo_color = Color(0.42, 0.06, 0.24, 1.0)
+			if rim_mat:
+				rim_mat.albedo_color = Color(1.0, 0.28, 0.12)
+				rim_mat.emission = Color(1.0, 0.25, 0.10)
+				rim_mat.emission_energy_multiplier = 0.70
+			if core_mat:
+				core_mat.emission = Color(1.0, 0.20, 0.15)
+			var spike_root = Node3D.new()
+			spike_root.name = "SpikeTrap"
+			var sp_mat = StandardMaterial3D.new()
+			sp_mat.albedo_color = Color(1.0, 0.30, 0.15)
+			sp_mat.emission_enabled = true
+			sp_mat.emission = Color(1.0, 0.35, 0.10)
+			sp_mat.emission_energy_multiplier = 2.6
+			for off in [Vector3(-0.55, 0.28, -0.55), Vector3(0.55, 0.28, -0.55), Vector3(-0.55, 0.28, 0.55), Vector3(0.55, 0.28, 0.55)]:
+				var cone = MeshInstance3D.new()
+				var cmesh = CylinderMesh.new()
+				cmesh.top_radius = 0.01
+				cmesh.bottom_radius = 0.22
+				cmesh.height = 0.56
+				cone.mesh = cmesh
+				cone.material_override = sp_mat
+				cone.position = off
+				spike_root.add_child(cone)
+			p["group"].add_child(spike_root)
+			p["trap_mesh"] = spike_root
+		"heal":
+			p["regen_timer"] = 0.0
+			p["heal_tick_timer"] = 0.0
+			if is_instance_valid(slab): slab.visible = true
+			if is_instance_valid(plate): plate.visible = true
+			if is_instance_valid(core): core.visible = true
+			if mat:
+				mat.albedo_color = Color(0.08, 0.52, 0.30, 1.0)
+			if rim_mat:
+				rim_mat.albedo_color = Color(0.25, 1.0, 0.55)
+				rim_mat.emission = Color(0.25, 1.0, 0.55)
+				rim_mat.emission_energy_multiplier = 0.65
+			if core_mat:
+				core_mat.emission = Color(0.2, 1.0, 0.5)
+			var heal_root = Node3D.new()
+			heal_root.name = "HealCross"
+			var h_mat = StandardMaterial3D.new()
+			h_mat.albedo_color = Color(0.35, 1.0, 0.65)
+			h_mat.emission_enabled = true
+			h_mat.emission = Color(0.30, 1.0, 0.60)
+			h_mat.emission_energy_multiplier = 3.0
+			for sz in [Vector3(0.85, 0.14, 0.26), Vector3(0.26, 0.14, 0.85)]:
+				var bar = MeshInstance3D.new()
+				var bmesh = BoxMesh.new()
+				bmesh.size = sz
+				bar.mesh = bmesh
+				bar.material_override = h_mat
+				bar.position = Vector3(0.0, 0.28, 0.0)
+				heal_root.add_child(bar)
+			p["group"].add_child(heal_root)
+			p["trap_mesh"] = heal_root
+
+func crack_panel(r: int, c: int) -> void:
+	if r < 0 or r >= panel_nodes.size() or c < 0 or c >= panel_nodes[r].size():
+		return
+	var st = str(panel_nodes[r][c].get("state", "normal"))
+	if st == "broken":
+		return
+	var w_pos = grid_to_world_3d(r, c) + Vector3(0.0, 0.25, 0.0)
+	spawn_impact_sparks(w_pos, Color(1.0, 0.72, 0.18), 10)
+	if st == "cracked" and not _is_tile_occupied(r, c):
+		set_panel_state(r, c, "broken")
+	else:
+		set_panel_state(r, c, "cracked")
+
+func break_panel(r: int, c: int) -> void:
+	if r < 0 or r >= panel_nodes.size() or c < 0 or c >= panel_nodes[r].size():
+		return
+	var w_pos = grid_to_world_3d(r, c) + Vector3(0.0, 0.25, 0.0)
+	spawn_impact_sparks(w_pos, Color(1.0, 0.60, 0.15), 14)
+	if _is_tile_occupied(r, c):
+		set_panel_state(r, c, "cracked")
+	else:
+		set_panel_state(r, c, "broken")
+
+func clear_traps(player_side_only: bool = false) -> int:
+	var cleared := 0
+	var max_r := (player_max_row + 1) if player_side_only else rows
+	for r in range(mini(max_r, panel_nodes.size())):
+		for c in range(panel_nodes[r].size()):
+			if str(panel_nodes[r][c].get("state", "normal")) == "spike":
+				set_panel_state(r, c, "normal")
+				spawn_impact_sparks(grid_to_world_3d(r, c) + Vector3(0.0, 0.25, 0.0), Color(0.3, 1.0, 0.85), 10)
+				cleared += 1
+	return cleared
+
+func _get_locked_enemy() -> Dictionary:
+	var best: Dictionary = {}
+	var best_row: int = 999
+	for e in enemies:
+		if e["alive"] and e["col"] == hero_col and e["row"] < best_row:
+			best_row = int(e["row"])
+			best = e
+	return best
+
+func _build_lock_on_reticle() -> void:
+	if is_instance_valid(lock_on_reticle):
+		lock_on_reticle.queue_free()
+	
+	lock_on_reticle = Node3D.new()
+	lock_on_reticle.name = "LockOnReticle"
+	lock_on_reticle.visible = false
+	
+	_lock_ring_mat = StandardMaterial3D.new()
+	_lock_ring_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_lock_ring_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_lock_ring_mat.no_depth_test = true
+	_lock_ring_mat.render_priority = 16
+	_lock_ring_mat.albedo_color = Color(0.15, 0.95, 1.0, 0.88)
+	
+	_lock_ring_mesh = MeshInstance3D.new()
+	var t_mesh = TorusMesh.new()
+	t_mesh.inner_radius = 0.72
+	t_mesh.outer_radius = 0.84
+	_lock_ring_mesh.mesh = t_mesh
+	_lock_ring_mesh.rotation_degrees.x = 90.0
+	_lock_ring_mesh.material_override = _lock_ring_mat
+	lock_on_reticle.add_child(_lock_ring_mesh)
+	
+	_lock_crosshair = Node3D.new()
+	_lock_crosshair.name = "Crosshair"
+	var tick_specs = [
+		[Vector3(0.07, 0.30, 0.04), Vector3(0.0, 0.86, 0.0)],
+		[Vector3(0.07, 0.30, 0.04), Vector3(0.0, -0.86, 0.0)],
+		[Vector3(0.30, 0.07, 0.04), Vector3(-0.86, 0.0, 0.0)],
+		[Vector3(0.30, 0.07, 0.04), Vector3(0.86, 0.0, 0.0)]
+	]
+	for spec in tick_specs:
+		var tick = MeshInstance3D.new()
+		var b_mesh = BoxMesh.new()
+		b_mesh.size = spec[0]
+		tick.mesh = b_mesh
+		tick.position = spec[1]
+		tick.material_override = _lock_ring_mat
+		_lock_crosshair.add_child(tick)
+	lock_on_reticle.add_child(_lock_crosshair)
+	
+	entities_root.add_child(lock_on_reticle)
+
+func _update_lock_on_reticle(delta: float) -> void:
+	if not is_instance_valid(lock_on_reticle):
+		return
+	var target = _get_locked_enemy()
+	if target.is_empty() or not is_instance_valid(target.get("sprite", null)):
+		lock_on_reticle.visible = false
+		return
+	
+	lock_on_reticle.visible = true
+	var t_pos = (target["sprite"] as Node3D).position + Vector3(0.0, 0.12, 0.35)
+	lock_on_reticle.position = t_pos
+	if is_instance_valid(_lock_crosshair):
+		_lock_crosshair.rotation.z += delta * 2.4
+	
+	var t_ms = Time.get_ticks_msec()
+	var is_counter = float(target.get("counter_window", 0.0)) > 0.0
+	if is_counter:
+		var blink = sin(t_ms * 0.025) * 0.5 + 0.5
+		if _lock_ring_mat:
+			_lock_ring_mat.albedo_color = Color(1.0, 0.85, 0.15, 0.96).lerp(Color(1.0, 0.25, 0.2, 0.96), blink)
+		var s = 1.08 + sin(t_ms * 0.03) * 0.12
+		lock_on_reticle.scale = Vector3(s, s, s)
+	else:
+		if _lock_ring_mat:
+			_lock_ring_mat.albedo_color = Color(0.15, 0.95, 1.0, 0.85)
+		var s = 1.0 + sin(t_ms * 0.008) * 0.05
+		lock_on_reticle.scale = Vector3(s, s, s)
+
+func _update_panel_visuals(delta: float) -> void:
 	var t = Time.get_ticks_msec() * 0.006
-	for r in range(ROWS):
-		for c in range(LANES):
+	var has_locked = not _get_locked_enemy().is_empty()
+	for r in range(rows):
+		for c in range(lanes):
 			if r >= panel_nodes.size() or c >= panel_nodes[r].size():
 				continue
 			var p = panel_nodes[r][c]
+			var st = str(p.get("state", "normal"))
+			if st == "broken":
+				p["regen_timer"] = float(p.get("regen_timer", 0.0)) - delta
+				if p["regen_timer"] <= 0.0:
+					set_panel_state(r, c, "normal")
+				else:
+					p["rim_mat"].emission_energy_multiplier = 0.08
+					continue
+			elif st == "heal":
+				if is_instance_valid(p.get("trap_mesh", null)):
+					p["trap_mesh"].rotation.y += delta * 2.2
+				if r == hero_row and c == hero_col and Global.hp < Global.max_hp:
+					p["heal_tick_timer"] = float(p.get("heal_tick_timer", 0.0)) + delta
+					if p["heal_tick_timer"] >= 1.5:
+						p["heal_tick_timer"] = 0.0
+						Global.heal_hp(6)
+						_spawn_heal_vfx(r, c)
+						player_hit.emit(0, Global.hp)
+
 			var is_hero_tile = (r == hero_row and c == hero_col)
 			var is_enemy_tile = false
 			for e in enemies:
@@ -485,18 +938,32 @@ func _update_panel_visuals(_delta: float) -> void:
 			elif is_enemy_tile:
 				var pulse = sin(t * 2.0 + 1.2) * 0.12 + 0.40
 				p["core_mat"].emission_energy_multiplier = pulse
-				p["rim_mat"].emission_energy_multiplier = 0.50
+				p["rim_mat"].emission_energy_multiplier = 0.65 if (has_locked and c == hero_col) else 0.50
+			elif st == "spike":
+				p["core_mat"].emission_energy_multiplier = 0.55 + sin(t * 3.0) * 0.20
+				p["rim_mat"].emission_energy_multiplier = 0.72
+			elif st == "heal":
+				p["core_mat"].emission_energy_multiplier = 0.50 + sin(t * 2.5) * 0.15
+				p["rim_mat"].emission_energy_multiplier = 0.65
+			elif st == "cracked":
+				p["core_mat"].emission_energy_multiplier = 0.25
+				p["rim_mat"].emission_energy_multiplier = 0.55
+			elif has_locked and r >= enemy_min_row and c == hero_col:
+				p["core_mat"].emission_energy_multiplier = 0.24
+				p["rim_mat"].emission_energy_multiplier = 0.65
 			else:
 				p["core_mat"].emission_energy_multiplier = 0.10
 				p["rim_mat"].emission_energy_multiplier = 0.20
 
-## Mega Man Star Force Coordinates:
-## c = 0 (Left), 1 (Center), 2 (Right) mapped across X
-## r = 0..2 (Player Territory, closest to camera, +Z)
-## r = 3..5 (Enemy Territory, further away into distance, -Z)
+## Dynamic Grid Coordinates:
+## c = 0..lanes-1 mapped across X centered around 0
+## r = 0..player_max_row (Player Territory, closest to camera, +Z)
+## r = enemy_min_row..rows-1 (Enemy Territory, further away into distance, -Z)
 func grid_to_world_3d(r: int, c: int) -> Vector3:
-	var x = (float(c) - 1.0) * TILE_SPACING_X
-	var z = -(float(r) - 2.5) * TILE_SPACING_Z
+	var center_c: float = float(lanes - 1) / 2.0
+	var center_r: float = float(rows - 1) / 2.0
+	var x = (float(c) - center_c) * TILE_SPACING_X
+	var z = -(float(r) - center_r) * TILE_SPACING_Z
 	return Vector3(x, 0.0, z)
 
 ## Convert 2D viewport screen coordinates to (row, col) grid coordinates via 3D raycasting
@@ -515,10 +982,12 @@ func screen_to_grid(screen_pos: Vector2) -> Vector2i:
 		return Vector2i(-1, -1)
 	
 	var hit_world: Vector3 = ray_origin + ray_dir * t
-	var c: int = roundi(hit_world.x / TILE_SPACING_X + 1.0)
-	var r: int = roundi(2.5 - hit_world.z / TILE_SPACING_Z)
+	var center_c: float = float(lanes - 1) / 2.0
+	var center_r: float = float(rows - 1) / 2.0
+	var c: int = roundi(hit_world.x / TILE_SPACING_X + center_c)
+	var r: int = roundi(center_r - hit_world.z / TILE_SPACING_Z)
 	
-	if r >= 0 and r < ROWS and c >= 0 and c < LANES:
+	if r >= 0 and r < rows and c >= 0 and c < lanes:
 		return Vector2i(r, c)
 	return Vector2i(-1, -1)
 
@@ -529,32 +998,119 @@ func _apply_camera_config() -> void:
 		return
 	
 	camera.keep_aspect = Camera3D.KEEP_WIDTH
-	camera.fov = camera_fov
+	
+	# Dynamically scale camera FOV and distance to comfortably frame custom grid dimensions
+	var eff_fov = camera_fov
+	var eff_dist = camera_distance
+	var eff_tz = camera_target_z
+	var eff_ty = camera_target_y
+	
+	if lanes > 3:
+		eff_fov = camera_fov + (lanes - 3) * 3.5
+		eff_dist = camera_distance + (lanes - 3) * 0.45
+	if rows > 6:
+		eff_dist = eff_dist + (rows - 6) * 0.65
+		eff_tz = camera_target_z + (rows - 6) * 0.40
+		eff_ty = camera_target_y + (rows - 6) * 0.10
+	
+	camera.fov = eff_fov
 	
 	var pitch_rad = deg_to_rad(camera_pitch)
-	var offset_y = camera_distance * sin(pitch_rad)
-	var offset_z = camera_distance * cos(pitch_rad)
+	var offset_y = eff_dist * sin(pitch_rad)
+	var offset_z = eff_dist * cos(pitch_rad)
 	
-	initial_cam_pos = Vector3(0.0, camera_target_y + offset_y, camera_target_z + offset_z)
+	initial_cam_pos = Vector3(0.0, eff_ty + offset_y, eff_tz + offset_z)
 	initial_cam_rot = Vector3(-camera_pitch, 0.0, 0.0)
-	base_cam_pos = initial_cam_pos
-	base_cam_rot = initial_cam_rot
 	
-	update_camera_framing()
+	if manual_camera_enabled:
+		_apply_manual_camera_immediate()
+		_update_backdrop_transform()
+	else:
+		base_cam_pos = initial_cam_pos
+		base_cam_rot = initial_cam_rot
+		update_camera_framing()
+
+func _get_hero_camera_target() -> Vector3:
+	var center_c: float = float(lanes - 1) / 2.0
+	var center_r: float = float(player_max_row) / 2.0
+	var col_delta: float = float(hero_col) - center_c
+	var row_delta: float = float(hero_row) - center_r
+	var hero_tracking_x: float = col_delta * TILE_SPACING_X * 0.38
+	# Full 1.0x follow when stepping back toward the camera (e.g. hero_row = 0) so Iris and the 3D prompt stack
+	# maintain the exact same 3.20-unit framing distance as the center row; moderate 0.60x push-in when advancing.
+	var z_follow_factor: float = 1.0 if row_delta < 0.0 else 0.60
+	var hero_tracking_z: float = -row_delta * TILE_SPACING_Z * z_follow_factor
+	return Vector3(
+		initial_cam_pos.x + hero_tracking_x,
+		initial_cam_pos.y,
+		initial_cam_pos.z + hero_tracking_z
+	)
 
 ## Dynamically adapts the Star Force perspective framing to mobile screens
 func update_camera_framing() -> void:
 	if not is_instance_valid(camera):
 		return
 	
-	base_cam_pos = initial_cam_pos
+	if manual_camera_enabled:
+		_apply_manual_camera_immediate()
+		_update_backdrop_transform()
+		return
+	
+	base_cam_pos = _get_hero_camera_target()
 	base_cam_rot = initial_cam_rot
 	
 	if trauma <= 0.0:
 		camera.position = base_cam_pos
 		camera.rotation_degrees = base_cam_rot
+		camera.fov = camera_fov
 	
 	_update_backdrop_transform()
+
+func get_camera_state() -> Dictionary:
+	return {
+		"pos": camera.position if is_instance_valid(camera) else base_cam_pos,
+		"rot": camera.rotation_degrees if is_instance_valid(camera) else base_cam_rot,
+		"fov": camera.fov if is_instance_valid(camera) else camera_fov,
+		"manual": manual_camera_enabled
+	}
+
+func enable_manual_camera(enabled: bool) -> void:
+	if enabled and not manual_camera_enabled and is_instance_valid(camera):
+		manual_cam_pos = camera.position
+		manual_cam_rot = camera.rotation_degrees
+		manual_cam_fov = camera.fov
+	manual_camera_enabled = enabled
+	if manual_camera_enabled:
+		_apply_manual_camera_immediate()
+	else:
+		update_camera_framing()
+
+func set_manual_camera(pos: Vector3, rot_deg: Vector3, fov_val: float) -> void:
+	manual_camera_enabled = true
+	manual_cam_pos = pos
+	manual_cam_rot = rot_deg
+	manual_cam_fov = clampf(fov_val, 25.0, 90.0)
+	_apply_manual_camera_immediate()
+
+func _apply_manual_camera_immediate() -> void:
+	base_cam_pos = manual_cam_pos
+	base_cam_rot = manual_cam_rot
+	if is_instance_valid(camera):
+		camera.position = manual_cam_pos
+		camera.rotation_degrees = manual_cam_rot
+		camera.fov = manual_cam_fov
+
+func reset_camera_default() -> void:
+	manual_camera_enabled = false
+	camera_pitch = 12.5
+	camera_distance = 7.0
+	camera_target_y = 2.085
+	camera_target_z = -0.034
+	camera_fov = 62.0
+	_apply_camera_config()
+	manual_cam_pos = initial_cam_pos
+	manual_cam_rot = initial_cam_rot
+	manual_cam_fov = camera_fov
 
 # --- JUICY 3D COMBAT VISUALS ---
 func spawn_floating_text(pos: Vector3, text: String, color: Color, is_crit: bool = false) -> void:
@@ -680,7 +1236,7 @@ func _spawn_death_voxels(pos: Vector3, color: Color) -> void:
 	mat.emission_energy_multiplier = 3.8
 	parts.material_override = mat
 	vfx_root.add_child(parts)
-	get_tree().create_timer(0.70).timeout.connect(func(): parts.queue_free())
+	_battle_timer(0.70).timeout.connect(func(): parts.queue_free())
 	
 	# Floor shockwave ring
 	var ring = MeshInstance3D.new()
@@ -770,7 +1326,7 @@ func spawn_impact_sparks(pos: Vector3, color: Color, count: int = 16) -> void:
 	parts.material_override = mat
 	
 	vfx_root.add_child(parts)
-	get_tree().create_timer(0.45).timeout.connect(func(): parts.queue_free())
+	_battle_timer(0.45).timeout.connect(func(): parts.queue_free())
 
 func _spawn_parry_shockwave(pos: Vector3) -> void:
 	if not vfx_root:
@@ -803,20 +1359,258 @@ func _spawn_parry_shockwave(pos: Vector3) -> void:
 func _spawn_hero_billboard() -> void:
 	if hero_sprite:
 		hero_sprite.queue_free()
+	hero_prompt_stack = null
+	hero_prompt_slots.clear()
 	
 	hero_sprite = AnimatedSprite3D.new()
 	hero_sprite.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
 	hero_sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	hero_sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 	hero_sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-	# Large, prominent hero scale for 3rd-person Star Force view
-	hero_sprite.pixel_size = 0.024
-	hero_sprite.sprite_frames = _get_iris_sprite_frames()
+	# Large, prominent hero scale for 3rd-person Star Force view (feeling one with Iris)
+	_apply_hero_model(hero_sprite)
 	hero_sprite.animation = "idle"
 	hero_sprite.play("idle")
 	
 	entities_root.add_child(hero_sprite)
+	_build_hero_prompt_stack()
 	_update_hero_position_immediate()
+
+## Picks the frames and size for the hero: the player's custom look or the fixed IRIS model.
+func _apply_hero_model(spr: AnimatedSprite3D) -> void:
+	var frames: SpriteFrames = null
+	if hero_model_mode == "custom":
+		# Cached: built once per look, then loaded from user:// on later launches
+		frames = HeroBattleCache.get_frames(Global.hero_look)
+		print("[Arena] custom hero frames from %s in %d ms" % [HeroBattleCache.last_source, HeroBattleCache.last_ms])
+	if frames != null and frames.has_animation("idle"):
+		var is_art: bool = HeroBattleCache.last_is_art
+		var px: float = HERO_CUSTOM_PIXEL_SIZE * (HERO_ART_SCALE if is_art else 1.0)
+		var feet_px: float = HERO_ART_FEET_PX if is_art else HERO_CUSTOM_FEET_PX
+		var head_px: float = HERO_ART_HEAD_PX if is_art else HERO_CUSTOM_HEAD_PX
+		spr.pixel_size = px
+		# Place the feet on the tile surface whatever the pixel size is (positive offset moves the sprite up)
+		var feet_offset_px: float = feet_px - (HERO_Y_OFFSET - HERO_FEET_LIFT) / px
+		spr.offset = Vector2(0.0, feet_offset_px)
+		spr.sprite_frames = frames
+		hero_stack_y = (head_px + feet_offset_px) * px + 0.35
+	else:
+		if hero_model_mode == "custom":
+			push_warning("Custom hero frames failed, using IRIS model")
+		spr.pixel_size = 0.032
+		spr.offset = Vector2.ZERO
+		spr.sprite_frames = _get_iris_sprite_frames()
+		hero_stack_y = 1.58
+	_hero_look_key = hero_model_mode + "|" + JSON.stringify(Global.hero_look)
+
+## Rebuilds the hero only when the look or model changed (cheap check). Use force to rebuild anyway.
+func refresh_hero_model(force: bool = false) -> void:
+	var key := hero_model_mode + "|" + JSON.stringify(Global.hero_look)
+	if not force and key == _hero_look_key and is_instance_valid(hero_sprite):
+		return
+	_spawn_hero_billboard()
+
+## Debug switch: "custom" (saved look) or "iris" (fixed IRIS model).
+## Debug: give the hero a random custom look and return a one-line report. Both debug panels call this.
+func debug_random_look() -> String:
+	var look: Dictionary = AgentLookCompositor.randomize_look()
+	Global.hero_look = look
+	hero_model_mode = "custom"
+	refresh_hero_model(true)
+	return "LOOK %s/%s/%s  %s %d ms  mem %.0f MB" % [look.get("body"), look.get("outfit"), look.get("hair"), HeroBattleCache.last_source, HeroBattleCache.last_ms, OS.get_static_memory_usage() / 1048576.0]
+
+func set_hero_model(mode: String) -> void:
+	hero_model_mode = mode
+	refresh_hero_model(true)
+
+func _build_hero_prompt_stack() -> void:
+	if not is_instance_valid(hero_sprite):
+		return
+	if is_instance_valid(hero_prompt_stack):
+		hero_prompt_stack.queue_free()
+	hero_prompt_slots.clear()
+	
+	hero_prompt_stack = Node3D.new()
+	hero_prompt_stack.name = "HeroPromptStack"
+	hero_prompt_stack.position = Vector3(-0.12, hero_stack_y, 0.08)
+	hero_sprite.add_child(hero_prompt_stack)
+	
+	var offsets = [
+		Vector3(0.0, 0.0, 0.0),
+		Vector3(0.24, 0.09, -0.04),
+		Vector3(0.45, 0.17, -0.08)
+	]
+	var scales = [
+		Vector3(1.0, 1.0, 1.0),
+		Vector3(0.82, 0.82, 0.82),
+		Vector3(0.68, 0.68, 0.68)
+	]
+	var frame_prios = [9, 7, 5]
+	var sprite_prios = [10, 8, 6]
+	
+	for i in range(3):
+		var slot_root = Node3D.new()
+		slot_root.name = "PromptSlot_%d" % i
+		slot_root.position = offsets[i]
+		slot_root.scale = scales[i]
+		slot_root.visible = false
+		
+		var frame_mesh = MeshInstance3D.new()
+		frame_mesh.name = "Frame"
+		var quad = QuadMesh.new()
+		quad.size = Vector2(0.66, 0.66)
+		frame_mesh.mesh = quad
+		var frame_mat = StandardMaterial3D.new()
+		frame_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		frame_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		frame_mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		frame_mat.billboard_keep_scale = true
+		frame_mat.render_priority = frame_prios[i]
+		frame_mat.albedo_color = Color(0.05, 0.12, 0.24, 0.92)
+		frame_mesh.material_override = frame_mat
+		slot_root.add_child(frame_mesh)
+		
+		var icon_sprite = Sprite3D.new()
+		icon_sprite.name = "Icon"
+		icon_sprite.pixel_size = 0.0060
+		icon_sprite.shaded = false
+		icon_sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		icon_sprite.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		icon_sprite.render_priority = sprite_prios[i]
+		slot_root.add_child(icon_sprite)
+		
+		hero_prompt_stack.add_child(slot_root)
+		hero_prompt_slots.append({
+			"root": slot_root,
+			"frame": frame_mesh,
+			"frame_mat": frame_mat,
+			"sprite": icon_sprite,
+			"base_offset": offsets[i],
+			"base_scale": scales[i],
+			"base_color": Color(0.2, 0.85, 1.0),
+			"pa_fused": false
+		})
+	
+	hero_pa_label = Label3D.new()
+	hero_pa_label.name = "ProgramAdvanceLabel"
+	hero_pa_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	hero_pa_label.no_depth_test = true
+	hero_pa_label.render_priority = 12
+	hero_pa_label.font_size = 24
+	hero_pa_label.outline_size = 7
+	hero_pa_label.outline_modulate = Color(0.02, 0.03, 0.08, 1.0)
+	hero_pa_label.modulate = Color(1.0, 0.90, 0.25)
+	hero_pa_label.position = Vector3(0.0, 0.56, 0.06)
+	hero_pa_label.visible = false
+	hero_prompt_stack.add_child(hero_pa_label)
+	
+	if not hero_prompt_queue.is_empty():
+		set_prompt_queue(hero_prompt_queue)
+
+func set_prompt_queue(prompt_ids: Array) -> void:
+	hero_prompt_queue = prompt_ids.slice(0, 3)
+	if hero_prompt_slots.is_empty():
+		return
+	
+	active_program_advance = ProgramAdvanceEngine.check_head_stack(hero_prompt_queue)
+	var is_pa := not active_program_advance.is_empty()
+	var pa_col: Color = active_program_advance.get("color", Color(1.0, 0.88, 0.25))
+	var fused_offsets := [
+		Vector3.ZERO,
+		Vector3(0.10, 0.04, -0.05),
+		Vector3(-0.10, 0.04, -0.09)
+	]
+	var fused_scales := [
+		Vector3(1.25, 1.25, 1.25),
+		Vector3(0.95, 0.95, 0.95),
+		Vector3(0.85, 0.85, 0.85)
+	]
+	
+	for i in range(hero_prompt_slots.size()):
+		var slot = hero_prompt_slots[i]
+		var slot_root = slot["root"] as Node3D
+		if not is_instance_valid(slot_root):
+			continue
+		if i < hero_prompt_queue.size():
+			var pid = str(hero_prompt_queue[i])
+			var pinfo = PromptData.get_prompt(pid)
+			var p_tag = pinfo.get("tag", "Strike")
+			var p_color: Color = pa_col.lerp(Color(1.0, 0.90, 0.25), 0.55) if is_pa else PromptData.TAG_COLORS.get(p_tag, Color(0.2, 0.85, 1.0))
+			slot["base_color"] = p_color
+			slot["pa_fused"] = is_pa
+			slot_root.position = fused_offsets[i] if is_pa else slot["base_offset"]
+			var target_scale: Vector3 = fused_scales[i] if is_pa else slot["base_scale"]
+			
+			var icon_spr = slot["sprite"] as Sprite3D
+			if is_instance_valid(icon_spr):
+				icon_spr.texture = BnAtlas.get_chip_texture(pid)
+			
+			var f_mat = slot["frame_mat"] as StandardMaterial3D
+			if f_mat:
+				var alpha = 0.96 if (is_pa or i == 0) else (0.82 if i == 1 else 0.72)
+				var dim = 1.0 if (is_pa or i == 0) else (0.72 if i == 1 else 0.55)
+				f_mat.albedo_color = Color(p_color.r * dim, p_color.g * dim, p_color.b * dim, alpha)
+			
+			slot_root.visible = true
+			if i == 0:
+				slot_root.scale = target_scale * 1.18
+				var tw = create_tween()
+				tw.set_speed_scale(1.0 / maxf(0.05, Engine.time_scale))
+				tw.tween_property(slot_root, "scale", target_scale, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			else:
+				slot_root.scale = target_scale
+		else:
+			slot["pa_fused"] = false
+			slot_root.visible = false
+	
+	if is_instance_valid(hero_pa_label):
+		hero_pa_label.visible = is_pa
+		if is_pa:
+			hero_pa_label.text = "★ %s ★" % str(active_program_advance.get("title", "ADVANCE"))
+			hero_pa_label.modulate = pa_col.lerp(Color(1.0, 0.95, 0.45), 0.6)
+	
+	_update_hero_prompt_stack_visuals()
+
+func _update_hero_prompt_stack_visuals() -> void:
+	if not is_instance_valid(hero_prompt_stack) or hero_prompt_slots.is_empty():
+		return
+	hero_prompt_stack.position.y = 1.58 + sin(Time.get_ticks_msec() * 0.005) * 0.05
+	
+	var is_ready = (compute_pct >= 50.0) and (prompt_lock_timer <= 0.0)
+	var is_pa := not active_program_advance.is_empty()
+	var pulse = sin(Time.get_ticks_msec() * (0.015 if is_pa else 0.010)) * 0.14 + (1.22 if is_pa else 1.15)
+	
+	for i in range(hero_prompt_slots.size()):
+		var slot = hero_prompt_slots[i]
+		var slot_root = slot["root"] as Node3D
+		if not is_instance_valid(slot_root) or not slot_root.visible:
+			continue
+		var spr = slot["sprite"] as Sprite3D
+		var f_mat = slot["frame_mat"] as StandardMaterial3D
+		var base_col: Color = slot["base_color"]
+		
+		if is_ready:
+			if is_pa or i == 0:
+				if is_instance_valid(spr):
+					spr.modulate = Color(pulse, pulse, pulse * (0.92 if is_pa else 1.0), 1.0)
+				if f_mat:
+					f_mat.albedo_color = Color(minf(1.5, base_col.r * pulse), minf(1.5, base_col.g * pulse), minf(1.4, base_col.b * pulse), 0.96)
+			elif i == 1:
+				if is_instance_valid(spr):
+					spr.modulate = Color(0.82, 0.86, 0.94, 0.92)
+				if f_mat:
+					f_mat.albedo_color = Color(base_col.r * 0.72, base_col.g * 0.72, base_col.b * 0.72, 0.84)
+			else:
+				if is_instance_valid(spr):
+					spr.modulate = Color(0.65, 0.72, 0.85, 0.82)
+				if f_mat:
+					f_mat.albedo_color = Color(base_col.r * 0.55, base_col.g * 0.55, base_col.b * 0.55, 0.72)
+		else:
+			var dim = 0.55 if i == 0 else (0.45 if i == 1 else 0.38)
+			if is_instance_valid(spr):
+				spr.modulate = Color(dim, dim + 0.06, dim + 0.16, 0.82 if i == 0 else 0.72)
+			if f_mat:
+				f_mat.albedo_color = Color(base_col.r * 0.35, base_col.g * 0.35, base_col.b * 0.35, 0.68)
 
 ## Dynamically builds Iris AnimatedSprite3D frames from the user's Iris sprites (iris_move and iris_shooting)
 func _get_iris_sprite_frames() -> SpriteFrames:
@@ -896,33 +1690,47 @@ static func _load_texture(res_path: String) -> Texture2D:
 func _update_hero_position_immediate() -> void:
 	if hero_sprite:
 		var pos = grid_to_world_3d(hero_row, hero_col)
-		pos.y += 0.95
+		pos.y += HERO_Y_OFFSET
 		hero_sprite.position = pos
 		if hero_shield_mesh and is_instance_valid(hero_shield_mesh):
 			hero_shield_mesh.position = pos
 
 func move_hero_to(target_r: int, target_c: int) -> void:
-	target_r = clampi(target_r, 0, PLAYER_MAX_ROW)
-	target_c = clampi(target_c, 0, LANES - 1)
+	target_r = clampi(target_r, 0, player_max_row)
+	target_c = clampi(target_c, 0, lanes - 1)
 	step_hero(target_r - hero_row, target_c - hero_col)
 
 ## Step Hero in 3rd person:
-## d_row = +1: move forward towards enemy (from row 0 to 1, or 1 to 2)
-## d_row = -1: move backward towards camera (from row 2 to 1, or 1 to 0)
+## d_row = +1: move forward towards enemy
+## d_row = -1: move backward towards camera
 ## d_col = -1: move left lane
 ## d_col = +1: move right lane
 func step_hero(d_row: int, d_col: int) -> void:
-	if is_hero_moving or is_paused:
+	if is_paused:
 		return
-	var nr = clampi(hero_row + d_row, 0, PLAYER_MAX_ROW)
-	var nc = clampi(hero_col + d_col, 0, LANES - 1)
+	if is_hero_moving or is_warp_slashing:
+		queued_hero_move = Vector2i(d_row, d_col)
+		return
+	var nr = clampi(hero_row + d_row, 0, player_max_row)
+	var nc = clampi(hero_col + d_col, 0, lanes - 1)
 	if nr == hero_row and nc == hero_col:
 		return
+	if not is_panel_walkable(nr, nc):
+		spawn_floating_text(grid_to_world_3d(nr, nc) + Vector3(0.0, 0.75, 0.0), "BROKEN!", Color(1.0, 0.75, 0.25))
+		return
 	
+	var old_row = hero_row
+	var old_col = hero_col
 	hero_row = nr
 	hero_col = nc
+	battle_moves_count += 1
 	is_hero_moving = true
 	SoundManager.play_select()
+	_vibrate(10)
+	if old_row < panel_nodes.size() and old_col < panel_nodes[old_row].size():
+		if str(panel_nodes[old_row][old_col].get("state", "normal")) == "cracked":
+			set_panel_state(old_row, old_col, "broken")
+			spawn_impact_sparks(grid_to_world_3d(old_row, old_col) + Vector3(0.0, 0.2, 0.0), Color(1.0, 0.72, 0.2), 10)
 	
 	# Tactile Panel bounce ripple + Cyber step ring
 	_spawn_tile_step_ring(hero_row, hero_col, Color(0.25, 0.9, 1.0))
@@ -936,8 +1744,11 @@ func step_hero(d_row: int, d_col: int) -> void:
 		hero_sprite.play("move")
 	
 	var target_pos = grid_to_world_3d(hero_row, hero_col)
-	target_pos.y += 0.95
+	target_pos.y += HERO_Y_OFFSET
 	
+	var gen = _battle_gen
+	var landed_row = hero_row
+	var landed_col = hero_col
 	var tween = create_tween()
 	tween.tween_property(hero_sprite, "position", target_pos, 0.10).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	if hero_shield_mesh and is_instance_valid(hero_shield_mesh):
@@ -945,8 +1756,29 @@ func step_hero(d_row: int, d_col: int) -> void:
 	
 	tween.tween_callback(func():
 		is_hero_moving = false
-		if is_battle_active and hero_sprite and not is_charging_buster:
+		if gen != _battle_gen or not is_battle_active:
+			return
+		if hero_sprite and not is_charging_buster:
 			hero_sprite.play("idle")
+		if landed_row < panel_nodes.size() and landed_col < panel_nodes[landed_row].size():
+			var land_p = panel_nodes[landed_row][landed_col]
+			var land_st = str(land_p.get("state", "normal"))
+			if land_st == "spike":
+				var h_pos = grid_to_world_3d(landed_row, landed_col) + Vector3(0.0, 0.95, 0.0)
+				if hero_shield_active:
+					SoundManager.play_barrier()
+					spawn_floating_text(h_pos, "BLOCKED!", Color(0.2, 0.9, 1.0))
+				else:
+					_damage_hero(12)
+					spawn_floating_text(h_pos, "SPIKE! -12", Color(1.0, 0.30, 0.18), true)
+			elif land_st == "heal":
+				Global.heal_hp(10)
+				_spawn_heal_vfx(landed_row, landed_col)
+				player_hit.emit(0, Global.hp)
+		if queued_hero_move != Vector2i.ZERO and is_battle_active and not is_paused:
+			var next_m = queued_hero_move
+			queued_hero_move = Vector2i.ZERO
+			step_hero(next_m.x, next_m.y)
 	)
 
 # --- BUSTER ATTACKS ---
@@ -986,12 +1818,21 @@ func release_buster() -> void:
 	if not is_battle_active or not is_charging_buster:
 		return
 	is_charging_buster = false
-	var is_charged = (buster_charge_timer >= BUSTER_CHARGE_MAX)
+	var is_charged = (buster_charge_timer >= BUSTER_CHARGE_MAX) or (auto_charge_timer >= AUTO_CHARGE_DURATION)
 	buster_charge_timer = 0.0
 	
 	if is_instance_valid(hero_charge_aura):
 		hero_charge_aura.queue_free()
 		hero_charge_aura = null
+	
+	if not is_charged and buster_cooldown_timer > 0.0:
+		if hero_sprite:
+			hero_sprite.modulate = Color.WHITE
+		return
+	
+	buster_cooldown_timer = BUSTER_FIRE_COOLDOWN
+	auto_charge_timer = 0.0
+	_charge_ready_notified = false
 	
 	if hero_sprite:
 		hero_sprite.modulate = Color.WHITE
@@ -1002,22 +1843,24 @@ func release_buster() -> void:
 		tw_recoil.tween_property(hero_sprite, "position:z", orig_pos.z + (0.12 if is_charged else 0.06), 0.06).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		tw_recoil.tween_property(hero_sprite, "position:z", orig_pos.z, 0.10).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		
-		get_tree().create_timer(0.25).timeout.connect(func():
-			if is_battle_active and hero_sprite and not is_hero_moving:
+		_battle_timer(0.25).timeout.connect(func():
+			if is_battle_active and hero_sprite and not is_hero_moving and not is_warp_slashing:
 				hero_sprite.play("idle")
 		)
 	
 	_spawn_muzzle_flash(hero_row, hero_col, is_charged)
 	
-	var dmg = 45 if is_charged else (10 + Global.buster_power_count * 2)
+	var dmg = (45 + Global.buster_power_count * 5) if is_charged else (6 + Global.buster_power_count * 2)
 	spawn_3d_buster_projectile(hero_row, hero_col, dmg, is_charged)
 	if is_charged:
 		add_trauma(0.25)
+		_vibrate(32)
 		SoundManager.play_charged()
 	else:
+		_vibrate(12)
 		SoundManager.play_shoot()
 
-func spawn_3d_buster_projectile(row: int, col: int, damage: int, is_charged: bool, is_prompt: bool = false, is_spread: bool = false) -> void:
+func spawn_3d_buster_projectile(row: int, col: int, damage: int, is_charged: bool, is_prompt: bool = false, is_spread: bool = false, prompt_name: String = "", prompt_tag: String = "", is_combo: bool = false) -> void:
 	var proj_node = Node3D.new()
 	var start_pos = grid_to_world_3d(row, col)
 	start_pos.y += 0.95
@@ -1076,12 +1919,15 @@ func spawn_3d_buster_projectile(row: int, col: int, damage: int, is_charged: boo
 		"is_charged": is_charged,
 		"is_prompt": is_prompt,
 		"is_spread": is_spread,
+		"prompt_name": prompt_name,
+		"prompt_tag": prompt_tag,
+		"is_combo": is_combo,
 		"hit_indices": []
 	})
 
 func _update_projectiles(delta: float) -> void:
 	var to_remove = []
-	var min_z = grid_to_world_3d(ROWS - 1, 0).z - 2.5 # Past enemy back row
+	var min_z = grid_to_world_3d(rows - 1, 0).z - 2.5 # Past enemy back row
 	
 	for i in range(active_projectiles.size()):
 		var p = active_projectiles[i]
@@ -1101,14 +1947,18 @@ func _update_projectiles(delta: float) -> void:
 			var e_world_z = grid_to_world_3d(e["row"], e["col"]).z
 			if p["mesh"].position.z <= (e_world_z + 0.65):
 				p["hit_indices"].append(e["index"])
-				_damage_enemy(e["index"], p["damage"])
+				var pname = str(p.get("prompt_name", ""))
+				var ptag = str(p.get("prompt_tag", ""))
+				var pcombo = bool(p.get("is_combo", false))
+				var can_ctr = bool(p.get("is_charged", false) or p.get("is_prompt", false))
+				_damage_enemy(e["index"], p["damage"], pname, ptag, pcombo, can_ctr)
 				
 				# Spread splash damage
 				if p.get("is_spread", false):
 					for other_e in enemies:
 						if other_e["alive"] and other_e["index"] != e["index"]:
 							if abs(other_e["col"] - p["col"]) == 1 or abs(other_e["row"] - e["row"]) == 1:
-								_damage_enemy(other_e["index"], p["damage"])
+								_damage_enemy(other_e["index"], p["damage"], pname, ptag, pcombo, can_ctr)
 					var splash_pos = grid_to_world_3d(e["row"], e["col"])
 					splash_pos.y += 1.10
 					spawn_impact_sparks(splash_pos, Color(1.0, 0.4, 0.85), 22)
@@ -1122,9 +1972,12 @@ func _update_projectiles(delta: float) -> void:
 		if p["mesh"].position.z < min_z:
 			if p["hit_indices"].is_empty():
 				var miss_pos = Vector3(grid_to_world_3d(0, p["col"]).x, 0.85, min_z + 0.8)
-				spawn_floating_text(miss_pos, "MISS", Color(0.70, 0.85, 0.95, 0.9))
 				if p.get("is_prompt", false):
+					var pname = str(p.get("prompt_name", "PROMPT"))
+					spawn_prompt_miss_3d(miss_pos, pname if pname != "" else "PROMPT")
 					_restore_camera_from_zoom()
+				else:
+					spawn_floating_text(miss_pos, "MISS", Color(0.70, 0.85, 0.95, 0.9))
 			p["mesh"].queue_free()
 			to_remove.append(i)
 	
@@ -1134,9 +1987,172 @@ func _update_projectiles(delta: float) -> void:
 		if idx >= 0 and idx < active_projectiles.size():
 			active_projectiles.remove_at(idx)
 
+# --- 3D DIEGETIC CALLOUTS & HIT/MISS TEXT ---
+func spawn_prompt_callout_3d(prompt_name: String, prompt_tag: String, dmg: int, combo_title: String = "") -> void:
+	if not vfx_root:
+		vfx_root = get_node_or_null("VfxRoot")
+	if not vfx_root:
+		return
+	
+	var p_color: Color = PromptData.TAG_COLORS.get(prompt_tag, Color(0.2, 0.85, 1.0))
+	var lbl = Label3D.new()
+	lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	lbl.no_depth_test = true
+	lbl.render_priority = 22
+	lbl.text = prompt_name.to_upper()
+	lbl.font_size = 42
+	lbl.outline_size = 10
+	lbl.outline_modulate = Color(0.01, 0.03, 0.08, 1.0)
+	lbl.modulate = p_color.lerp(Color.WHITE, 0.45)
+	lbl.position = grid_to_world_3d(hero_row, hero_col) + Vector3(0.0, 2.95, 0.20)
+	vfx_root.add_child(lbl)
+	
+	var sub = Label3D.new()
+	sub.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	sub.no_depth_test = true
+	sub.render_priority = 22
+	sub.font_size = 20
+	sub.outline_size = 6
+	sub.outline_modulate = Color(0.01, 0.03, 0.08, 1.0)
+	sub.position = Vector3(0.0, -0.34, 0.0)
+	if combo_title != "":
+		sub.text = combo_title
+		sub.modulate = Color(1.0, 0.90, 0.25)
+	elif dmg > 0:
+		sub.text = "%d DMG" % dmg
+		sub.modulate = Color(0.95, 0.98, 1.0)
+	else:
+		sub.text = str(PromptData.get_prompt(prompt_name).get("effect", "")).to_upper()
+		sub.modulate = p_color.lerp(Color.WHITE, 0.55)
+	lbl.add_child(sub)
+	
+	var s_scale = 1.0 / maxf(0.05, Engine.time_scale)
+	lbl.scale = Vector3(1.85, 0.30, 1.0)
+	var tw = create_tween()
+	tw.set_speed_scale(s_scale)
+	tw.tween_property(lbl, "scale", Vector3(0.90, 1.22, 1.0), 0.06).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(lbl, "scale", Vector3.ONE, 0.10).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+	
+	var tw_pos = create_tween()
+	tw_pos.set_speed_scale(s_scale)
+	tw_pos.tween_property(lbl, "position:y", lbl.position.y + 0.45, 0.62).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	
+	_battle_timer(0.42, true).timeout.connect(func():
+		if not is_instance_valid(lbl):
+			return
+		var tw_fade = create_tween().set_parallel(true)
+		tw_fade.set_speed_scale(1.0 / maxf(0.05, Engine.time_scale))
+		tw_fade.tween_property(lbl, "modulate:a", 0.0, 0.20)
+		if is_instance_valid(sub):
+			tw_fade.tween_property(sub, "modulate:a", 0.0, 0.20)
+		tw_fade.chain().tween_callback(func():
+			if is_instance_valid(lbl):
+				lbl.queue_free()
+		)
+	)
+
+func spawn_prompt_hit_3d(pos: Vector3, prompt_name: String, prompt_tag: String, damage: int, is_combo: bool = false) -> void:
+	if not vfx_root:
+		vfx_root = get_node_or_null("VfxRoot")
+	if not vfx_root:
+		return
+	
+	var p_color: Color = PromptData.TAG_COLORS.get(prompt_tag, Color(0.2, 0.85, 1.0))
+	var root = Node3D.new()
+	root.position = pos + Vector3(randf_range(-0.12, 0.12), 0.85, 0.25)
+	vfx_root.add_child(root)
+	
+	var hdr = Label3D.new()
+	hdr.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	hdr.no_depth_test = true
+	hdr.render_priority = 24
+	hdr.text = ("★ %s COMBO!" if is_combo else "⚡ %s HIT!") % prompt_name.to_upper()
+	hdr.font_size = 24
+	hdr.outline_size = 7
+	hdr.outline_modulate = Color(0.01, 0.03, 0.08, 1.0)
+	hdr.modulate = Color(1.0, 0.92, 0.30) if is_combo else p_color.lerp(Color.WHITE, 0.40)
+	root.add_child(hdr)
+	
+	var dmg_lbl = Label3D.new()
+	dmg_lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	dmg_lbl.no_depth_test = true
+	dmg_lbl.render_priority = 24
+	dmg_lbl.text = "-%d" % damage
+	dmg_lbl.font_size = 46
+	dmg_lbl.outline_size = 10
+	dmg_lbl.outline_modulate = Color(0.01, 0.03, 0.08, 1.0)
+	dmg_lbl.modulate = Color(1.0, 0.92, 0.20)
+	dmg_lbl.position = Vector3(0.0, -0.34, 0.0)
+	root.add_child(dmg_lbl)
+	
+	var s_scale = 1.0 / maxf(0.05, Engine.time_scale)
+	root.scale = Vector3(1.80, 0.32, 1.0)
+	var tw = create_tween()
+	tw.set_speed_scale(s_scale)
+	tw.tween_property(root, "scale", Vector3(0.85, 1.25, 1.0), 0.07).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(root, "scale", Vector3.ONE * (1.15 if is_combo else 1.0), 0.14).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+	
+	var tw_pos = create_tween()
+	tw_pos.set_speed_scale(s_scale)
+	tw_pos.tween_property(root, "position:y", root.position.y + 0.95, 0.72).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	
+	_battle_timer(0.55, true).timeout.connect(func():
+		if not is_instance_valid(root):
+			return
+		var tw_fade = create_tween().set_parallel(true)
+		tw_fade.set_speed_scale(1.0 / maxf(0.05, Engine.time_scale))
+		if is_instance_valid(hdr):
+			tw_fade.tween_property(hdr, "modulate:a", 0.0, 0.22)
+		if is_instance_valid(dmg_lbl):
+			tw_fade.tween_property(dmg_lbl, "modulate:a", 0.0, 0.22)
+		tw_fade.chain().tween_callback(func():
+			if is_instance_valid(root):
+				root.queue_free()
+		)
+	)
+
+func spawn_prompt_miss_3d(pos: Vector3, prompt_name: String) -> void:
+	if not vfx_root:
+		vfx_root = get_node_or_null("VfxRoot")
+	if not vfx_root:
+		return
+	
+	var lbl = Label3D.new()
+	lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	lbl.no_depth_test = true
+	lbl.render_priority = 23
+	lbl.text = "%s MISS" % prompt_name.to_upper()
+	lbl.font_size = 28
+	lbl.outline_size = 8
+	lbl.outline_modulate = Color(0.02, 0.04, 0.10, 1.0)
+	lbl.modulate = Color(0.68, 0.84, 0.96, 1.0)
+	var base_pos = pos + Vector3(0.0, 0.55, 0.15)
+	lbl.position = base_pos
+	vfx_root.add_child(lbl)
+	
+	var s_scale = 1.0 / maxf(0.05, Engine.time_scale)
+	var tw_shake = create_tween()
+	tw_shake.set_speed_scale(s_scale)
+	tw_shake.tween_property(lbl, "position:x", base_pos.x - 0.14, 0.05)
+	tw_shake.tween_property(lbl, "position:x", base_pos.x + 0.14, 0.06)
+	tw_shake.tween_property(lbl, "position:x", base_pos.x, 0.05)
+	
+	var tw_move = create_tween().set_parallel(true)
+	tw_move.set_speed_scale(s_scale)
+	tw_move.tween_property(lbl, "position:y", base_pos.y + 0.65, 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw_move.tween_property(lbl, "modulate:a", 0.0, 0.25).set_delay(0.30)
+	tw_move.chain().tween_callback(func():
+		if is_instance_valid(lbl):
+			lbl.queue_free()
+	)
+
 # --- PROMPT CHIP CASTING ---
 func cast_prompt(prompt_id: String) -> bool:
-	if not is_battle_active or compute_pct < 50.0:
+	if not is_battle_active or is_paused or compute_pct < 50.0:
+		return false
+	var p_lower = prompt_id.to_lower()
+	if prompt_lock_timer > 0.0 and not ("restore" in p_lower):
+		spawn_floating_text(grid_to_world_3d(hero_row, hero_col) + Vector3(0.0, 1.35, 0.0), "LOCKED!", Color(1.0, 0.55, 0.25))
 		return false
 	
 	compute_pct = maxf(0.0, compute_pct - 50.0)
@@ -1146,54 +2162,125 @@ func cast_prompt(prompt_id: String) -> bool:
 	var dmg = pinfo.get("dmg", pinfo.get("damage", 40))
 	var p_name = pinfo.get("name", prompt_id)
 	
-	var p_lower = prompt_id.to_lower()
 	if p_type == "":
-		if "cannon" in p_lower or "tensor beam" in p_lower: p_type = "buster"
+		if "cannon" in p_lower or "tensor beam" in p_lower or "done" in p_lower: p_type = "buster"
+		elif "tick" in p_lower: p_type = "tick"
+		elif "breaker" in p_lower: p_type = "breaker"
+		elif "lantern" in p_lower: p_type = "lantern"
+		elif "clearout" in p_lower: p_type = "clearout"
+		elif "priority" in p_lower: p_type = "priority"
+		elif "restore" in p_lower: p_type = "restore"
+		elif "dawn" in p_lower: p_type = "dawn"
 		elif "quickshot" in p_lower or "token stream" in p_lower: p_type = "quickshot"
 		elif "spread" in p_lower or "multi-head" in p_lower: p_type = "spread"
 		elif "sword" in p_lower or "zero-shot" in p_lower: p_type = "sword"
-		elif "heal" in p_lower or "checkpoint" in p_lower or "restore" in p_lower: p_type = "heal"
+		elif "heal" in p_lower or "checkpoint" in p_lower: p_type = "heal"
 		elif "barrier" in p_lower or "guardrail" in p_lower or "guard" in p_lower: p_type = "defense"
-		elif "freeze" in p_lower or "snooze" in p_lower or "rate limit" in p_lower: p_type = "freeze"
+		elif "freeze" in p_lower or "snooze" in p_lower or "lullaby" in p_lower or "rate limit" in p_lower: p_type = "freeze"
 		elif "jump" in p_lower or "latent warp" in p_lower: p_type = "jump"
 		elif "bomb" in p_lower or "adversarial" in p_lower: p_type = "bomb"
 		else: p_type = "buster"
 	
-	# Activate cinematic attack zoom
+	# Activate prompt attack tracking
 	is_prompt_active = true
 	active_prompt_name = p_name
-	_zoom_camera_to_player()
 	
-	# Combo evaluation
-	_check_prompt_combo(p_tag)
+	# Combo evaluation & multiplier application
+	var combo_res = _check_prompt_combo(p_tag)
+	var is_combo = (combo_res["title"] != "")
+	dmg = int(round(float(dmg) * combo_res["mult"]))
+	if p_type in ["heal", "restore", "dawn"]:
+		dmg += int(combo_res["heal_bonus"])
+	
+	# 3D Callout directly above Iris's head
+	spawn_prompt_callout_3d(p_name, p_tag, dmg, combo_res["title"])
 	
 	match p_type:
-		"buster":
+		"buster", "tick", "breaker":
 			if hero_sprite:
 				hero_sprite.play("shoot")
-			spawn_3d_buster_projectile(hero_row, hero_col, dmg, true, true, false)
+			spawn_3d_buster_projectile(hero_row, hero_col, dmg, true, true, false, p_name, p_tag, is_combo)
 			SoundManager.play_charged()
 		"quickshot":
 			if hero_sprite:
 				hero_sprite.play("shoot")
+			var shot_dmg = int(round(16.0 * combo_res["mult"]))
 			for shot_i in range(3):
-				get_tree().create_timer(shot_i * 0.09).timeout.connect(func():
+				_battle_timer(shot_i * 0.09).timeout.connect(func():
 					if is_battle_active:
-						spawn_3d_buster_projectile(hero_row, hero_col, 16, false, true, false)
+						spawn_3d_buster_projectile(hero_row, hero_col, shot_dmg, false, true, false, p_name, p_tag, is_combo and shot_i == 0)
 						SoundManager.play_shoot()
 				)
 		"spread":
 			if hero_sprite:
 				hero_sprite.play("shoot")
-			spawn_3d_buster_projectile(hero_row, hero_col, dmg, false, true, true)
+			spawn_3d_buster_projectile(hero_row, hero_col, dmg, false, true, true, p_name, p_tag, is_combo)
 			SoundManager.play_charged()
 		"sword":
 			if hero_sprite:
 				hero_sprite.play("sword")
-			_execute_sword_slash(hero_row + 1, hero_col, dmg, true)
+			_execute_sword_slash(hero_row + 1, hero_col, dmg, true, p_name, p_tag, is_combo)
+		"lantern":
+			if hero_sprite:
+				hero_sprite.play("shoot")
+			SoundManager.play_charged()
+			var hit_l := false
+			for e in enemies:
+				if e["alive"]:
+					e["reveal_timer"] = 4.0
+					e["cloak_timer"] = 0.0
+					if is_instance_valid(e.get("sprite", null)):
+						e["sprite"].modulate = e.get("base_tint", Color.WHITE)
+					_damage_enemy(e["index"], dmg, p_name, p_tag, is_combo, true)
+					hit_l = true
+			if not hit_l:
+				_restore_camera_from_zoom()
+		"clearout":
+			if hero_sprite:
+				hero_sprite.play("shoot")
+			SoundManager.play_charged()
+			var hit_c := false
+			for e in enemies:
+				if e["alive"]:
+					_damage_enemy(e["index"], dmg, p_name, p_tag, is_combo, true)
+					hit_c = true
+			if not hit_c:
+				_restore_camera_from_zoom()
+		"priority":
+			if hero_sprite:
+				hero_sprite.play("shoot")
+			SoundManager.play_charged()
+			var best_e: Dictionary = {}
+			var best_hp: int = -1
+			for e in enemies:
+				if e["alive"] and int(e["hp"]) > best_hp:
+					best_hp = int(e["hp"])
+					best_e = e
+			if not best_e.is_empty():
+				_damage_enemy(best_e["index"], dmg, p_name, p_tag, is_combo, true)
+			else:
+				_restore_camera_from_zoom()
 		"heal":
 			Global.heal_hp(dmg)
 			_spawn_heal_vfx(hero_row, hero_col)
+			player_hit.emit(0, Global.hp)
+			SoundManager.play_advance()
+			_restore_camera_from_zoom()
+		"restore":
+			Global.heal_hp(dmg)
+			clear_traps(true)
+			if prompt_lock_timer > 0.0:
+				prompt_lock_timer = 0.0
+				prompts_locked_changed.emit(0.0)
+			_spawn_heal_vfx(hero_row, hero_col)
+			player_hit.emit(0, Global.hp)
+			SoundManager.play_advance()
+			_restore_camera_from_zoom()
+		"dawn":
+			Global.heal_hp(dmg)
+			clear_traps(false)
+			_spawn_heal_vfx(hero_row, hero_col)
+			player_hit.emit(0, Global.hp)
 			SoundManager.play_advance()
 			_restore_camera_from_zoom()
 		"defense":
@@ -1201,7 +2288,8 @@ func cast_prompt(prompt_id: String) -> bool:
 			SoundManager.play_barrier()
 			_restore_camera_from_zoom()
 		"freeze":
-			_freeze_all_enemies(2.5)
+			var freeze_dur := 4.0 if ("lullaby" in p_lower) else 2.5
+			_freeze_all_enemies(freeze_dur)
 			SoundManager.play_advance()
 			_restore_camera_from_zoom()
 		"jump":
@@ -1209,28 +2297,211 @@ func cast_prompt(prompt_id: String) -> bool:
 			SoundManager.play_advance()
 			_restore_camera_from_zoom()
 		"bomb":
-			_execute_adversarial_bomb(dmg)
+			_execute_adversarial_bomb(dmg, p_name, p_tag, is_combo)
 		_:
-			spawn_3d_buster_projectile(hero_row, hero_col, dmg, false, true, false)
+			spawn_3d_buster_projectile(hero_row, hero_col, dmg, false, true, false, p_name, p_tag, is_combo)
+	
+	return true
+
+func cast_program_advance(pa_data: Dictionary) -> bool:
+	if not is_battle_active or is_paused or compute_pct < 50.0 or pa_data.is_empty():
+		return false
+	if prompt_lock_timer > 0.0:
+		spawn_floating_text(grid_to_world_3d(hero_row, hero_col) + Vector3(0.0, 1.35, 0.0), "LOCKED!", Color(1.0, 0.55, 0.25))
+		return false
+	
+	compute_pct = maxf(0.0, compute_pct - 50.0)
+	var pa_id := str(pa_data.get("id", ""))
+	var pa_title := str(pa_data.get("title", "ADVANCE"))
+	var pa_tag := str(pa_data.get("tag", "Strike"))
+	var pa_dmg := int(pa_data.get("dmg", 200))
+	var pa_col: Color = pa_data.get("color", Color(1.0, 0.85, 0.2))
+	
+	is_prompt_active = true
+	active_prompt_name = pa_title
+	program_advance_triggered.emit(pa_title)
+	SoundManager.play_advance()
+	add_trauma(0.65)
+	_vibrate(65)
+	spawn_prompt_callout_3d("★ " + pa_title, pa_tag, pa_dmg, "PROGRAM ADVANCE!")
+	
+	match pa_id:
+		"pa_giga_cannon":
+			if hero_sprite:
+				hero_sprite.play("shoot")
+			SoundManager.play_charged()
+			var start_p := grid_to_world_3d(hero_row, hero_col) + Vector3(0.0, 0.95, -0.4)
+			var end_p := grid_to_world_3d(rows - 1, hero_col) + Vector3(0.0, 0.95, -1.2)
+			var beam_len := absf(start_p.z - end_p.z)
+			var beam := MeshInstance3D.new()
+			var bbox := BoxMesh.new()
+			bbox.size = Vector3(1.15, 0.72, beam_len)
+			beam.mesh = bbox
+			var bmat := StandardMaterial3D.new()
+			bmat.albedo_color = Color(1.0, 0.90, 0.25, 0.92)
+			bmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			bmat.emission_enabled = true
+			bmat.emission = Color(1.0, 0.85, 0.15)
+			bmat.emission_energy_multiplier = 4.5
+			beam.material_override = bmat
+			beam.position = Vector3(start_p.x, 0.95, (start_p.z + end_p.z) * 0.5)
+			vfx_root.add_child(beam)
+			var tw_beam := create_tween()
+			tw_beam.set_speed_scale(1.0 / maxf(0.05, Engine.time_scale))
+			tw_beam.tween_property(bmat, "albedo_color:a", 0.0, 0.30)
+			tw_beam.chain().tween_callback(func():
+				if is_instance_valid(beam):
+					beam.queue_free()
+			)
+			for r in range(enemy_min_row, rows):
+				crack_panel(r, hero_col)
+			var hit_any := false
+			for e in enemies:
+				if e["alive"] and int(e["col"]) == hero_col:
+					_damage_enemy(e["index"], pa_dmg, pa_title, pa_tag, true, true, true)
+					hit_any = true
+			if not hit_any:
+				spawn_prompt_miss_3d(end_p, pa_title)
+				_restore_camera_from_zoom()
+		"pa_life_sword":
+			if is_instance_valid(hero_sprite):
+				var gen := _battle_gen
+				is_warp_slashing = true
+				if is_instance_valid(hero_prompt_stack):
+					hero_prompt_stack.visible = false
+				var slash_origin := grid_to_world_3d(enemy_min_row, hero_col)
+				var warp_pos := slash_origin + Vector3(0.0, HERO_Y_OFFSET, TILE_SPACING_Z * 0.62)
+				var tw_dash := create_tween()
+				tw_dash.set_speed_scale(1.0 / maxf(0.05, Engine.time_scale))
+				tw_dash.tween_property(hero_sprite, "position", warp_pos, 0.06).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+				tw_dash.tween_callback(func():
+					if gen != _battle_gen or not is_instance_valid(hero_sprite):
+						is_warp_slashing = false
+						return
+					hero_sprite.play("sword")
+					SoundManager.play_sword()
+					add_trauma(0.75)
+					var arc := MeshInstance3D.new()
+					var abox := BoxMesh.new()
+					abox.size = Vector3(6.8, 0.65, 2.8)
+					arc.mesh = abox
+					var amat := StandardMaterial3D.new()
+					amat.albedo_color = Color(0.25, 0.98, 1.0, 0.92)
+					amat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+					amat.emission_enabled = true
+					amat.emission = Color(0.35, 1.0, 1.0)
+					amat.emission_energy_multiplier = 4.5
+					arc.material_override = amat
+					arc.position = grid_to_world_3d(enemy_min_row, clampi(lanes / 2, 0, lanes - 1)) + Vector3(0.0, 1.15, -0.6)
+					vfx_root.add_child(arc)
+					var tw_arc := create_tween()
+					tw_arc.set_speed_scale(1.0 / maxf(0.05, Engine.time_scale))
+					tw_arc.tween_property(amat, "albedo_color:a", 0.0, 0.25)
+					tw_arc.chain().tween_callback(func():
+						if is_instance_valid(arc):
+							arc.queue_free()
+					)
+					var hit_any := false
+					for e in enemies:
+						if e["alive"] and int(e["row"]) <= enemy_min_row + 1:
+							_damage_enemy(e["index"], pa_dmg, pa_title, pa_tag, true, true, true)
+							hit_any = true
+					if not hit_any:
+						spawn_prompt_miss_3d(slash_origin + Vector3(0.0, 1.3, 0.0), pa_title)
+						_restore_camera_from_zoom()
+					_battle_timer(0.12, true).timeout.connect(func():
+						if gen != _battle_gen or not is_instance_valid(hero_sprite):
+							is_warp_slashing = false
+							return
+						var return_pos := grid_to_world_3d(hero_row, hero_col) + Vector3(0.0, HERO_Y_OFFSET, 0.0)
+						var tw_back := create_tween()
+						tw_back.set_speed_scale(1.0 / maxf(0.05, Engine.time_scale))
+						tw_back.tween_property(hero_sprite, "position", return_pos, 0.09).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+						tw_back.tween_callback(func():
+							if gen != _battle_gen:
+								return
+							is_warp_slashing = false
+							if is_instance_valid(hero_prompt_stack):
+								hero_prompt_stack.visible = true
+							if is_battle_active and is_instance_valid(hero_sprite) and not is_charging_buster:
+								hero_sprite.play("idle")
+						)
+					)
+				)
+		"pa_hyper_spread":
+			if hero_sprite:
+				hero_sprite.play("shoot")
+			SoundManager.play_explode()
+			var hit_any := false
+			for e in enemies:
+				if e["alive"]:
+					var ep := grid_to_world_3d(e["row"], e["col"]) + Vector3(0.0, 1.0, 0.0)
+					spawn_impact_sparks(ep, pa_col, 24)
+					_damage_enemy(e["index"], pa_dmg, pa_title, pa_tag, true, true, true)
+					hit_any = true
+			if not hit_any:
+				_restore_camera_from_zoom()
+		"pa_body_guard":
+			Global.heal_hp(Global.max_hp)
+			_spawn_heal_vfx(hero_row, hero_col)
+			player_hit.emit(0, Global.hp)
+			_activate_barrier(5.0)
+			SoundManager.play_barrier()
+			var hit_any := false
+			for e in enemies:
+				if e["alive"]:
+					var ep := grid_to_world_3d(e["row"], e["col"]) + Vector3(0.0, 1.0, 0.0)
+					spawn_impact_sparks(ep, Color(0.35, 1.0, 0.60), 22)
+					_damage_enemy(e["index"], pa_dmg, pa_title, pa_tag, true, true, true)
+					hit_any = true
+			if not hit_any:
+				_restore_camera_from_zoom()
+		_:
+			var hit_any := false
+			for e in enemies:
+				if e["alive"]:
+					_damage_enemy(e["index"], pa_dmg, pa_title, pa_tag, true, true, true)
+					hit_any = true
+			if not hit_any:
+				_restore_camera_from_zoom()
 	
 	return true
 
 func _execute_latent_warp() -> void:
-	var candidate_rows = [0, 1, 2]
-	var candidate_cols = [0, 1, 2]
+	var candidate_rows = []
+	for r in range(player_max_row + 1): candidate_rows.append(r)
+	var candidate_cols = []
+	for c in range(lanes): candidate_cols.append(c)
 	candidate_rows.shuffle()
 	candidate_cols.shuffle()
+	var fallback := Vector2i(-1, -1)
 	for r in candidate_rows:
 		for c in candidate_cols:
-			if r != hero_row or c != hero_col:
-				hero_row = r
-				hero_col = c
-				_update_hero_position_immediate()
-				_spawn_tile_step_ring(hero_row, hero_col, Color(0.9, 0.4, 1.0))
-				spawn_floating_text(hero_sprite.position, "WARP!", Color(0.8, 0.4, 1.0))
-				return
+			if (r != hero_row or c != hero_col) and is_panel_walkable(r, c):
+				var st = str(panel_nodes[r][c].get("state", "normal"))
+				if st != "spike":
+					_apply_latent_warp_to(r, c)
+					return
+				elif fallback == Vector2i(-1, -1):
+					fallback = Vector2i(r, c)
+	if fallback != Vector2i(-1, -1):
+		_apply_latent_warp_to(fallback.x, fallback.y)
 
-func _execute_adversarial_bomb(dmg: int) -> void:
+func _apply_latent_warp_to(r: int, c: int) -> void:
+	var old_r := hero_row
+	var old_c := hero_col
+	if old_r < panel_nodes.size() and old_c < panel_nodes[old_r].size():
+		if str(panel_nodes[old_r][old_c].get("state", "normal")) == "cracked":
+			set_panel_state(old_r, old_c, "broken")
+	hero_row = r
+	hero_col = c
+	_update_hero_position_immediate()
+	if not manual_camera_enabled:
+		update_camera_framing()
+	_spawn_tile_step_ring(hero_row, hero_col, Color(0.9, 0.4, 1.0))
+	spawn_floating_text(hero_sprite.position, "WARP!", Color(0.8, 0.4, 1.0))
+
+func _execute_adversarial_bomb(dmg: int, prompt_name: String = "", prompt_tag: String = "", is_combo: bool = false) -> void:
 	if hero_sprite:
 		hero_sprite.play("shoot")
 	var bomb = MeshInstance3D.new()
@@ -1266,89 +2537,193 @@ func _execute_adversarial_bomb(dmg: int) -> void:
 		var hit_any = false
 		for e in enemies:
 			if e["alive"] and abs(e["row"] - target_r) <= 1 and abs(e["col"] - target_c) <= 1:
-				_damage_enemy(e["index"], dmg)
+				_damage_enemy(e["index"], dmg, prompt_name, prompt_tag, is_combo)
 				hit_any = true
 		if not hit_any:
-			spawn_floating_text(target_pos, "MISS", Color(0.70, 0.85, 0.95, 0.9))
+			if prompt_name != "":
+				spawn_prompt_miss_3d(target_pos, prompt_name)
+			else:
+				spawn_floating_text(target_pos, "MISS", Color(0.70, 0.85, 0.95, 0.9))
 			_restore_camera_from_zoom()
 	)
 
-func _zoom_camera_to_player() -> void:
-	if not is_instance_valid(camera):
-		return
-	is_cinematic_zoom_active = true
-	var p_pos = grid_to_world_3d(hero_row, hero_col)
-	var zoom_target = Vector3(
-		p_pos.x * 0.40,
-		base_cam_pos.y * 0.75,
-		p_pos.z + 3.2 # Close over-the-shoulder view in Star Force scale
-	)
-	var tw = create_tween()
-	tw.tween_property(camera, "position", zoom_target, 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-
 func _restore_camera_from_zoom() -> void:
-	if not is_cinematic_zoom_active or not is_instance_valid(camera):
-		is_prompt_active = false
-		return
-	var tw = create_tween()
-	tw.tween_property(camera, "position", base_cam_pos, 0.28).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
-	tw.tween_callback(func():
-		is_cinematic_zoom_active = false
-		is_prompt_active = false
-	)
+	is_prompt_active = false
+	if zoom_offset_pos != Vector3.ZERO or zoom_offset_fov != 0.0:
+		var tw = create_tween().set_parallel(true)
+		tw.tween_property(self, "zoom_offset_pos", Vector3.ZERO, 0.25).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tw.tween_property(self, "zoom_offset_fov", 0.0, 0.25).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
-func _check_prompt_combo(cur_tag: String) -> void:
+func _check_prompt_combo(cur_tag: String) -> Dictionary:
+	var result = {"mult": 1.0, "heal_bonus": 0, "title": ""}
 	if last_chip_tag != "":
 		if last_chip_tag == "Boost" and cur_tag == "Strike":
+			result["mult"] = 1.5
+			result["title"] = "BOOST > STRIKE +50%!"
 			combo_triggered.emit("⚡ COMBO: BOOST > STRIKE (+50% DMG!)", Color(1.0, 0.85, 0.2))
 			SoundManager.play_advance()
 		elif last_chip_tag == "Disrupt" and cur_tag == "Strike":
+			result["mult"] = 1.3
+			result["title"] = "DISRUPT > STRIKE! STUN"
 			combo_triggered.emit("⚡ COMBO: DISRUPT > STRIKE (STUN!)", Color(0.3, 1.2, 0.6))
 			_freeze_all_enemies(1.5)
 			SoundManager.play_advance()
 		elif last_chip_tag == "Guard" and cur_tag == "Patch":
+			result["heal_bonus"] = 25
+			result["title"] = "GUARD > PATCH +25 HP!"
 			combo_triggered.emit("⚡ COMBO: GUARD > PATCH (+25 HP BONUS)", Color(0.2, 0.9, 1.0))
-			Global.heal_hp(25)
 			SoundManager.play_advance()
 	last_chip_tag = cur_tag
+	return result
 
-func _execute_sword_slash(target_row: int, target_col: int, damage: int, is_prompt: bool = false) -> void:
-	SoundManager.play_sword()
-	add_trauma(0.35)
+func spawn_counter_callout_3d(pos: Vector3) -> void:
+	if not vfx_root:
+		vfx_root = get_node_or_null("VfxRoot")
+	if not vfx_root:
+		return
 	
+	var lbl = Label3D.new()
+	lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	lbl.no_depth_test = true
+	lbl.render_priority = 25
+	lbl.text = "★ COUNTER! +25% ⚡"
+	lbl.font_size = 34
+	lbl.outline_size = 9
+	lbl.outline_modulate = Color(0.02, 0.03, 0.08, 1.0)
+	lbl.modulate = Color(1.0, 0.90, 0.22, 1.0)
+	lbl.position = pos
+	vfx_root.add_child(lbl)
+	
+	var s_scale = 1.0 / maxf(0.05, Engine.time_scale)
+	lbl.scale = Vector3(1.85, 0.30, 1.0)
+	var tw = create_tween()
+	tw.set_speed_scale(s_scale)
+	tw.tween_property(lbl, "scale", Vector3(0.88, 1.24, 1.0), 0.06).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(lbl, "scale", Vector3.ONE * 1.10, 0.12).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+	
+	var tw_move = create_tween().set_parallel(true)
+	tw_move.set_speed_scale(s_scale)
+	tw_move.tween_property(lbl, "position:y", pos.y + 0.85, 0.72).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw_move.tween_property(lbl, "modulate:a", 0.0, 0.24).set_delay(0.48)
+	tw_move.chain().tween_callback(func():
+		if is_instance_valid(lbl):
+			lbl.queue_free()
+	)
+
+func _spawn_sweeping_blade(e_world: Vector3) -> void:
 	var arc = MeshInstance3D.new()
 	var box = BoxMesh.new()
-	box.size = Vector3(2.1, 0.5, 0.8) # Wide Star Force hard-light blade
+	box.size = Vector3(2.5, 0.45, 0.75)
 	arc.mesh = box
 	var mat = StandardMaterial3D.new()
-	mat.albedo_color = Color(0.2, 0.9, 1.0)
+	mat.albedo_color = Color(0.25, 0.95, 1.0)
 	mat.emission_enabled = true
-	mat.emission = Color(0.2, 0.9, 1.0)
-	mat.emission_energy_multiplier = 3.5
+	mat.emission = Color(0.25, 0.95, 1.0)
+	mat.emission_energy_multiplier = 4.0
 	arc.material_override = mat
-	var target_pos = grid_to_world_3d(clampi(target_row, 0, ROWS - 1), target_col)
-	target_pos.y += 0.95
-	arc.position = target_pos
+	arc.position = e_world + Vector3(0.0, 1.05, 0.15)
+	arc.rotation_degrees.y = -55.0
 	projectiles_root.add_child(arc)
+	
+	var tw_arc = create_tween().set_parallel(true)
+	tw_arc.set_speed_scale(1.0 / maxf(0.05, Engine.time_scale))
+	tw_arc.tween_property(arc, "rotation_degrees:y", 55.0, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw_arc.tween_property(arc, "scale", Vector3(1.35, 1.25, 1.25), 0.14)
+	tw_arc.chain().tween_callback(func():
+		if is_instance_valid(arc):
+			arc.queue_free()
+	)
+
+func _execute_sword_slash(target_row: int, target_col: int, damage: int, is_prompt: bool = false, prompt_name: String = "", prompt_tag: String = "", is_combo: bool = false) -> void:
+	var locked = _get_locked_enemy()
+	if not locked.is_empty() and is_instance_valid(hero_sprite):
+		var gen = _battle_gen
+		is_warp_slashing = true
+		if is_instance_valid(hero_prompt_stack):
+			hero_prompt_stack.visible = false
+		_spawn_tile_step_ring(hero_row, hero_col, Color(0.25, 0.95, 1.0))
+		
+		var slash_row = int(locked["row"])
+		var slash_col = int(locked["col"])
+		var e_world = grid_to_world_3d(slash_row, slash_col)
+		var warp_pos = e_world + Vector3(0.0, HERO_Y_OFFSET, TILE_SPACING_Z * 0.62)
+		
+		var tw_dash = create_tween()
+		tw_dash.tween_property(hero_sprite, "position", warp_pos, 0.06).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+		tw_dash.tween_callback(func():
+			if gen != _battle_gen or not is_instance_valid(hero_sprite):
+				is_warp_slashing = false
+				return
+			hero_sprite.play("sword")
+			SoundManager.play_sword()
+			add_trauma(0.38)
+			_vibrate(32)
+			_spawn_sweeping_blade(e_world)
+			
+			var hit_any = false
+			for e in enemies:
+				if e["alive"] and e["col"] == slash_col and (e["row"] == slash_row or e["row"] == slash_row + 1):
+					_damage_enemy(e["index"], damage, prompt_name, prompt_tag, is_combo, true)
+					hit_any = true
+			
+			if not hit_any:
+				var miss_pos = e_world + Vector3(0.0, 1.30, 0.0)
+				if is_prompt and prompt_name != "":
+					spawn_prompt_miss_3d(miss_pos, prompt_name)
+				else:
+					spawn_floating_text(miss_pos, "MISS", Color(0.70, 0.85, 0.95, 0.9))
+				if is_prompt:
+					_restore_camera_from_zoom()
+			
+			_battle_timer(0.11, true).timeout.connect(func():
+				if gen != _battle_gen or not is_instance_valid(hero_sprite):
+					is_warp_slashing = false
+					return
+				var return_pos = grid_to_world_3d(hero_row, hero_col) + Vector3(0.0, HERO_Y_OFFSET, 0.0)
+				var tw_back = create_tween()
+				tw_back.set_speed_scale(1.0 / maxf(0.05, Engine.time_scale))
+				tw_back.tween_property(hero_sprite, "position", return_pos, 0.09).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+				tw_back.tween_callback(func():
+					if gen != _battle_gen:
+						return
+					is_warp_slashing = false
+					if is_instance_valid(hero_prompt_stack):
+						hero_prompt_stack.visible = true
+					if is_battle_active and is_instance_valid(hero_sprite) and not is_charging_buster:
+						hero_sprite.play("idle")
+					if queued_hero_move != Vector2i.ZERO and is_battle_active and not is_paused:
+						var next_m = queued_hero_move
+						queued_hero_move = Vector2i.ZERO
+						step_hero(next_m.x, next_m.y)
+				)
+			)
+		)
+		return
+	
+	# Fallback close-range slash when no enemy is lined up in current lane
+	SoundManager.play_sword()
+	add_trauma(0.35)
+	_vibrate(20)
+	var target_pos = grid_to_world_3d(clampi(target_row, 0, ROWS - 1), target_col)
+	_spawn_sweeping_blade(target_pos)
 	
 	var hit_any = false
 	for e in enemies:
 		if e["alive"] and e["col"] == target_col and (e["row"] == target_row or e["row"] == target_row + 1):
-			_damage_enemy(e["index"], damage)
+			_damage_enemy(e["index"], damage, prompt_name, prompt_tag, is_combo, true)
 			hit_any = true
 	
 	if not hit_any:
-		var miss_pos = target_pos
-		miss_pos.y += 0.35
-		spawn_floating_text(miss_pos, "MISS", Color(0.70, 0.85, 0.95, 0.9))
+		var miss_pos = target_pos + Vector3(0.0, 1.30, 0.0)
+		if is_prompt and prompt_name != "":
+			spawn_prompt_miss_3d(miss_pos, prompt_name)
+		else:
+			spawn_floating_text(miss_pos, "MISS", Color(0.70, 0.85, 0.95, 0.9))
 		if is_prompt:
 			_restore_camera_from_zoom()
 	
-	var tween = create_tween()
-	tween.tween_property(arc, "scale", Vector3(1.5, 1.5, 1.5), 0.15)
-	tween.tween_callback(func():
-		arc.queue_free()
-		if hero_sprite and is_battle_active and not is_hero_moving:
+	_battle_timer(0.16).timeout.connect(func():
+		if hero_sprite and is_battle_active and not is_hero_moving and not is_warp_slashing:
 			hero_sprite.play("idle")
 	)
 
@@ -1356,7 +2731,7 @@ func _activate_barrier(duration: float) -> void:
 	hero_shield_active = true
 	if hero_sprite:
 		hero_sprite.modulate = Color(0.5, 1.5, 2.0)
-	get_tree().create_timer(duration).timeout.connect(func():
+	_battle_timer(duration).timeout.connect(func():
 		hero_shield_active = false
 		if is_instance_valid(hero_sprite):
 			hero_sprite.modulate = Color.WHITE
@@ -1371,8 +2746,9 @@ func _freeze_all_enemies(duration: float) -> void:
 
 # --- PARRY & DEFENSE ---
 func trigger_guard() -> void:
-	if is_paused:
+	if is_paused or guard_cooldown_timer > 0.0:
 		return
+	guard_cooldown_timer = GUARD_COOLDOWN
 	hero_shield_active = true
 	SoundManager.play_barrier()
 	
@@ -1385,16 +2761,26 @@ func trigger_guard() -> void:
 	if hero_sprite:
 		hero_sprite.modulate = Color(0.8, 1.4, 2.0)
 	
-	var parried = false
+	var parried_normal = false
+	var parried_dash = false
 	for k in active_telegraphs.keys():
 		var t = active_telegraphs[k]
 		if t["row"] == hero_row and t["col"] == hero_col:
 			if t["time"] <= 0.45:
-				parried = true
-				break
+				if t.get("deals_damage", true):
+					parried_normal = true
+				else:
+					parried_dash = true
 	
-	if parried:
+	if parried_normal:
+		guard_cooldown_timer = 0.0
+		compute_pct = minf(100.0, compute_pct + 25.0)
+		battle_parries_landed += 1
+		if prompt_lock_timer > 0.0:
+			prompt_lock_timer = 0.0
+			prompts_locked_changed.emit(0.0)
 		add_trauma(0.45)
+		_vibrate(55)
 		SoundManager.play_parry()
 		parry_success.emit()
 		var h_pos = grid_to_world_3d(hero_row, hero_col)
@@ -1402,7 +2788,8 @@ func trigger_guard() -> void:
 		spawn_floating_text(h_pos, "★ PARRY COUNTER! ★", Color(0.3, 1.4, 0.6), true)
 		_clear_telegraphs_on_tile(hero_row, hero_col)
 	
-	get_tree().create_timer(0.4).timeout.connect(func():
+	var shield_dur = 0.65 if (parried_dash and not parried_normal) else 0.4
+	_battle_timer(shield_dur).timeout.connect(func():
 		hero_shield_active = false
 		if is_instance_valid(hero_shield_mesh):
 			hero_shield_mesh.visible = false
@@ -1411,10 +2798,15 @@ func trigger_guard() -> void:
 	)
 
 # --- ENEMIES & AI ---
+func _format_enemy_hp_label(e: Dictionary) -> String:
+	var armor_tag := " [ARMOR]" if bool(e.get("armor", false)) else ""
+	return "%s  %d/%d HP%s" % [str(e.get("name", "VIRUS")).to_upper(), maxi(0, int(e.get("hp", 0))), int(e.get("max_hp", 1)), armor_tag]
+
 func _spawn_enemy(idx: int, v_id: String, row: int, col: int) -> void:
 	var v_data = VirusDatabase.get_virus(v_id)
 	var art_id = v_data.get("art", v_id)
 	var v_frames = BnAtlas.get_virus_frames(art_id)
+	var base_tint: Color = v_data.get("tint", Color.WHITE)
 	
 	var spr = AnimatedSprite3D.new()
 	spr.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
@@ -1422,9 +2814,10 @@ func _spawn_enemy(idx: int, v_id: String, row: int, col: int) -> void:
 	spr.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 	spr.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	# Towering boss proportions in Star Force scale
-	spr.pixel_size = 0.022
+	spr.pixel_size = 0.028
 	spr.sprite_frames = v_frames
 	spr.animation = "idle"
+	spr.modulate = base_tint
 	spr.play("idle")
 	
 	var pos = grid_to_world_3d(row, col)
@@ -1432,54 +2825,219 @@ func _spawn_enemy(idx: int, v_id: String, row: int, col: int) -> void:
 	spr.position = pos
 	entities_root.add_child(spr)
 	
-	# Floating 3D HP Label above enemy
+	# 3D Floating Cyber Health Bar above enemy
+	var hp_bar_root = Node3D.new()
+	hp_bar_root.name = "EnemyHealthBar3D"
+	hp_bar_root.position = Vector3(0, 1.95, 0)
+	
+	# Background Plate
+	var bg_mesh = MeshInstance3D.new()
+	var bg_quad = QuadMesh.new()
+	bg_quad.size = Vector2(1.85, 0.22)
+	bg_mesh.mesh = bg_quad
+	var bg_mat = StandardMaterial3D.new()
+	bg_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	bg_mat.albedo_color = Color(0.02, 0.05, 0.12, 0.90)
+	bg_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	bg_mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	bg_mat.render_priority = 0
+	bg_mesh.material_override = bg_mat
+	bg_mesh.position = Vector3(0, 0, -0.01)
+	hp_bar_root.add_child(bg_mesh)
+	
+	# Neon Cyber Rim Border
+	var border_mesh = MeshInstance3D.new()
+	var border_quad = QuadMesh.new()
+	border_quad.size = Vector2(1.90, 0.26)
+	border_mesh.mesh = border_quad
+	var border_mat = StandardMaterial3D.new()
+	border_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	border_mat.albedo_color = Color(0.15, 0.40, 0.85, 0.70)
+	border_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	border_mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	border_mat.render_priority = -1
+	border_mesh.material_override = border_mat
+	border_mesh.position = Vector3(0, 0, -0.02)
+	hp_bar_root.add_child(border_mesh)
+	
+	# Yellow Damage Catch-Up Ghost Fill
+	var ghost_mesh = MeshInstance3D.new()
+	var ghost_quad = QuadMesh.new()
+	ghost_quad.size = Vector2(1.75, 0.14)
+	ghost_mesh.mesh = ghost_quad
+	var ghost_mat = StandardMaterial3D.new()
+	ghost_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	ghost_mat.albedo_color = Color(1.0, 0.85, 0.25, 0.95)
+	ghost_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	ghost_mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	ghost_mat.render_priority = 1
+	ghost_mesh.material_override = ghost_mat
+	ghost_mesh.position = Vector3(0, 0, 0.005)
+	hp_bar_root.add_child(ghost_mesh)
+	
+	# Red / Crimson Active Health Fill
+	var fill_mesh = MeshInstance3D.new()
+	var fill_quad = QuadMesh.new()
+	fill_quad.size = Vector2(1.75, 0.14)
+	fill_mesh.mesh = fill_quad
+	var fill_mat = StandardMaterial3D.new()
+	fill_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	fill_mat.albedo_color = Color(1.0, 0.20, 0.32, 1.0)
+	fill_mat.emission_enabled = true
+	fill_mat.emission = Color(1.0, 0.25, 0.35)
+	fill_mat.emission_energy_multiplier = 1.6
+	fill_mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	fill_mat.render_priority = 2
+	fill_mesh.material_override = fill_mat
+	fill_mesh.position = Vector3(0, 0, 0.015)
+	hp_bar_root.add_child(fill_mesh)
+	
+	var is_armored := bool(v_data.get("armor", false))
+	var max_hp_val := int(v_data.get("hp", 40))
+	# Crisp Label3D above bar: "TROJAN  40/40 HP"
 	var hp_lbl = Label3D.new()
 	hp_lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	hp_lbl.text = "%d HP" % v_data.get("hp", 40)
-	hp_lbl.font_size = 22
-	hp_lbl.modulate = Color(1.0, 0.4, 0.45)
-	hp_lbl.outline_modulate = Color.BLACK
-	hp_lbl.outline_size = 4
-	hp_lbl.position = Vector3(0, 1.45, 0)
-	spr.add_child(hp_lbl)
+	hp_lbl.text = "%s  %d/%d HP%s" % [str(v_data.get("name", "VIRUS")).to_upper(), max_hp_val, max_hp_val, " [ARMOR]" if is_armored else ""]
+	hp_lbl.font_size = 18
+	hp_lbl.modulate = Color(1.0, 0.95, 0.80)
+	hp_lbl.outline_modulate = Color(0.01, 0.03, 0.08, 1.0)
+	hp_lbl.outline_size = 5
+	hp_lbl.render_priority = 3
+	hp_lbl.position = Vector3(0, 0.22, 0.02)
+	hp_bar_root.add_child(hp_lbl)
 	
+	spr.add_child(hp_bar_root)
+	
+	var dark_every := float(v_data.get("dark_every", 0.0))
+	var mark_every := float(v_data.get("mark_every", 0.0))
 	var enemy_record = {
 		"index": idx,
 		"id": v_id,
 		"name": v_data.get("name", "Virus"),
-		"hp": v_data.get("hp", 40),
-		"max_hp": v_data.get("hp", 40),
+		"hp": max_hp_val,
+		"max_hp": max_hp_val,
 		"dmg": v_data.get("dmg", 10),
 		"row": row,
 		"col": col,
 		"fire_timer": randf_range(1.5, 2.5),
 		"fire_interval": v_data.get("fire", 2.6),
-		"telegraph_dur": v_data.get("telegraph", 1.3),
+		"telegraph_dur": float(v_data.get("tele_sec", v_data.get("telegraph", 1.3))),
+		"tele_type": str(v_data.get("tele_type", "STRIKE")),
+		"weak": str(v_data.get("weak", "")),
+		"resist": str(v_data.get("resist", "")),
+		"armor": is_armored,
+		"boss": bool(v_data.get("boss", false)),
+		"ram": bool(v_data.get("ram", false)),
+		"echo": float(v_data.get("echo", 0.0)),
+		"echo_cancelled": false,
+		"dark_every": dark_every,
+		"dark_for": float(v_data.get("dark_for", 2.0)),
+		"dark_cooldown": dark_every * 0.65,
+		"cloak_timer": 0.0,
+		"fade_for": float(v_data.get("fade_for", 0.0)),
+		"reveal_timer": 0.0,
+		"greys": float(v_data.get("greys", 0.0)),
+		"mark_every": mark_every,
+		"mark_timer": mark_every * 0.7,
+		"revive": float(v_data.get("revive", 0.0)),
+		"revived_once": false,
+		"sleep_every": int(v_data.get("sleep_every", 0)),
+		"sleep_for": float(v_data.get("sleep_for", 1.8)),
+		"sleep_timer": 0.0,
+		"attack_count": 0,
+		"base_tint": base_tint,
 		"move_timer": randf_range(1.5, 3.0),
 		"move_interval": v_data.get("move", 2.0),
 		"alive": true,
 		"sprite": spr,
+		"hp_bar_root": hp_bar_root,
+		"hp_fill_mesh": fill_mesh,
+		"hp_ghost_mesh": ghost_mesh,
 		"hp_label": hp_lbl,
 		"frozen_timer": 0.0,
+		"counter_window": 0.0,
 		"is_moving": false,
 		"is_attacking": false
 	}
 	enemies.append(enemy_record)
+
+func _place_spike_trap_on_player_grid() -> void:
+	var candidates: Array[Vector2i] = []
+	for r in range(mini(player_max_row + 1, panel_nodes.size())):
+		for c in range(panel_nodes[r].size()):
+			if not (r == hero_row and c == hero_col) and str(panel_nodes[r][c].get("state", "normal")) == "normal":
+				candidates.append(Vector2i(r, c))
+	if candidates.is_empty():
+		return
+	var pick := candidates[randi() % candidates.size()]
+	set_panel_state(pick.x, pick.y, "spike")
+	spawn_floating_text(grid_to_world_3d(pick.x, pick.y) + Vector3(0.0, 0.75, 0.0), "SPIKE TRAP!", Color(1.0, 0.35, 0.2))
 
 func _update_enemies_ai(delta: float) -> void:
 	for e in enemies:
 		if not e["alive"]:
 			continue
 		
+		var base_tint: Color = e.get("base_tint", Color.WHITE)
+		
+		# Reveal timer countdown (from Lantern or piercing hit)
+		if float(e.get("reveal_timer", 0.0)) > 0.0:
+			e["reveal_timer"] = maxf(0.0, float(e["reveal_timer"]) - delta)
+		
+		# Counter-hit windup tracking & visual telegraph
+		if float(e.get("counter_window", 0.0)) > 0.0:
+			e["counter_window"] = maxf(0.0, float(e["counter_window"]) - delta)
+			if is_instance_valid(e["sprite"]) and e["frozen_timer"] <= 0.0:
+				if e["counter_window"] > 0.0:
+					var flash = sin(Time.get_ticks_msec() * 0.03) * 0.35 + 1.35
+					e["sprite"].modulate = Color(flash * 1.15, flash * 0.95, 0.45)
+				elif float(e.get("cloak_timer", 0.0)) <= 0.0:
+					e["sprite"].modulate = base_tint
+		
+		# Cloak timer update (Nightjar / Phishing / Blotch)
+		if float(e.get("cloak_timer", 0.0)) > 0.0:
+			e["cloak_timer"] = maxf(0.0, float(e["cloak_timer"]) - delta)
+			if is_instance_valid(e["sprite"]) and float(e.get("counter_window", 0.0)) <= 0.0:
+				if e["cloak_timer"] > 0.0:
+					e["sprite"].modulate = Color(0.35, 0.55, 1.0, 0.20)
+				else:
+					e["sprite"].modulate = base_tint
+		
 		# Frozen state
 		if e["frozen_timer"] > 0.0:
 			e["frozen_timer"] -= delta
 			if e["frozen_timer"] <= 0.0 and is_instance_valid(e["sprite"]):
-				e["sprite"].modulate = Color.WHITE
+				e["sprite"].modulate = base_tint
+			continue
+		
+		# Sleep state (Snoozle)
+		if float(e.get("sleep_timer", 0.0)) > 0.0:
+			e["sleep_timer"] = maxf(0.0, float(e["sleep_timer"]) - delta)
+			if is_instance_valid(e["sprite"]):
+				if e["sleep_timer"] > 0.0:
+					e["sprite"].modulate = Color(0.75, 0.75, 1.15)
+				else:
+					e["sprite"].modulate = base_tint
 			continue
 		
 		if e.get("is_attacking", false):
 			continue
+		
+		# Nightjar periodic cloaking
+		if float(e.get("dark_every", 0.0)) > 0.0 and float(e.get("cloak_timer", 0.0)) <= 0.0 and float(e.get("reveal_timer", 0.0)) <= 0.0:
+			e["dark_cooldown"] = float(e.get("dark_cooldown", 0.0)) - delta
+			if e["dark_cooldown"] <= 0.0:
+				e["dark_cooldown"] = float(e["dark_every"])
+				e["cloak_timer"] = float(e.get("dark_for", 2.0))
+				if is_instance_valid(e["sprite"]):
+					spawn_floating_text(e["sprite"].position + Vector3(0.0, 0.4, 0.0), "CLOAKED!", Color(0.55, 0.72, 1.0))
+		
+		# Boss spike-trap placement (Mothball / Undone)
+		if float(e.get("mark_every", 0.0)) > 0.0:
+			e["mark_timer"] = float(e.get("mark_timer", 0.0)) - delta
+			if e["mark_timer"] <= 0.0:
+				e["mark_timer"] = float(e["mark_every"])
+				_place_spike_trap_on_player_grid()
 		
 		# Movement AI
 		e["move_timer"] -= delta
@@ -1494,8 +3052,12 @@ func _update_enemies_ai(delta: float) -> void:
 			_start_enemy_attack(e)
 
 func _step_enemy(e: Dictionary) -> void:
-	var candidate_rows = [ENEMY_MIN_ROW, ENEMY_MIN_ROW + 1, ROWS - 1] # Rows 3, 4, 5
-	var candidate_cols = [0, 1, 2] # Lanes Left, Center, Right
+	if not e["alive"] or not is_instance_valid(e["sprite"]):
+		return
+	var candidate_rows = []
+	for r in range(enemy_min_row, rows): candidate_rows.append(r)
+	var candidate_cols = []
+	for c in range(lanes): candidate_cols.append(c)
 	candidate_rows.shuffle()
 	candidate_cols.shuffle()
 	
@@ -1503,6 +3065,8 @@ func _step_enemy(e: Dictionary) -> void:
 	var target_c = e["col"]
 	for r in candidate_rows:
 		for c in candidate_cols:
+			if not is_panel_walkable(r, c):
+				continue
 			var occupied = false
 			for other in enemies:
 				if other["alive"] and other["index"] != e["index"] and other["row"] == r and other["col"] == c:
@@ -1518,13 +3082,19 @@ func _step_enemy(e: Dictionary) -> void:
 	if target_r == e["row"] and target_c == e["col"]:
 		return
 	
+	var prev_r = int(e["row"])
+	var prev_c = int(e["col"])
 	e["row"] = target_r
 	e["col"] = target_c
 	e["is_moving"] = true
+	if prev_r < panel_nodes.size() and prev_c < panel_nodes[prev_r].size():
+		if str(panel_nodes[prev_r][prev_c].get("state", "normal")) == "cracked":
+			set_panel_state(prev_r, prev_c, "broken")
 	
 	var target_pos = grid_to_world_3d(target_r, target_c)
 	target_pos.y += 1.35
 	
+	var gen = _battle_gen
 	var tween = create_tween()
 	tween.tween_property(e["sprite"], "position:y", target_pos.y + 0.6, 0.09).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tween.parallel().tween_property(e["sprite"], "position:x", target_pos.x, 0.18)
@@ -1532,40 +3102,295 @@ func _step_enemy(e: Dictionary) -> void:
 	tween.chain().tween_property(e["sprite"], "position:y", target_pos.y, 0.09).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tween.tween_callback(func():
 		e["is_moving"] = false
+		if gen != _battle_gen or not e["alive"] or not is_instance_valid(e["sprite"]):
+			return
 		_spawn_tile_step_ring(target_r, target_c, Color(1.0, 0.25, 0.4))
 		if target_r < panel_nodes.size() and target_c < panel_nodes[target_r].size():
 			var p_group = panel_nodes[target_r][target_c]["group"]
-			var tw_panel = create_tween()
-			p_group.scale.y = 1.25
-			tw_panel.tween_property(p_group, "scale:y", 1.0, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			if is_instance_valid(p_group):
+				var tw_panel = create_tween()
+				p_group.scale.y = 1.25
+				tw_panel.tween_property(p_group, "scale:y", 1.0, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			if str(panel_nodes[target_r][target_c].get("state", "normal")) == "spike":
+				spawn_floating_text(target_pos + Vector3(0.0, 0.5, 0.0), "SPIKE! -15", Color(1.0, 0.35, 0.2), true)
+				_damage_enemy(e["index"], 15)
+		if e["alive"] and float(e.get("fade_for", 0.0)) > 0.0 and float(e.get("reveal_timer", 0.0)) <= 0.0:
+			e["cloak_timer"] = float(e["fade_for"])
 	)
 
 func _start_enemy_attack(e: Dictionary) -> void:
+	e["cloak_timer"] = 0.0
+	if is_instance_valid(e["sprite"]):
+		e["sprite"].modulate = e.get("base_tint", Color.WHITE)
+	e["attack_count"] = int(e.get("attack_count", 0)) + 1
+
 	var e_id_lower = e["id"].to_lower()
-	var is_trojan = ("trojan" in e_id_lower or "overlord" in e_id_lower)
-	
-	if is_trojan:
+	var tele_type = str(e.get("tele_type", "STRIKE")).to_upper()
+	var t_dur = float(e.get("telegraph_dur", 1.3))
+	var greys = float(e.get("greys", 0.0))
+
+	if tele_type == "SWEEP":
+		_execute_boss_sweep(e)
+	elif bool(e.get("ram", false)) or ("trojan" in e_id_lower):
 		_execute_trojan_dash(e)
+	elif tele_type == "ECHO" or float(e.get("echo", 0.0)) > 0.0:
+		var t_col = e["col"]
+		e["counter_window"] = t_dur
+		e["echo_cancelled"] = false
+		threat_telegraphed.emit("%s ATK" % e["name"].to_upper(), t_dur)
+		if is_instance_valid(e["sprite"]):
+			e["sprite"].play("attack")
+			_battle_timer(0.4).timeout.connect(func():
+				if is_instance_valid(e["sprite"]) and e["alive"]:
+					e["sprite"].play("idle")
+			)
+		for r in range(player_max_row + 1):
+			_create_telegraph_box(r, t_col, t_dur, e["dmg"], true, e["index"], greys)
+		_spawn_enemy_attack_vfx(e, [t_col], "ECHO", t_dur)
+
+		var gen = _battle_gen
+		var echo_delay = maxf(0.25, float(e.get("echo", 0.8)))
+		_battle_timer(echo_delay).timeout.connect(func():
+			if gen != _battle_gen or not is_battle_active or not e["alive"] or float(e.get("frozen_timer", 0.0)) > 0.0 or bool(e.get("echo_cancelled", false)):
+				return
+			var echo_col: int = clampi(hero_col, 0, lanes - 1)
+			var echo_dur: float = 0.75
+			e["counter_window"] = maxf(float(e.get("counter_window", 0.0)), echo_dur)
+			threat_telegraphed.emit("%s ECHO" % e["name"].to_upper(), echo_dur)
+			if is_instance_valid(e["sprite"]):
+				e["sprite"].play("attack")
+				_battle_timer(0.35).timeout.connect(func():
+					if is_instance_valid(e["sprite"]) and e["alive"]:
+						e["sprite"].play("idle")
+				)
+			for r in range(player_max_row + 1):
+				_create_telegraph_box(r, echo_col, echo_dur, e["dmg"], true, e["index"], greys)
+			_spawn_enemy_attack_vfx(e, [echo_col], "ECHO", echo_dur)
+		)
 	else:
 		var t_col = e["col"]
-		var t_dur = e["telegraph_dur"]
+		e["counter_window"] = t_dur
 		threat_telegraphed.emit("%s ATK" % e["name"].to_upper(), t_dur)
 		
 		if is_instance_valid(e["sprite"]):
 			e["sprite"].play("attack")
-			get_tree().create_timer(0.4).timeout.connect(func():
+			_battle_timer(0.4).timeout.connect(func():
 				if is_instance_valid(e["sprite"]) and e["alive"]:
 					e["sprite"].play("idle")
 			)
 		
-		for r in range(PLAYER_MAX_ROW + 1):
-			_create_telegraph_box(r, t_col, t_dur, e["dmg"])
+		for r in range(player_max_row + 1):
+			_create_telegraph_box(r, t_col, t_dur, e["dmg"], true, e["index"], greys)
+		_spawn_enemy_attack_vfx(e, [t_col], tele_type, t_dur)
+
+	var sleep_every = int(e.get("sleep_every", 0))
+	if sleep_every > 0 and (int(e["attack_count"]) % sleep_every == 0):
+		e["sleep_timer"] = float(e.get("sleep_for", 1.8))
+		if is_instance_valid(e["sprite"]):
+			spawn_floating_text(e["sprite"].position + Vector3(0.0, 0.5, 0.0), "Zzz...", Color(0.75, 0.78, 1.0))
+
+func _execute_boss_sweep(e: Dictionary) -> void:
+	if not e["alive"] or not is_battle_active:
+		return
+	var t_dur = float(e.get("telegraph_dur", 1.0))
+	var greys = float(e.get("greys", 0.0))
+	e["counter_window"] = t_dur
+	threat_telegraphed.emit("%s SWEEP" % e["name"].to_upper(), t_dur)
+	if is_instance_valid(e["sprite"]):
+		e["sprite"].play("attack")
+		_battle_timer(0.45).timeout.connect(func():
+			if is_instance_valid(e["sprite"]) and e["alive"]:
+				e["sprite"].play("idle")
+		)
+	var c1: int = clampi(hero_col, 0, lanes - 1)
+	var c2: int = (c1 + 1) if (c1 + 1 < lanes) else maxi(0, c1 - 1)
+	var sweep_cols: Array[int] = [c1]
+	if c2 != c1:
+		sweep_cols.append(c2)
+	for sc in sweep_cols:
+		for r in range(player_max_row + 1):
+			_create_telegraph_box(r, sc, t_dur, e["dmg"], true, e["index"], greys)
+	_spawn_enemy_attack_vfx(e, sweep_cols, "SWEEP", t_dur)
+
+func _spawn_enemy_attack_vfx(e: Dictionary, target_cols: Array, tele_type: String, windup_dur: float) -> void:
+	if target_cols.is_empty():
+		return
+	if not vfx_root:
+		vfx_root = get_node_or_null("VfxRoot")
+	if not vfx_root:
+		return
+	
+	var gen := _battle_gen
+	var origin_r := int(e.get("row", 4))
+	var origin_c := int(e.get("col", 1))
+	var t_upper := tele_type.to_upper()
+	
+	var main_col := Color(1.0, 0.22, 0.48)
+	var accent_col := Color(1.0, 0.72, 0.35)
+	if t_upper == "SWEEP":
+		main_col = Color(1.0, 0.24, 0.35)
+		accent_col = Color(1.0, 0.80, 0.20)
+	elif t_upper == "ECHO":
+		main_col = Color(1.0, 0.40, 0.12)
+		accent_col = Color(1.0, 0.75, 0.25)
+	elif t_upper == "LOCK" or t_upper == "DRAIN":
+		main_col = Color(0.80, 0.28, 1.0)
+		accent_col = Color(1.0, 0.72, 0.25)
+	
+	# Windup Charge Orb at enemy position
+	var orb := MeshInstance3D.new()
+	orb.name = "EnemyChargeOrb_" + t_upper
+	var o_sph := SphereMesh.new()
+	o_sph.radius = 0.36
+	o_sph.height = 0.72
+	orb.mesh = o_sph
+	var o_mat := StandardMaterial3D.new()
+	o_mat.albedo_color = Color(main_col.r, main_col.g, main_col.b, 0.90)
+	o_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	o_mat.emission_enabled = true
+	o_mat.emission = main_col
+	o_mat.emission_energy_multiplier = 3.6
+	orb.material_override = o_mat
+	orb.position = grid_to_world_3d(origin_r, origin_c) + Vector3(0.0, 1.25, 0.55)
+	orb.scale = Vector3(0.15, 0.15, 0.15)
+	vfx_root.add_child(orb)
+	
+	var launch_delay := maxf(0.10, windup_dur - 0.18)
+	var orb_tw := create_tween()
+	orb_tw.tween_property(orb, "scale", Vector3(1.15, 1.15, 1.15), launch_delay).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	
+	_battle_timer(launch_delay).timeout.connect(func():
+		if is_instance_valid(orb):
+			orb.queue_free()
+		if gen != _battle_gen or not is_battle_active or not e["alive"] or float(e.get("frozen_timer", 0.0)) > 0.0:
+			return
+		if not is_instance_valid(vfx_root):
+			return
+		
+		var start_z := grid_to_world_3d(origin_r, origin_c).z + 0.50
+		var end_z := grid_to_world_3d(0, 0).z + 2.20
+		
+		var atk_node := Node3D.new()
+		atk_node.name = "EnemyAttackVFX_" + t_upper
+		
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = Color(main_col.r, main_col.g, main_col.b, 0.94)
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.emission_enabled = true
+		mat.emission = main_col
+		mat.emission_energy_multiplier = 4.2
+		
+		var travel_dur := 0.22
+		if t_upper == "SWEEP":
+			var x_first := grid_to_world_3d(0, int(target_cols[0])).x
+			var x_last := grid_to_world_3d(0, int(target_cols[target_cols.size() - 1])).x
+			var center_x := (x_first + x_last) * 0.5
+			var sweep_w := float(target_cols.size()) * TILE_SPACING_X * 0.96
+			atk_node.position = Vector3(center_x, 0.95, start_z)
+			
+			var blade := MeshInstance3D.new()
+			var b_mesh := BoxMesh.new()
+			b_mesh.size = Vector3(sweep_w, 0.65, 1.35)
+			blade.mesh = b_mesh
+			blade.material_override = mat
+			atk_node.add_child(blade)
+			
+			var edge := MeshInstance3D.new()
+			var e_mesh := BoxMesh.new()
+			e_mesh.size = Vector3(sweep_w * 1.02, 0.22, 0.40)
+			edge.mesh = e_mesh
+			var e_mat := StandardMaterial3D.new()
+			e_mat.albedo_color = accent_col
+			e_mat.emission_enabled = true
+			e_mat.emission = accent_col
+			e_mat.emission_energy_multiplier = 4.8
+			edge.material_override = e_mat
+			edge.position = Vector3(0.0, 0.0, 0.62)
+			atk_node.add_child(edge)
+			
+			vfx_root.add_child(atk_node)
+			spawn_floating_text(grid_to_world_3d(origin_r, origin_c) + Vector3(0.0, 2.0, 0.0), "⚡ %s SWEEP!" % str(e.get("name", "BOSS")).to_upper(), Color(1.0, 0.85, 0.25), true)
+			SoundManager.play_charged()
+			add_trauma(0.20)
+			for sc in target_cols:
+				for sr in [0, 2]:
+					if sr < rows:
+						spawn_impact_sparks(grid_to_world_3d(sr, int(sc)) + Vector3(0.0, 0.45, 0.0), accent_col, 8)
+			travel_dur = 0.26
+		elif t_upper == "ECHO":
+			var target_x := grid_to_world_3d(0, int(target_cols[0])).x
+			atk_node.position = Vector3(target_x, 1.05, start_z)
+			for r_idx in range(2):
+				var ring := MeshInstance3D.new()
+				var t_mesh := TorusMesh.new()
+				t_mesh.inner_radius = 0.45
+				t_mesh.outer_radius = 0.68
+				ring.mesh = t_mesh
+				ring.rotation_degrees.x = 90.0
+				ring.position = Vector3(0.0, 0.0, float(r_idx) * 0.55)
+				ring.material_override = mat
+				atk_node.add_child(ring)
+			vfx_root.add_child(atk_node)
+			SoundManager.play_shoot()
+			travel_dur = 0.22
+		elif t_upper == "DRAIN" or t_upper == "LOCK":
+			var target_x := grid_to_world_3d(0, int(target_cols[0])).x
+			atk_node.position = Vector3(target_x, 1.05, start_z)
+			var core := MeshInstance3D.new()
+			var c_sph := SphereMesh.new()
+			c_sph.radius = 0.46
+			c_sph.height = 0.92
+			core.mesh = c_sph
+			core.material_override = mat
+			atk_node.add_child(core)
+			
+			var halo := MeshInstance3D.new()
+			var h_torus := TorusMesh.new()
+			h_torus.inner_radius = 0.56
+			h_torus.outer_radius = 0.68
+			halo.mesh = h_torus
+			halo.rotation_degrees = Vector3(55.0, 0.0, 25.0)
+			var h_mat := StandardMaterial3D.new()
+			h_mat.albedo_color = accent_col
+			h_mat.emission_enabled = true
+			h_mat.emission = accent_col
+			h_mat.emission_energy_multiplier = 4.2
+			halo.material_override = h_mat
+			atk_node.add_child(halo)
+			vfx_root.add_child(atk_node)
+			SoundManager.play_shoot()
+			travel_dur = 0.22
+		else:
+			var target_x := grid_to_world_3d(0, int(target_cols[0])).x
+			atk_node.position = Vector3(target_x, 1.05, start_z)
+			var lance := MeshInstance3D.new()
+			var l_box := BoxMesh.new()
+			l_box.size = Vector3(0.38, 0.38, 1.75)
+			lance.mesh = l_box
+			lance.material_override = mat
+			atk_node.add_child(lance)
+			vfx_root.add_child(atk_node)
+			SoundManager.play_shoot()
+			travel_dur = 0.20
+		
+		var tw_atk := create_tween().set_parallel(true)
+		tw_atk.tween_property(atk_node, "position:z", end_z, travel_dur).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		if t_upper == "ECHO":
+			tw_atk.tween_property(atk_node, "scale", Vector3(1.35, 1.35, 1.35), travel_dur)
+		elif t_upper == "DRAIN" or t_upper == "LOCK":
+			tw_atk.tween_property(atk_node, "rotation_degrees:z", 360.0, travel_dur)
+		tw_atk.chain().tween_callback(func():
+			if is_instance_valid(atk_node):
+				atk_node.queue_free()
+		)
+	)
 
 ## Trojan Dash Attack in Star Force Scale
 func _execute_trojan_dash(e: Dictionary) -> void:
-	if not e["alive"] or not is_battle_active or e.get("is_attacking", false):
+	if not e["alive"] or not is_battle_active or e.get("is_attacking", false) or not is_instance_valid(e["sprite"]):
 		return
 	
+	var gen = _battle_gen
 	var target_col = hero_col
 	e["is_attacking"] = true
 	e["is_moving"] = true
@@ -1574,24 +3399,27 @@ func _execute_trojan_dash(e: Dictionary) -> void:
 		e["col"] = target_col
 		var prep_pos = grid_to_world_3d(e["row"], target_col)
 		prep_pos.y += 1.35
-		var tw_align = create_tween()
-		tw_align.tween_property(e["sprite"], "position:x", prep_pos.x, 0.14)
+		if is_instance_valid(e["sprite"]):
+			var tw_align = create_tween()
+			tw_align.tween_property(e["sprite"], "position:x", prep_pos.x, 0.14)
 	
 	var telegraph_dur = 1.0
+	e["counter_window"] = telegraph_dur
 	threat_telegraphed.emit("TROJAN DASH!", telegraph_dur)
 	if is_instance_valid(e["sprite"]):
 		e["sprite"].play("attack")
 	
-	for r in range(PLAYER_MAX_ROW + 1):
-		_create_telegraph_box(r, target_col, telegraph_dur, e["dmg"])
+	for r in range(player_max_row + 1):
+		_create_telegraph_box(r, target_col, telegraph_dur, e["dmg"], false, e["index"])
 	
 	var orig_z = grid_to_world_3d(e["row"], target_col).z
-	var tw_windup = create_tween()
-	tw_windup.tween_property(e["sprite"], "position:z", orig_z - 0.45, 0.30).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	if is_instance_valid(e["sprite"]):
+		var tw_windup = create_tween()
+		tw_windup.tween_property(e["sprite"], "position:z", orig_z - 0.45, 0.30).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	SoundManager.play_charged()
 	
-	get_tree().create_timer(telegraph_dur).timeout.connect(func():
-		if not e["alive"] or not is_battle_active:
+	_battle_timer(telegraph_dur).timeout.connect(func():
+		if gen != _battle_gen or not e["alive"] or not is_battle_active or not is_instance_valid(e["sprite"]) or float(e.get("frozen_timer", 0.0)) > 0.0 or not e.get("is_attacking", false):
 			e["is_attacking"] = false
 			e["is_moving"] = false
 			return
@@ -1601,7 +3429,7 @@ func _execute_trojan_dash(e: Dictionary) -> void:
 		SoundManager.play_sword()
 		add_trauma(0.35)
 		
-		for r in range(ROWS):
+		for r in range(rows):
 			var sp = grid_to_world_3d(r, target_col)
 			sp.y += 0.3
 			spawn_impact_sparks(sp, Color(1.0, 0.3, 0.2), 8)
@@ -1610,14 +3438,21 @@ func _execute_trojan_dash(e: Dictionary) -> void:
 		var tw_dash = create_tween()
 		tw_dash.tween_property(e["sprite"], "position:z", end_z, dash_duration).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		
-		get_tree().create_timer(dash_duration * 0.65).timeout.connect(func():
-			if not e["alive"] or not is_battle_active:
+		_battle_timer(dash_duration * 0.65).timeout.connect(func():
+			if gen != _battle_gen or not e["alive"] or not is_battle_active or not is_instance_valid(e["sprite"]):
 				return
 			
 			if hero_col == target_col:
 				if hero_shield_active:
 					# PARRY DEFLECT!
+					guard_cooldown_timer = 0.0
+					compute_pct = minf(100.0, compute_pct + 25.0)
+					battle_parries_landed += 1
+					if prompt_lock_timer > 0.0:
+						prompt_lock_timer = 0.0
+						prompts_locked_changed.emit(0.0)
 					add_trauma(0.60)
+					_vibrate(55)
 					SoundManager.play_parry()
 					parry_success.emit()
 					var h_pos = grid_to_world_3d(hero_row, hero_col)
@@ -1643,7 +3478,7 @@ func _execute_trojan_dash(e: Dictionary) -> void:
 		)
 		
 		tw_dash.finished.connect(func():
-			if not e["alive"] or not is_battle_active:
+			if gen != _battle_gen or not e["alive"] or not is_battle_active or not is_instance_valid(e["sprite"]):
 				e["is_attacking"] = false
 				e["is_moving"] = false
 				return
@@ -1658,6 +3493,8 @@ func _execute_trojan_dash(e: Dictionary) -> void:
 			tw_return.chain().tween_property(e["sprite"], "position:y", home_pos.y, 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 			
 			tw_return.finished.connect(func():
+				if gen != _battle_gen:
+					return
 				e["is_attacking"] = false
 				e["is_moving"] = false
 				if is_instance_valid(e["sprite"]):
@@ -1666,14 +3503,14 @@ func _execute_trojan_dash(e: Dictionary) -> void:
 		)
 	)
 
-func _create_telegraph_box(r: int, c: int, duration: float, damage: int) -> void:
+func _create_telegraph_box(r: int, c: int, duration: float, damage: int, deals_damage: bool = true, owner_idx: int = -1, greys: float = 0.0) -> void:
 	var k = "%d_%d" % [r, c]
 	if active_telegraphs.has(k):
 		return
 	
 	var box_mesh = MeshInstance3D.new()
 	var quad = BoxMesh.new()
-	quad.size = Vector3(1.88, 0.04, 1.56)
+	quad.size = Vector3(2.32, 0.04, 2.18)
 	box_mesh.mesh = quad
 	
 	var mat = StandardMaterial3D.new()
@@ -1695,6 +3532,9 @@ func _create_telegraph_box(r: int, c: int, duration: float, damage: int) -> void
 		"time": duration,
 		"max": duration,
 		"damage": damage,
+		"deals_damage": deals_damage,
+		"owner_idx": owner_idx,
+		"greys": greys,
 		"mesh": box_mesh
 	}
 
@@ -1728,9 +3568,16 @@ func _update_telegraphs(delta: float) -> void:
 			active_telegraphs.erase(k)
 
 func _execute_telegraph_impact(t: Dictionary) -> void:
+	if not t.get("deals_damage", true):
+		return
 	if hero_row == t["row"] and hero_col == t["col"]:
 		if not hero_shield_active:
 			_damage_hero(t["damage"])
+			if float(t.get("greys", 0.0)) > 0.0:
+				prompt_lock_timer = maxf(prompt_lock_timer, minf(2.5, float(t["greys"])))
+				prompts_locked_changed.emit(prompt_lock_timer)
+				var lock_pos = grid_to_world_3d(hero_row, hero_col) + Vector3(0.0, 1.45, 0.0)
+				spawn_floating_text(lock_pos, "PROMPTS LOCKED!", Color(1.0, 0.55, 0.25), true)
 		else:
 			SoundManager.play_barrier()
 			var h_pos = grid_to_world_3d(hero_row, hero_col)
@@ -1744,6 +3591,16 @@ func _clear_telegraphs_on_tile(r: int, c: int) -> void:
 		if is_instance_valid(active_telegraphs[k]["mesh"]):
 			active_telegraphs[k]["mesh"].queue_free()
 		active_telegraphs.erase(k)
+
+func _clear_telegraphs_for_enemy(owner_idx: int) -> void:
+	if owner_idx < 0:
+		return
+	for k in active_telegraphs.keys():
+		var t = active_telegraphs[k]
+		if t.get("owner_idx", -1) == owner_idx:
+			if is_instance_valid(t["mesh"]):
+				t["mesh"].queue_free()
+			active_telegraphs.erase(k)
 
 func _clear_telegraphs() -> void:
 	for k in active_telegraphs.keys():
@@ -1761,13 +3618,21 @@ func _clear_projectiles() -> void:
 
 func _clear_enemies() -> void:
 	for e in enemies:
+		e["alive"] = false
+		e["is_attacking"] = false
+		e["is_moving"] = false
 		if is_instance_valid(e["sprite"]):
 			e["sprite"].queue_free()
 	enemies.clear()
 
 func _damage_hero(amount: int) -> void:
+	if Global.god_mode:
+		spawn_floating_text(grid_to_world_3d(hero_row, hero_col) + Vector3(0, 0.95, 0), "GOD", Color(1.0, 0.9, 0.3), false)
+		return
+	battle_damage_taken += amount
 	Global.take_damage(amount)
 	add_trauma(0.4)
+	_vibrate(65)
 	SoundManager.play_hurt()
 	var h_pos = grid_to_world_3d(hero_row, hero_col)
 	h_pos.y += 0.95
@@ -1775,8 +3640,8 @@ func _damage_hero(amount: int) -> void:
 	spawn_floating_text(h_pos, "-%d" % amount, Color(1.0, 0.25, 0.3), true)
 	if hero_sprite:
 		hero_sprite.play("hurt")
-		get_tree().create_timer(0.3).timeout.connect(func():
-			if is_battle_active and hero_sprite and not is_hero_moving:
+		_battle_timer(0.3).timeout.connect(func():
+			if is_battle_active and hero_sprite and not is_hero_moving and not is_warp_slashing:
 				hero_sprite.play("idle")
 		)
 	player_hit.emit(amount, Global.hp)
@@ -1784,59 +3649,282 @@ func _damage_hero(amount: int) -> void:
 		is_battle_active = false
 		battle_lost.emit()
 
-func hit_stop(duration: float = 0.05) -> void:
-	set_process(false)
-	get_tree().create_timer(duration).timeout.connect(func():
-		set_process(true)
+func hit_stop(duration: float = 0.08) -> void:
+	Engine.time_scale = 0.04
+	_battle_timer(duration, true).timeout.connect(func():
+		Engine.time_scale = 1.0
 	)
 
-func _damage_enemy(idx: int, amount: int) -> void:
+func _trigger_impact_zoom_pause(e: Dictionary, heavy: bool = false) -> void:
+	is_prompt_active = false
+	is_hit_stop_active = true
+	
+	# 1. Target vector towards the hit enemy
+	var e_world = grid_to_world_3d(e["row"], e["col"])
+	var target_punch = Vector3(
+		(e_world.x - base_cam_pos.x) * 0.45,
+		-0.35,
+		-2.20
+	)
+	
+	# 2. Cinematic Slow Motion: slow animations down to 18% speed (~5.5x slow-mo!)
+	Engine.time_scale = 0.18
+	
+	# 3. Smooth Dynamic Zoom-In during slow motion
+	var tw_zoom = create_tween().set_parallel(true)
+	tw_zoom.set_speed_scale(1.0 / Engine.time_scale) # 0.20s in real wall-clock time
+	tw_zoom.tween_property(self, "zoom_offset_pos", target_punch, 0.20).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw_zoom.tween_property(self, "zoom_offset_fov", -18.0, 0.20).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	add_trauma(0.85 if heavy else 0.55)
+	
+	# 4. Stay in dramatic slow-motion for real unscaled wall-clock time
+	var slow_dur = 0.36 if heavy else 0.22
+	_battle_timer(slow_dur, true).timeout.connect(func():
+		Engine.time_scale = 1.0
+		is_hit_stop_active = false
+		
+		# Smooth recovery swoop back to normal behind Iris
+		var tw_recover = create_tween().set_parallel(true)
+		tw_recover.tween_property(self, "zoom_offset_pos", Vector3.ZERO, 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tw_recover.tween_property(self, "zoom_offset_fov", 0.0, 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	)
+
+func spawn_affinity_callout_3d(pos: Vector3, text: String, col: Color) -> void:
+	if not vfx_root:
+		vfx_root = get_node_or_null("VfxRoot")
+	if not vfx_root:
+		return
+	var lbl = Label3D.new()
+	lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	lbl.no_depth_test = true
+	lbl.render_priority = 25
+	lbl.text = text
+	lbl.font_size = 30
+	lbl.outline_size = 8
+	lbl.outline_modulate = Color(0.02, 0.03, 0.08, 1.0)
+	lbl.modulate = col
+	lbl.position = pos
+	vfx_root.add_child(lbl)
+
+	var s_scale = 1.0 / maxf(0.05, Engine.time_scale)
+	lbl.scale = Vector3(1.5, 0.45, 1.0)
+	var tw = create_tween()
+	tw.set_speed_scale(s_scale)
+	tw.tween_property(lbl, "scale", Vector3.ONE, 0.14).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+
+	var tw_move = create_tween().set_parallel(true)
+	tw_move.set_speed_scale(s_scale)
+	tw_move.tween_property(lbl, "position:y", pos.y + 0.72, 0.65).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw_move.tween_property(lbl, "modulate:a", 0.0, 0.22).set_delay(0.43)
+	tw_move.chain().tween_callback(func():
+		if is_instance_valid(lbl):
+			lbl.queue_free()
+	)
+
+func _damage_enemy(idx: int, amount: int, prompt_name: String = "", prompt_tag: String = "", is_combo: bool = false, can_counter: bool = false, is_pa: bool = false) -> void:
 	if idx < 0 or idx >= enemies.size():
 		return
 	var e = enemies[idx]
 	if not e["alive"]:
 		return
 	
+	var e_pos = grid_to_world_3d(e["row"], e["col"])
+	e_pos.y += 1.35
+	var pname_low := prompt_name.to_lower()
+	
+	# Cloak evasion (pierced by P.A., Disrupt, Lantern, Charged Buster, Sword, or Counter-window)
+	if float(e.get("cloak_timer", 0.0)) > 0.0:
+		var pierced := is_pa or (prompt_tag.to_lower() == "disrupt") or ("lantern" in pname_low) or can_counter or (float(e.get("counter_window", 0.0)) > 0.0)
+		if not pierced:
+			spawn_floating_text(e_pos, "CLOAKED!", Color(0.55, 0.72, 1.0))
+			return
+		e["cloak_timer"] = 0.0
+		e["reveal_timer"] = maxf(float(e.get("reveal_timer", 0.0)), 4.0)
+		if is_instance_valid(e["sprite"]):
+			e["sprite"].modulate = e.get("base_tint", Color.WHITE)
+		spawn_affinity_callout_3d(e_pos + Vector3(0.0, 0.35, 0.0), "REVEALED!", Color(1.0, 0.90, 0.35))
+	
+	var counter_landed = false
+	if (can_counter or prompt_name != "" or is_pa) and float(e.get("counter_window", 0.0)) > 0.0:
+		counter_landed = true
+		e["counter_window"] = 0.0
+		e["is_attacking"] = false
+		e["echo_cancelled"] = true
+		e["frozen_timer"] = maxf(float(e.get("frozen_timer", 0.0)), 1.5)
+		_clear_telegraphs_for_enemy(e["index"])
+		amount = int(round(float(amount) * 1.5))
+		compute_pct = minf(100.0, compute_pct + 25.0)
+		battle_counters_landed += 1
+		SoundManager.play_parry()
+		add_trauma(0.55)
+		_vibrate(55)
+		spawn_counter_callout_3d(e_pos)
+		counter_hit_triggered.emit(e["name"])
+		spawn_impact_sparks(e_pos, Color(1.0, 0.90, 0.25), 24)
+	
+	# Sleep bonus (2x wake-up hit)
+	if float(e.get("sleep_timer", 0.0)) > 0.0:
+		e["sleep_timer"] = 0.0
+		amount *= 2
+		spawn_affinity_callout_3d(e_pos + Vector3(0.0, 0.42, 0.0), "WAKE 2X!", Color(1.0, 0.75, 0.30))
+	
+	# Armor reduction / shatter
+	if bool(e.get("armor", false)):
+		if is_pa or ("breaker" in pname_low) or ("bomb" in pname_low):
+			e["armor"] = false
+			spawn_affinity_callout_3d(e_pos + Vector3(0.0, 0.48, 0.0), "ARMOR BREAK!", Color(1.0, 0.55, 0.20))
+			spawn_impact_sparks(e_pos, Color(1.0, 0.65, 0.25), 22)
+		elif not (counter_landed or can_counter or ("sword" in pname_low)):
+			amount = maxi(1, int(round(float(amount) * 0.5)))
+			spawn_affinity_callout_3d(e_pos + Vector3(0.0, 0.42, 0.0), "ARMOR -50%", Color(0.75, 0.82, 0.92))
+	
+	# Elemental / Tag Weakness & Resistance
+	var is_weak_hit := false
+	if prompt_tag != "":
+		var weak_tag := str(e.get("weak", "")).to_lower()
+		var res_tag := str(e.get("resist", "")).to_lower()
+		var cur_tag_l := prompt_tag.to_lower()
+		if weak_tag != "" and cur_tag_l == weak_tag:
+			amount = int(round(float(amount) * 1.5))
+			is_weak_hit = true
+			spawn_affinity_callout_3d(e_pos + Vector3(0.0, 0.55, 0.0), "★ WEAK! +50%", Color(1.0, 0.90, 0.22))
+			add_trauma(0.35)
+		elif res_tag != "" and cur_tag_l == res_tag:
+			amount = maxi(1, int(round(float(amount) * 0.6)))
+			spawn_affinity_callout_3d(e_pos + Vector3(0.0, 0.50, 0.0), "RESIST", Color(0.65, 0.75, 0.90))
+	
+	# Breaker cracks panel beneath hit enemy
+	if "breaker" in pname_low:
+		crack_panel(int(e["row"]), int(e["col"]))
+	
 	e["hp"] -= amount
 	add_trauma(0.2)
 	SoundManager.play_hit()
 	
-	if is_prompt_active:
-		prompt_hit_triggered.emit(e["name"], maxi(0, e["hp"]), amount, active_prompt_name)
-		hit_stop(0.42)
-		add_trauma(0.55)
-		get_tree().create_timer(0.42).timeout.connect(func():
-			_restore_camera_from_zoom()
+	if prompt_name != "":
+		prompt_hit_triggered.emit(e["name"], maxi(0, e["hp"]), amount, prompt_name)
+		spawn_prompt_hit_3d(e_pos, prompt_name, prompt_tag, amount, is_combo or counter_landed or is_weak_hit or is_pa)
+		if not is_hit_stop_active:
+			_trigger_impact_zoom_pause(e, is_combo or counter_landed or is_weak_hit or is_pa or (e["hp"] <= 0))
+		spawn_impact_sparks(e_pos, Color(1.0, 0.85, 0.2) if (is_combo or counter_landed or is_weak_hit or is_pa or amount >= 40) else Color(0.2, 0.9, 1.0), 28)
+	else:
+		if (counter_landed or is_pa) and not is_hit_stop_active:
+			_trigger_impact_zoom_pause(e, true)
+		else:
+			hit_stop(0.06)
+		spawn_impact_sparks(e_pos, Color(1.0, 0.85, 0.2) if (counter_landed or amount >= 40) else Color(0.2, 0.9, 1.0), 12)
+		spawn_floating_text(e_pos, "-%d" % amount, Color(1.0, 0.95, 0.2) if (counter_landed or amount >= 40) else Color(1.0, 1.0, 0.4), counter_landed or amount >= 40)
+	
+	# Update floating 3D health bar above enemy
+	var max_hp = float(maxi(1, e.get("max_hp", 40)))
+	var cur_hp = float(maxi(0, e["hp"]))
+	var pct = clampf(cur_hp / max_hp, 0.0, 1.0)
+	var full_w = 1.75
+	
+	if is_instance_valid(e.get("hp_fill_mesh", null)):
+		var fill = e["hp_fill_mesh"]
+		fill.scale.x = pct
+		fill.position.x = -(full_w * (1.0 - pct)) / 2.0
+	
+	if is_instance_valid(e.get("hp_ghost_mesh", null)):
+		var ghost = e["hp_ghost_mesh"]
+		var tw_ghost = create_tween()
+		if Engine.time_scale < 1.0:
+			tw_ghost.set_speed_scale(1.0 / Engine.time_scale)
+		tw_ghost.tween_interval(0.18)
+		tw_ghost.tween_property(ghost, "scale:x", pct, 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tw_ghost.parallel().tween_property(ghost, "position:x", -(full_w * (1.0 - pct)) / 2.0, 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	
+	if is_instance_valid(e.get("hp_label", null)):
+		e["hp_label"].text = _format_enemy_hp_label(e)
+		e["hp_label"].modulate = Color(1.5, 0.4, 0.4)
+		_battle_timer(0.20, true).timeout.connect(func():
+			if is_instance_valid(e.get("hp_label", null)):
+				e["hp_label"].modulate = Color(1.0, 0.95, 0.80)
 		)
-	
-	var e_pos = grid_to_world_3d(e["row"], e["col"])
-	e_pos.y += 1.35
-	spawn_impact_sparks(e_pos, Color(1.0, 0.85, 0.2) if amount >= 40 else Color(0.2, 0.9, 1.0))
-	spawn_floating_text(e_pos, "-%d" % amount, Color(1.0, 0.85, 0.2) if amount >= 40 else Color(1.0, 1.0, 0.4), amount >= 40)
-	
-	if is_instance_valid(e["hp_label"]):
-		e["hp_label"].text = "%d HP" % maxi(0, e["hp"])
 	
 	if is_instance_valid(e["sprite"]):
 		e["sprite"].modulate = Color(2.0, 0.4, 0.4)
-		get_tree().create_timer(0.12).timeout.connect(func():
+		_battle_timer(0.15, true).timeout.connect(func():
 			if is_instance_valid(e["sprite"]):
-				e["sprite"].modulate = Color.WHITE
+				if float(e.get("frozen_timer", 0.0)) > 0.0:
+					e["sprite"].modulate = Color(0.4, 0.7, 1.8)
+				else:
+					e["sprite"].modulate = e.get("base_tint", Color.WHITE)
 		)
 	
 	enemy_hit.emit(idx, amount, maxi(0, e["hp"]))
 	
 	if e["hp"] <= 0:
+		# Nag revive mechanic (revives once at 50% HP)
+		if float(e.get("revive", 0.0)) > 0.0 and not bool(e.get("revived_once", false)):
+			e["revived_once"] = true
+			e["hp"] = maxi(1, int(round(float(e["max_hp"]) * float(e["revive"]))))
+			if is_instance_valid(e.get("hp_fill_mesh", null)):
+				var rev_pct := clampf(float(e["hp"]) / float(maxi(1, e["max_hp"])), 0.0, 1.0)
+				e["hp_fill_mesh"].scale.x = rev_pct
+				e["hp_fill_mesh"].position.x = -(full_w * (1.0 - rev_pct)) / 2.0
+			if is_instance_valid(e.get("hp_label", null)):
+				e["hp_label"].text = _format_enemy_hp_label(e)
+			spawn_affinity_callout_3d(e_pos + Vector3(0.0, 0.50, 0.0), "REVIVE!", Color(1.0, 0.45, 0.75))
+			return
+		
 		e["alive"] = false
 		SoundManager.play_explode()
 		add_trauma(0.40)
 		_spawn_death_voxels(e_pos, Color(1.0, 0.35, 0.45))
 		enemy_defeated.emit(idx, e["name"])
+		if is_instance_valid(e.get("hp_bar_root", null)):
+			var tw_hp = create_tween()
+			tw_hp.tween_property(e["hp_bar_root"], "scale", Vector3.ZERO, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+			tw_hp.chain().tween_callback(func():
+				if is_instance_valid(e.get("hp_bar_root", null)):
+					e["hp_bar_root"].queue_free()
+			)
 		if is_instance_valid(e["sprite"]):
 			var tween = create_tween()
 			tween.tween_property(e["sprite"], "scale", Vector3.ZERO, 0.18)
-			tween.tween_callback(func(): e["sprite"].queue_free())
+			tween.tween_callback(func():
+				if is_instance_valid(e["sprite"]):
+					e["sprite"].queue_free()
+			)
 		_check_battle_victory()
+
+func _calculate_buster_rank() -> String:
+	var score: int = 8
+	if battle_elapsed_time <= 15.0:
+		score += 2
+	elif battle_elapsed_time <= 30.0:
+		score += 1
+	elif battle_elapsed_time > 50.0:
+		score -= 2
+	elif battle_elapsed_time > 35.0:
+		score -= 1
+	
+	if battle_damage_taken == 0:
+		score += 2
+	elif battle_damage_taken <= 25:
+		score += 0
+	elif battle_damage_taken <= 60:
+		score -= 2
+	else:
+		score -= 4
+	
+	score += mini(2, battle_parries_landed)
+	score += mini(3, battle_counters_landed * 2)
+	
+	if battle_moves_count > 24:
+		score -= 1
+	
+	if score >= 11:
+		return "S"
+	if score >= 9:
+		return "9"
+	if score >= 7:
+		return "7"
+	if score >= 5:
+		return "5"
+	return "2"
 
 func _check_battle_victory() -> void:
 	var all_dead = true
@@ -1847,21 +3935,57 @@ func _check_battle_victory() -> void:
 	
 	if all_dead:
 		is_battle_active = false
-		var rew_tokens = current_config.get("tokens", 25)
-		var rew_exp = current_config.get("exp", 50)
+		var rank = _calculate_buster_rank()
+		var base_tokens := int(current_config.get("tokens", 25))
+		var base_exp := int(current_config.get("exp", 50))
+		var rank_mult := 1.0
+		match rank:
+			"S":
+				rank_mult = 2.0
+			"9":
+				rank_mult = 1.5
+			"7":
+				rank_mult = 1.2
+			"5":
+				rank_mult = 1.0
+			"2":
+				rank_mult = 0.8
+		var rew_tokens := int(round(float(base_tokens) * rank_mult))
+		var rew_exp := int(round(float(base_exp) * rank_mult))
 		var rew_chip = current_config.get("reward", "Cannon")
-		Global.award_tokens(rew_tokens, "Tensor Grid Victory")
-		Global.add_exp(rew_exp)
+		if rew_tokens > 0:
+			Global.award_tokens(rew_tokens, "Tensor Grid Victory (Rank %s)" % rank)
+		var lvl_res: Dictionary = Global.add_exp(rew_exp) if rew_exp > 0 else {"leveled_up": false, "new_level": Global.level, "hp_gained": 0}
 		if rew_chip != "":
 			Global.add_prompt_to_collection(rew_chip, 1)
 		
-		var area = current_config.get("area", "task")
-		Global.areas[area] = Global.areas.get(area, 0) + 1
+		var is_sandbox := bool(current_config.get("is_sandbox", false))
+		if not is_sandbox:
+			var area := str(current_config.get("area", "task"))
+			if area == "boss":
+				area = "core"
+			Global.areas[area] = int(Global.areas.get(area, 0)) + 1
 		SaveManager.save_game()
 		
 		SoundManager.play_victory()
 		battle_won.emit({
 			"tokens": rew_tokens,
 			"exp": rew_exp,
-			"drop": rew_chip
+			"rank_mult": rank_mult,
+			"lvl_res": lvl_res,
+			"drop": rew_chip,
+			"buster_rank": rank,
+			"is_boss": bool(current_config.get("boss", false)),
+			"is_tutorial": bool(current_config.get("is_tutorial", false)),
+			"is_sandbox": is_sandbox,
+			"wave_key": str(current_config.get("wave_key", "")),
+			"scrap": str(current_config.get("scrap", "")),
+			"next_chapter": int(current_config.get("next_chapter", 0)),
+			"name": str(current_config.get("name", "Tensor Sector")),
+			"wave": int(current_config.get("wave", 0)),
+			"time": battle_elapsed_time,
+			"damage": battle_damage_taken,
+			"moves": battle_moves_count,
+			"parries": battle_parries_landed,
+			"counters": battle_counters_landed
 		})

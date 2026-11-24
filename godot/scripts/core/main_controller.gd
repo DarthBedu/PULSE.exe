@@ -3,14 +3,16 @@ class_name MainController
 
 ## Root 5-Tab Cyber-PET Shell & 2.5D Tactical Battle Orchestrator
 
-@onready var top_nav_bar = $TopNavBar
-@onready var tab_views = $TabViews
+@onready var app_background: ColorRect = get_node_or_null("AppBackground")
+@onready var shell_vbox: VBoxContainer = $ShellVBox
+@onready var top_nav_bar = $ShellVBox/TopNavBar
+@onready var tab_views = $ShellVBox/TabViews
 
-@onready var main_tab = $TabViews/MainTab
-@onready var talk_tab = $TabViews/TalkTab
-@onready var grid_tab = $TabViews/TensorGridHub
-@onready var shop_tab = $TabViews/ShopTab
-@onready var agent_tab = $TabViews/AgentTab
+@onready var main_tab = $ShellVBox/TabViews/MainTab
+@onready var talk_tab = $ShellVBox/TabViews/TalkTab
+@onready var grid_tab = $ShellVBox/TabViews/TensorGridHub
+@onready var shop_tab = $ShellVBox/TabViews/ShopTab
+@onready var agent_tab = $ShellVBox/TabViews/AgentTab
 
 @onready var battle_hud = $BattleHUD
 @onready var order_drawer = $OrderDrawer
@@ -24,15 +26,114 @@ class_name MainController
 @onready var settings_overlay = $SettingsOverlay
 @onready var encounter_alert = $EncounterAlertOverlay
 @onready var victory_banner = $VictoryBannerOverlay
-@onready var boot_splash_overlay = get_node_or_null("BootSplashOverlay")
 @onready var character_creator_overlay = $Introduction if has_node("Introduction") else get_node_or_null("CharacterCreatorOverlay")
-@onready var agent_creator_overlay: AgentCreator = get_node_or_null("AgentCreatorOverlay")
+@onready var agent_creator_overlay: CharacterCreation = get_node_or_null("AgentCreatorOverlay")
 @onready var debug_overlay = $DebugOverlay
+
+const SECTOR_WAVE_PRESETS: Dictionary = {
+	0: {
+		"area": "task", "name": "TASK SECTOR 1",
+		"enemies": [["adware", 3, 0], ["trojan", 5, 2]],
+		"traps": {"4,1": "spike", "1,2": "spike"},
+		"reward": "Barrier", "boss": false, "wave": 0, "wave_key": "0",
+		"scrap": "s02", "next_chapter": 2, "tokens": 30, "exp": 60
+	},
+	2: {
+		"area": "body", "name": "BODY SECTOR // MOTHBALL",
+		"enemies": [["mothball", 4, 1]],
+		"traps": {"0,0": "heal", "1,2": "spike"},
+		"reward": "Lantern", "boss": true, "wave": 2, "wave_key": "2",
+		"scrap": "s05", "next_chapter": 3, "tokens": 60, "exp": 110
+	},
+	3: {
+		"area": "memory", "name": "MEMORY SECTOR // LACUNA",
+		"enemies": [["lacuna", 4, 1], ["blotch", 3, 0]],
+		"traps": {"0,0": "heal", "0,2": "heal"},
+		"reward": "Recall", "boss": true, "wave": 3, "wave_key": "3",
+		"scrap": "s10", "next_chapter": 4, "tokens": 80, "exp": 140
+	},
+	4: {
+		"area": "undernet", "name": "UNDERNET // NIGHTJAR",
+		"enemies": [["nightjar", 4, 1]],
+		"traps": {"0,1": "heal", "1,0": "spike"},
+		"reward": "Dawn", "boss": true, "wave": 4, "wave_key": "4",
+		"scrap": "s16", "next_chapter": 5, "tokens": 100, "exp": 175
+	},
+	5: {
+		"area": "core", "name": "DEEP CORE // UNDONE",
+		"enemies": [["undone", 4, 1]],
+		"traps": {"0,0": "heal", "0,2": "heal"},
+		"reward": "Done", "boss": true, "wave": 5, "wave_key": "5",
+		"scrap": "s24", "next_chapter": 6, "tokens": 150, "exp": 250
+	}
+}
 
 var tabs: Array[Control] = []
 var pending_battle_config: Dictionary = {}
+var last_battle_config: Dictionary = {}
+var _last_alert_virus: String = "trojan"
+var _last_alert_level: int = 1
+var _runtime_theme: Theme = null
+
+func _setup_global_theme() -> void:
+	var base := load("res://assets/theme/pulse_theme.tres") as Theme
+	if base:
+		_runtime_theme = base.duplicate(true) as Theme
+		theme = _runtime_theme
+	if not Global.theme_changed.is_connected(_apply_global_theme):
+		Global.theme_changed.connect(_apply_global_theme)
+	_apply_global_theme(Global.theme_id)
+
+func _apply_global_theme(_theme_id: String = "") -> void:
+	var th: Dictionary = Global.get_current_theme()
+	var pri: Color = th.get("primary", Color(0.2, 0.85, 1.0))
+	var acc: Color = th.get("accent", Color(0.1, 0.5, 0.9))
+	var bg: Color = th.get("bg", Color(0.04, 0.08, 0.16))
+	if app_background:
+		var c := bg.darkened(0.58)
+		c.a = 1.0
+		app_background.color = c
+	if not _runtime_theme:
+		return
+	var btn_norm := _runtime_theme.get_stylebox("normal", "Button") as StyleBoxFlat
+	if btn_norm:
+		btn_norm.bg_color = bg.lerp(Color(0.03, 0.05, 0.09), 0.35)
+		btn_norm.border_color = acc.lerp(pri, 0.35)
+	var btn_hov := _runtime_theme.get_stylebox("hover", "Button") as StyleBoxFlat
+	if btn_hov:
+		btn_hov.bg_color = acc.lerp(Color(0.05, 0.08, 0.14), 0.55)
+		btn_hov.border_color = pri
+	var btn_prs := _runtime_theme.get_stylebox("pressed", "Button") as StyleBoxFlat
+	if btn_prs:
+		btn_prs.bg_color = acc.lerp(Color(0.08, 0.12, 0.2), 0.35)
+		btn_prs.border_color = pri.lightened(0.25)
+	var btn_foc := _runtime_theme.get_stylebox("focus", "Button") as StyleBoxFlat
+	if btn_foc:
+		btn_foc.border_color = pri
+	var ed_norm := _runtime_theme.get_stylebox("normal", "LineEdit") as StyleBoxFlat
+	if ed_norm:
+		ed_norm.bg_color = bg.darkened(0.45)
+		ed_norm.border_color = acc
+	var ed_foc := _runtime_theme.get_stylebox("focus", "LineEdit") as StyleBoxFlat
+	if ed_foc:
+		ed_foc.border_color = pri
+	var sl_grab := _runtime_theme.get_stylebox("grabber_area", "HSlider") as StyleBoxFlat
+	if sl_grab:
+		sl_grab.bg_color = acc
+	var sl_hi := _runtime_theme.get_stylebox("grabber_area_highlight", "HSlider") as StyleBoxFlat
+	if sl_hi:
+		sl_hi.bg_color = pri
+	var pb_fill := _runtime_theme.get_stylebox("fill", "ProgressBar") as StyleBoxFlat
+	if pb_fill:
+		pb_fill.bg_color = pri
+	var pnl := _runtime_theme.get_stylebox("panel", "PanelContainer") as StyleBoxFlat
+	if pnl:
+		pnl.bg_color = bg.lerp(Color(0.03, 0.05, 0.1), 0.45)
+		pnl.border_color = acc.lerp(Color.WHITE, 0.15)
 
 func _ready() -> void:
+	visible = true
+	_setup_global_theme()
 	tabs = [main_tab, talk_tab, grid_tab, shop_tab, agent_tab]
 	
 	# Top Nav Bar wiring
@@ -71,20 +172,23 @@ func _ready() -> void:
 	# Staging & Sector wiring
 	if ready_staging_overlay:
 		ready_staging_overlay.port_in_confirmed.connect(_on_staging_confirmed)
+		if ready_staging_overlay.has_signal("edit_folder_requested"):
+			ready_staging_overlay.edit_folder_requested.connect(func():
+				switch_tab(int(Global.Tab.AGENT))
+				agent_tab._switch_page(2)
+			)
 	if sector_overlay:
 		sector_overlay.sector_selected.connect(_on_sector_selected)
 	
 	# Victory Banner wiring
 	if victory_banner:
-		victory_banner.continue_pressed.connect(_on_victory_banner_closed)
+		victory_banner.continue_pressed.connect(_on_victory_banner_continue)
 		victory_banner.return_to_pet_pressed.connect(_on_victory_banner_closed)
 	
 	# Alerts & Onboarding
 	Global.virus_alert.connect(_on_virus_alert)
 	if encounter_alert:
 		encounter_alert.port_in_requested.connect(_on_alert_port_in)
-	if boot_splash_overlay:
-		boot_splash_overlay.boot_completed.connect(_on_boot_completed)
 	if character_creator_overlay:
 		character_creator_overlay.customization_completed.connect(_on_customization_completed)
 		if character_creator_overlay.has_signal("port_in_tutorial_requested"):
@@ -96,29 +200,125 @@ func _ready() -> void:
 	if settings_overlay:
 		if settings_overlay.has_signal("replay_setup_requested"):
 			settings_overlay.replay_setup_requested.connect(replay_setup)
+		if settings_overlay.has_signal("debug_overlay_toggled"):
+			settings_overlay.debug_overlay_toggled.connect(func(enabled: bool):
+				if debug_overlay:
+					debug_overlay.visible = enabled
+			)
 	
-	# Debug Overlay
+	# Debug Overlay hidden by default (toggle via F12, backtick, or Settings)
 	if debug_overlay:
-		debug_overlay.visible = true
+		debug_overlay.visible = false
 		debug_overlay.main_controller = self
+	if settings_overlay and settings_overlay.has_method("set_debug_toggle_state"):
+		settings_overlay.set_debug_toggle_state(false)
+
+	get_tree().set_quit_on_go_back(false)
+	get_viewport().size_changed.connect(_apply_safe_area_insets)
+	_apply_safe_area_insets()
 	
 	# Default tab
 	switch_tab(int(Global.Tab.MAIN))
 	
 	# Check first-boot onboarding
 	if not Global.setup_done:
-		if boot_splash_overlay:
-			boot_splash_overlay.visible = true
-			boot_splash_overlay.start_boot()
-		elif character_creator_overlay:
+		if character_creator_overlay:
 			character_creator_overlay.visible = true
 			character_creator_overlay.start_creator()
+	else:
+		# Setup already done: show the normal game screen, not the intro
+		tab_views.visible = true
+		top_nav_bar.visible = true
+		if character_creator_overlay:
+			character_creator_overlay.visible = false
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		_handle_back_request()
+
+func _apply_safe_area_insets() -> void:
+	var top_px := 0.0
+	var bottom_px := 0.0
+	var left_px := 0.0
+	var right_px := 0.0
+	if DisplayServer.get_name() != "headless":
+		var win_size := DisplayServer.window_get_size()
+		var vp_size := get_viewport_rect().size
+		var safe := DisplayServer.get_display_safe_area()
+		if win_size.x > 0 and win_size.y > 0 and safe.size.x > 0 and safe.size.y > 0 and vp_size.x > 0.0 and vp_size.y > 0.0:
+			var sx := vp_size.x / float(win_size.x)
+			var sy := vp_size.y / float(win_size.y)
+			left_px = maxf(0.0, float(safe.position.x) * sx)
+			top_px = maxf(0.0, float(safe.position.y) * sy)
+			right_px = maxf(0.0, float(win_size.x - (safe.position.x + safe.size.x)) * sx)
+			bottom_px = maxf(0.0, float(win_size.y - (safe.position.y + safe.size.y)) * sy)
+	if shell_vbox:
+		shell_vbox.offset_left = left_px
+		shell_vbox.offset_top = top_px
+		shell_vbox.offset_right = -right_px
+		shell_vbox.offset_bottom = -bottom_px
+	if battle_hud and battle_hud.has_method("apply_safe_area"):
+		battle_hud.apply_safe_area(top_px, bottom_px, left_px, right_px)
+
+func _handle_back_request() -> bool:
+	if debug_overlay and debug_overlay.visible and debug_overlay.main_panel and debug_overlay.main_panel.visible:
+		debug_overlay._collapse()
+		return true
+	if battle_hud and battle_hud.visible:
+		if battle_hud.cam_debug_panel and battle_hud.cam_debug_panel.visible:
+			battle_hud._close_camera_debug_panel()
+			return true
+		if battle_hud.debug_panel and battle_hud.debug_panel.visible:
+			battle_hud.debug_panel.visible = false
+			return true
+	if order_drawer and order_drawer.visible:
+		order_drawer._on_resume()
+		return true
+	if agent_creator_overlay and agent_creator_overlay.visible and not (character_creator_overlay and character_creator_overlay.visible):
+		agent_creator_overlay._on_close_pressed()
+		return true
+	if settings_overlay and settings_overlay.visible:
+		settings_overlay.close()
+		return true
+	if case_overlay and case_overlay.visible:
+		case_overlay.close_case_file()
+		return true
+	if sector_overlay and sector_overlay.visible:
+		sector_overlay.close()
+		return true
+	if ready_staging_overlay and ready_staging_overlay.visible:
+		ready_staging_overlay._on_cancel_pressed()
+		return true
+	if encounter_alert and encounter_alert.visible:
+		encounter_alert._on_later_pressed()
+		return true
+	if story_dialogue and story_dialogue.visible:
+		story_dialogue.close()
+		return true
+	if main_tab and main_tab.visible and main_tab.add_modal and main_tab.add_modal.visible:
+		main_tab._on_modal_cancel()
+		return true
+	if shop_tab and shop_tab.visible and shop_tab.modal and shop_tab.modal.visible:
+		shop_tab.modal.visible = false
+		return true
+	if battle_hud and battle_hud.visible and battle_hud.arena_3d and battle_hud.arena_3d.is_battle_active:
+		_on_open_order_drawer()
+		return true
+	if tab_views and tab_views.visible and int(Global.current_tab) != int(Global.Tab.MAIN):
+		switch_tab(int(Global.Tab.MAIN))
+		return true
+	return false
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_F12 or event.keycode == KEY_QUOTELEFT:
 			if debug_overlay:
 				debug_overlay.visible = not debug_overlay.visible
+				if settings_overlay and settings_overlay.has_method("set_debug_toggle_state"):
+					settings_overlay.set_debug_toggle_state(debug_overlay.visible)
+				get_viewport().set_input_as_handled()
+		elif event.keycode == KEY_ESCAPE:
+			if _handle_back_request():
 				get_viewport().set_input_as_handled()
 
 func switch_tab(tab_idx: int) -> void:
@@ -131,7 +331,9 @@ func switch_tab(tab_idx: int) -> void:
 	# Refresh active tab content
 	match tab_idx:
 		0: main_tab.refresh_all()
-		1: talk_tab._refresh_portrait("normal")
+		1:
+			talk_tab._update_header()
+			talk_tab._refresh_portrait("normal")
 		2: grid_tab.refresh_hub()
 		3: shop_tab.refresh_shop()
 		4: agent_tab.refresh_agent_tab()
@@ -159,11 +361,13 @@ func _on_open_creator() -> void:
 func _on_appearance_customized(look_dict: Dictionary) -> void:
 	Global.hero_look = look_dict
 	SaveManager.save_game()
+	if battle_hud and battle_hud.arena_3d:
+		battle_hud.arena_3d.refresh_hero_model()
 	if character_creator_overlay and character_creator_overlay.visible:
 		character_creator_overlay.resume_after_customization(look_dict)
 	else:
 		main_tab.refresh_all()
-		top_nav_bar._refresh_player_info()
+		top_nav_bar._update_all_stats()
 		agent_tab.refresh_agent_tab()
 
 func _on_start_battle_requested(config: Dictionary) -> void:
@@ -177,45 +381,63 @@ func _on_staging_confirmed(_sec_idx: int = 0, _wave_idx: int = 0, _sec_name: Str
 	_launch_battle_direct(pending_battle_config)
 
 func _on_sector_selected(arg1, arg2 = null) -> void:
-	var sector_id = "task"
-	var node_idx = 0
+	if arg2 == null:
+		var wave := int(arg1)
+		if SECTOR_WAVE_PRESETS.has(wave):
+			var preset: Dictionary = SECTOR_WAVE_PRESETS[wave].duplicate(true)
+			preset["id"] = "%s_wave_%d" % [preset["area"], wave]
+			_on_start_battle_requested(preset)
+			return
+	
+	var sector_id := "task"
+	var node_idx := 0
 	if arg2 != null:
 		sector_id = str(arg1)
 		node_idx = int(arg2)
 	else:
-		var wave = int(arg1)
-		match wave:
+		var w := int(arg1)
+		match w:
 			0, 1: sector_id = "task"
 			2: sector_id = "body"
 			3: sector_id = "memory"
 			4: sector_id = "undernet"
 			5: sector_id = "core"
 			_: sector_id = "task"
-		node_idx = wave
+		node_idx = w
 	
-	var v_id = "trojan"
-	if sector_id == "body": v_id = "phishing"
-	elif sector_id == "memory": v_id = "mothball"
-	elif sector_id == "undernet": v_id = "lacuna"
+	var db_sector_id := "boss" if sector_id == "core" else sector_id
+	var sec: Dictionary = VirusDatabase.get_sector(db_sector_id)
+	var nets: Array = sec.get("nets", [])
+	var net: Dictionary = nets[node_idx % nets.size()] if not nets.is_empty() else {}
+	var is_boss := bool(net.get("boss", false))
 	
-	var config = {
+	var config := {
 		"id": "%s_node_%d" % [sector_id, node_idx],
-		"area": sector_id,
-		"name": "%s NODE %d" % [sector_id.to_upper(), node_idx + 1],
-		"enemies": [[v_id, 4, 1]],
-		"traps": {},
-		"reward": "Cannon",
+		"area": "core" if sector_id == "boss" else sector_id,
+		"name": str(net.get("name", "%s NODE %d" % [sector_id.to_upper(), node_idx + 1])),
+		"enemies": net.get("enemies", [["trojan", 4, 1]]).duplicate(true),
+		"traps": net.get("traps", {}).duplicate(true),
+		"reward": str(net.get("reward", "Cannon")),
+		"boss": is_boss,
+		"wave": 4 if is_boss else (node_idx % 4),
+		"wave_key": str(node_idx),
 		"tokens": 30 + node_idx * 10,
 		"exp": 60 + node_idx * 15
 	}
 	_on_start_battle_requested(config)
 
 func _launch_battle_direct(config: Dictionary) -> void:
+	last_battle_config = config.duplicate(true)
 	if port_in_overlay:
 		port_in_overlay.play_port_in(config.get("name", "Task Sector"), func():
 			tab_views.visible = false
 			top_nav_bar.visible = false
 			battle_hud.start_battle(config)
+			if battle_hud and battle_hud.arena_3d:
+				battle_hud.arena_3d.set_paused(true)
+		, func():
+			if battle_hud and battle_hud.arena_3d and not (order_drawer and order_drawer.visible):
+				battle_hud.arena_3d.set_paused(false)
 		)
 	else:
 		tab_views.visible = false
@@ -223,56 +445,123 @@ func _launch_battle_direct(config: Dictionary) -> void:
 		battle_hud.start_battle(config)
 
 func _on_battle_finished(victory: bool, rewards: Dictionary) -> void:
+	get_tree().paused = false
+	if order_drawer:
+		order_drawer.visible = false
+	if battle_hud and battle_hud.arena_3d:
+		battle_hud.arena_3d.set_paused(false)
 	battle_hud.visible = false
+
+	var is_tut := bool(rewards.get("is_tutorial", last_battle_config.get("is_tutorial", false)))
+	var is_sandbox := bool(rewards.get("is_sandbox", last_battle_config.get("is_sandbox", false)))
+
+	if victory and is_tut:
+		for ti in range(Global.todos.size()):
+			if Global.todos[ti].get("id") == "t2" and not Global.todos[ti].get("done", false):
+				Global.toggle_todo(ti)
+				break
+
+	if victory and not is_sandbox:
+		var wave_key := str(rewards.get("wave_key", last_battle_config.get("wave_key", "")))
+		if wave_key != "":
+			Global.record_wave_rank(wave_key, str(rewards.get("buster_rank", "7")))
+		var target_scrap := str(rewards.get("scrap", last_battle_config.get("scrap", "")))
+		if target_scrap != "" and not Global.scraps_found.has(target_scrap):
+			Global.unlock_scrap(target_scrap)
+		elif not is_tut:
+			var cur_ch := int(Global.p2.get("story_chapter", 1))
+			for sc in CaseFileController.ALL_SCRAPS:
+				if int(sc["ch"]) <= cur_ch and not Global.scraps_found.has(sc["id"]):
+					Global.unlock_scrap(sc["id"])
+					break
+		var next_ch := int(rewards.get("next_chapter", last_battle_config.get("next_chapter", 0)))
+		if next_ch > int(Global.p2.get("story_chapter", 1)):
+			Global.p2["story_chapter"] = mini(6, next_ch)
+			SaveManager.save_game()
+
 	if victory and victory_banner:
-		victory_banner.show_victory(0, 1, rewards.get("tokens", 25), rewards.get("drop", ""), true, "S", {
-			"exp": rewards.get("exp", 50),
-			"damage": 0,
-			"moves": 6,
-			"time": 8.5
+		var is_boss := bool(rewards.get("is_boss", last_battle_config.get("boss", false)))
+		var wave := int(rewards.get("wave", last_battle_config.get("wave", 0)))
+		victory_banner.show_victory(wave, 1, int(rewards.get("tokens", 0)), str(rewards.get("drop", "")), is_boss, str(rewards.get("buster_rank", "7")), {
+			"exp": rewards.get("exp", 0),
+			"rank_mult": rewards.get("rank_mult", 1.0),
+			"lvl_res": rewards.get("lvl_res", {"leveled_up": false, "new_level": Global.level, "hp_gained": 0}),
+			"name": str(rewards.get("name", last_battle_config.get("name", "Tensor Sector"))),
+			"is_tutorial": is_tut,
+			"damage": rewards.get("damage", 0),
+			"moves": rewards.get("moves", 0),
+			"time": rewards.get("time", 0.0),
+			"parries": rewards.get("parries", 0),
+			"counters": rewards.get("counters", 0)
 		})
 	elif not victory and victory_banner:
 		victory_banner.show_defeat()
 	else:
 		_on_victory_banner_closed()
 
+func _on_victory_banner_continue() -> void:
+	var was_defeat := false
+	if victory_banner:
+		was_defeat = victory_banner.is_defeat_mode
+		victory_banner.visible = false
+	if Global.hp <= 0:
+		Global.heal_hp(Global.max_hp)
+		SaveManager.save_game()
+	if not last_battle_config.is_empty() and (not bool(last_battle_config.get("is_tutorial", false)) or was_defeat):
+		_launch_battle_direct(last_battle_config.duplicate(true))
+	else:
+		_on_victory_banner_closed()
+
 func _on_victory_banner_closed() -> void:
 	if victory_banner:
 		victory_banner.visible = false
+	if Global.hp <= 0:
+		Global.heal_hp(Global.max_hp)
+		SaveManager.save_game()
 	tab_views.visible = true
 	top_nav_bar.visible = true
 	switch_tab(int(Global.current_tab))
 
 func _on_open_order_drawer() -> void:
+	if not order_drawer or order_drawer.visible:
+		return
 	if battle_hud and battle_hud.arena_3d:
 		battle_hud.arena_3d.set_paused(true)
+	get_tree().paused = true
 	order_drawer.open(battle_hud.current_hand)
 
 func _on_order_drawer_resumed() -> void:
+	get_tree().paused = false
 	if battle_hud and battle_hud.arena_3d:
 		battle_hud.arena_3d.set_paused(false)
 
 func _on_virus_alert(virus_name: String, lvl: int) -> void:
+	_last_alert_virus = virus_name.to_lower()
+	_last_alert_level = lvl
 	if encounter_alert:
-		encounter_alert.trigger_alert(0, lvl - 1, virus_name.to_upper() + " SECTOR")
+		encounter_alert.trigger_alert(0, maxi(0, lvl - 1), virus_name.to_upper() + " SECTOR")
 
 func _on_alert_port_in(_sec_idx: int = 0, _wave_idx: int = 0) -> void:
-	var config = {
+	var enemies := [["trojan", 4, 1], ["worm", 5, 0]]
+	var title := "TROJAN QUARANTINE"
+	var traps := {"0,2": "heal"}
+	var reward := "Spread"
+	if _last_alert_level > 1 and _last_alert_virus != "trojan" and VirusDatabase.TYPES.has(_last_alert_virus):
+		enemies = [[_last_alert_virus, 4, 1]]
+		title = "%s QUARANTINE" % _last_alert_virus.to_upper()
+		traps = {"1,1": "spike", "0,2": "heal"}
+	var config := {
 		"id": "alert_encounter",
 		"area": "task",
-		"name": "QUARANTINE ENCOUNTER",
-		"enemies": [["trojan", 4, 1]],
-		"traps": {},
-		"reward": "Spread",
+		"name": title,
+		"enemies": enemies,
+		"traps": traps,
+		"reward": reward,
+		"scrap": "s03",
 		"tokens": 35,
 		"exp": 70
 	}
 	_on_start_battle_requested(config)
-
-func _on_boot_completed() -> void:
-	boot_splash_overlay.visible = false
-	character_creator_overlay.visible = true
-	character_creator_overlay.start_creator()
 
 func _on_customization_completed(look_dict: Dictionary, op_name: String = "", ag_name: String = "") -> void:
 	character_creator_overlay.visible = false
@@ -285,6 +574,9 @@ func _on_customization_completed(look_dict: Dictionary, op_name: String = "", ag
 		Global.persona_name = ag_name
 	Global.setup_done = true
 	SaveManager.save_game()
+	tab_views.visible = true
+	top_nav_bar.visible = true
+	top_nav_bar._update_all_stats()
 	switch_tab(int(Global.Tab.MAIN))
 
 func _on_onboarding_tutorial() -> void:
@@ -306,9 +598,6 @@ func _on_onboarding_tutorial() -> void:
 
 func replay_setup() -> void:
 	Global.setup_done = false
-	if boot_splash_overlay:
-		boot_splash_overlay.visible = true
-		boot_splash_overlay.start_boot()
-	elif character_creator_overlay:
+	if character_creator_overlay:
 		character_creator_overlay.visible = true
 		character_creator_overlay.start_creator()

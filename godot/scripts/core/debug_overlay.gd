@@ -59,6 +59,7 @@ func _ready() -> void:
 	if deck_btn: deck_btn.pressed.connect(_open_deck_builder)
 	if sector_dbg_btn: sector_dbg_btn.pressed.connect(_open_sector_nav)
 
+	_add_hero_model_button()
 	_collapse()
 	log_event("Debug Terminal initialized on S24+.")
 	log_event("Resolution: %dx%d | Renderer: %s" % [DisplayServer.window_get_size().x, DisplayServer.window_get_size().y, RenderingServer.get_rendering_device() if RenderingServer.has_method("get_rendering_device") else "GLES3"])
@@ -83,11 +84,59 @@ func log_event(text: String) -> void:
 
 func _expand() -> void:
 	min_pill.visible = false
+	_sync_hero_button()
 	main_panel.visible = true
 
 func _collapse() -> void:
 	min_pill.visible = true
 	main_panel.visible = false
+
+## Debug button: switch the battle hero between the player's custom look and the fixed IRIS model.
+func _add_hero_model_button() -> void:
+	var grid := godmode_btn.get_parent()
+	var b := Button.new()
+	b.name = "HeroModelBtn"
+	b.text = "Hero: CUSTOM"
+	b.custom_minimum_size = godmode_btn.custom_minimum_size
+	b.size_flags_horizontal = godmode_btn.size_flags_horizontal
+	grid.add_child(b)
+	b.pressed.connect(func():
+		if not main_controller:
+			main_controller = get_tree().current_scene as MainController
+		if not main_controller or not main_controller.battle_hud or not main_controller.battle_hud.arena_3d:
+			log_event("Hero switch: arena not found")
+			return
+		var arena = main_controller.battle_hud.arena_3d
+		var to_iris: bool = arena.hero_model_mode == "custom"
+		arena.set_hero_model("iris" if to_iris else "custom")
+		b.text = "Hero: IRIS" if to_iris else "Hero: CUSTOM"
+		log_event("Battle hero model: %s" % ("IRIS" if to_iris else "CUSTOM look"))
+	)
+	var r := Button.new()
+	r.text = "Random look"
+	r.custom_minimum_size = godmode_btn.custom_minimum_size
+	r.size_flags_horizontal = godmode_btn.size_flags_horizontal
+	grid.add_child(r)
+	r.pressed.connect(func():
+		if not main_controller:
+			main_controller = get_tree().current_scene as MainController
+		if not main_controller or not main_controller.battle_hud or not main_controller.battle_hud.arena_3d:
+			log_event("Random look: arena not found")
+			return
+		log_event(main_controller.battle_hud.arena_3d.debug_random_look())
+		b.text = "Hero: CUSTOM"
+	)
+
+## Keep the Hero button text in step with the arena (the battle panel can change it too).
+func _sync_hero_button() -> void:
+	_refresh_god_button()
+	var b := main_panel.find_child("HeroModelBtn", true, false) as Button
+	if not b:
+		return
+	if not main_controller:
+		main_controller = get_tree().current_scene as MainController
+	if main_controller and main_controller.battle_hud and main_controller.battle_hud.arena_3d:
+		b.text = "Hero: CUSTOM" if main_controller.battle_hud.arena_3d.hero_model_mode == "custom" else "Hero: IRIS"
 
 func _on_add_tokens() -> void:
 	Global.award_tokens(500, "Debug Cheat")
@@ -98,10 +147,15 @@ func _on_heal() -> void:
 	log_event("HP Restored to full (%d/%d)" % [Global.hp, Global.max_hp])
 
 func _on_toggle_godmode() -> void:
-	is_godmode = !is_godmode
-	godmode_btn.text = "🛡️ God: ON" if is_godmode else "🛡️ God: OFF"
-	godmode_btn.modulate = Color(1.4, 1.3, 0.4) if is_godmode else Color.WHITE
+	is_godmode = not Global.god_mode
+	Global.god_mode = is_godmode
+	_refresh_god_button()
 	log_event("Godmode toggled: %s" % ("ENABLED" if is_godmode else "DISABLED"))
+
+func _refresh_god_button() -> void:
+	is_godmode = Global.god_mode
+	godmode_btn.text = "God: ON" if is_godmode else "God: OFF"
+	godmode_btn.modulate = Color(1.4, 1.3, 0.4) if is_godmode else Color.WHITE
 
 func _on_copy_logs() -> void:
 	var full_text = "\n".join(_logs)
@@ -118,22 +172,36 @@ func _warp_to_wave(wave_idx: int) -> void:
 
 	if main_controller:
 		var v_id = "trojan"
-		if wave_idx == 1: v_id = "phishing"
-		elif wave_idx == 2: v_id = "mothball"
-		elif wave_idx >= 3: v_id = "lacuna"
+		var is_boss := false
+		match wave_idx:
+			1: v_id = "phishing"
+			2:
+				v_id = "mothball"
+				is_boss = true
+			3:
+				v_id = "lacuna"
+				is_boss = true
+			4:
+				v_id = "nightjar"
+				is_boss = true
+			5:
+				v_id = "undone"
+				is_boss = true
 
 		var config = {
 			"id": "warp_wave_%d" % wave_idx,
-			"area": "task",
+			"area": "core" if wave_idx >= 5 else "task",
 			"name": "DEBUG 2.5D WAVE %d" % (wave_idx + 1),
 			"enemies": [[v_id, 4, 1]],
 			"traps": {},
 			"reward": "Cannon",
+			"boss": is_boss,
+			"is_sandbox": true,
 			"tokens": 40 + wave_idx * 10,
 			"exp": 80 + wave_idx * 20
 		}
 		main_controller._launch_battle_direct(config)
-		log_event("Warped directly to 2.5D Wave %d!" % (wave_idx + 1))
+		log_event("Warped directly to 2.5D Wave %d (%s)!" % [wave_idx + 1, v_id.to_upper()])
 		_collapse()
 
 func _play_story(ch_id: int) -> void:
@@ -145,10 +213,13 @@ func _play_story(ch_id: int) -> void:
 
 func _open_deck_builder() -> void:
 	_collapse()
-	var folder_ui = get_tree().root.find_child("FolderOverlay", true, false)
-	if folder_ui and folder_ui.has_method("open_folder"):
-		folder_ui.open_folder()
-		log_event("Opened Folder Deck Builder")
+	if not main_controller:
+		main_controller = get_tree().current_scene as MainController
+	if main_controller:
+		main_controller.switch_tab(int(Global.Tab.AGENT))
+		if main_controller.agent_tab:
+			main_controller.agent_tab._switch_page(2)
+		log_event("Opened Agent Loadouts Editor")
 
 func _open_sector_nav() -> void:
 	_collapse()

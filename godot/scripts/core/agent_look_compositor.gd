@@ -8,8 +8,8 @@ class_name AgentLookCompositor
 ## 4. Dynamically Builds the 26-Frame (149x133) Articulated Cybernetic / Tron Combat SpriteFrames
 
 const MANIFEST_PATH = "res://assets/sprites/creator/parts.json"
-const IRIS_BATTLE_SHEET = "res://assets/sprites/iris_tensorgrid.png"
-const IRIS_SOUTH_PATH = "res://assets/sprites/iris_px_south.png"
+const IRIS_BATTLE_SHEET = "res://assets/sprites/agent/iris/iris_tensorgrid.png"
+const IRIS_SOUTH_PATH = "res://assets/sprites/agent/iris/iris_px_south.png"
 
 const B_FW: int = 149
 const B_FH: int = 133
@@ -163,7 +163,7 @@ static func normalize(raw_look: Dictionary) -> Dictionary:
 	# Normalize color keys (support both camelCase from JS and snake_case from GDScript)
 	var col_keys = [
 		["skin", "skin", "light"],
-		["hairColor", "hair_color", "obsidian"],
+		["hairColor", "hair_color", "midnight"],
 		["eyes", "eyes", "teal"],
 		["outfitColor", "outfit_color", "navy"]
 	]
@@ -182,15 +182,22 @@ static func normalize(raw_look: Dictionary) -> Dictionary:
 			# Map legacy hex hair color to closest manifest palette ID
 			var h_low = raw_v.to_lower()
 			if "00e5ff" in h_low or "00ffff" in h_low:
-				matched_id = "cyan"
+				matched_id = "midnight"
 			elif "ffd" in h_low or "ff0" in h_low or "d9" in h_low:
 				matched_id = "blonde"
 			elif "ff3" in h_low or "ff2" in h_low or "e0" in h_low:
-				matched_id = "auburn"
+				matched_id = "red"
 			elif "e8" in h_low or "f0" in h_low or "fff" in h_low:
 				matched_id = "silver"
 			else:
-				matched_id = "obsidian"
+				matched_id = "black"
+			# Keep only ids this colour key really has
+			var in_list := false
+			for x in l:
+				if x.get("id", "") == matched_id:
+					in_list = true
+			if not in_list:
+				matched_id = ""
 		if matched_id == "":
 			matched_id = l[0].get("id", def_v) if not l.is_empty() else def_v
 		out[js_k] = matched_id
@@ -518,7 +525,12 @@ static func _b_draw_capsule(img: Image, x0: float, y0: float, x1: float, y1: flo
 				var c = col_top if ny < -0.55 else (col_bot if ny > 0.65 else col_mid)
 				_b_put_px(img, xx, yy, c)
 
+## The hex ring under the feet is off: the arena tiles already glow, and the ring clipped against the tile edges.
+const B_DRAW_FLOOR_PAD: bool = false
+
 static func _b_draw_tron_floor_pad(img: Image, cx: int, cy: int, phase: int, intense: bool) -> void:
+	if not B_DRAW_FLOOR_PAD:
+		return
 	var rx = 26 + (2 if intense else 0)
 	var ry = 6 + (1 if intense else 0)
 	var pts = [
