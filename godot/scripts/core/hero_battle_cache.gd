@@ -7,7 +7,7 @@ class_name HeroBattleCache
 ## Use get_frames(look) in place of AgentLookCompositor.compose_battle_frames(look).
 
 ## Bump this when the battle art or the composer code changes, so old cache files are ignored.
-const ART_VERSION: int = 2
+const ART_VERSION: int = 3
 const CACHE_DIR: String = "user://hero_cache"
 const KEEP_FILES: int = 4
 const PARTS_JSON: String = "res://assets/sprites/creator/parts.json"
@@ -51,10 +51,21 @@ static func get_frames(raw_look: Dictionary) -> SpriteFrames:
 
 	var path := "%s/hero_battle_%s.png" % [CACHE_DIR, key]
 	var frames: SpriteFrames = _load_from_disk(path)
+	var layered := _layered_preset(raw_look)
 	if frames != null:
 		last_source = "disk"
-		last_is_art = false
-	else:
+		last_is_art = not layered.is_empty()
+	elif not layered.is_empty():
+		# Hand-drawn layers (bald body + hair) with the player's hair colour, cached on disk like the rest.
+		var strip := _compose_layered(raw_look, layered)
+		if strip != null:
+			frames = _build_from_strip(ImageTexture.create_from_image(strip))
+			DirAccess.make_dir_recursive_absolute(CACHE_DIR)
+			if strip.save_png(path) == OK:
+				_prune(path)
+			last_source = "built"
+			last_is_art = true
+	if frames == null:
 		frames = AgentLookCompositor.compose_battle_frames(raw_look)
 		_save_to_disk(frames, path)
 		# This class keeps its own copy and the disk file, so drop the composer's duplicate (about 2 MB per look).
@@ -64,6 +75,8 @@ static func get_frames(raw_look: Dictionary) -> SpriteFrames:
 
 	if _mem.size() > 3:
 		_mem.clear()
+	if last_is_art:
+		_art_keys[key] = true
 	_mem[key] = frames
 	last_ms = Time.get_ticks_msec() - t0
 	return frames
@@ -105,13 +118,87 @@ static func _build_from_strip(tex: Texture2D) -> SpriteFrames:
 ## when the player's body, outfit and hair match its preset (face and colours are ignored). Any other look
 ## keeps the code-drawn sprite. Strip layout: 26 frames of 149x133 side by side.
 const ART_PRESETS: Array = [
-	{"body": "base", "outfit": "f_combat", "hair": "long", "file": "res://assets/sprites/agent/battle/base_f_combat_long.png"},
+	{"body": "base", "outfit": "f_combat", "hair": "long", "hair_color": "silver", "file": "res://assets/sprites/agent/battle/base_f_combat_long.png"},
 ]
+
+## Layered hand-drawn art: bald body+outfit strip and a hair strip drawn on the same frames. The hair is
+## recoloured from the look's hairColor ramp, then laid over the body. Other hair colours of the same preset use this.
+const LAYERED_PRESETS: Array = [
+	{
+		"body": "base", "outfit": "f_combat", "hair": "long",
+		"bald": "res://assets/sprites/agent/battle/base_f_combat_bald.png",
+		"hair_file": "res://assets/sprites/agent/battle/hair_long_f_combat.png",
+	},
+]
+## Hair strip pixels darker than this keep their colour (outline), the 1 px rim colour is never recoloured.
+const HAIR_KEEP_LUM: float = 0.30
+const HAIR_LUM_DARK: float = 0.38
+const HAIR_LUM_LIGHT: float = 0.95
+const RIM_RGB: Array = [215, 242, 255]
+
+static func _layered_preset(raw_look: Dictionary) -> Dictionary:
+	var look: Dictionary = AgentLookCompositor.normalize(raw_look)
+	for preset in LAYERED_PRESETS:
+		if str(look.get("body", "")) == preset["body"] and str(look.get("outfit", "")) == preset["outfit"] and str(look.get("hair", "")) == preset["hair"]:
+			if ResourceLoader.exists(preset["bald"]) and ResourceLoader.exists(preset["hair_file"]):
+				return preset
+	return {}
+
+static func _compose_layered(raw_look: Dictionary, preset: Dictionary) -> Image:
+	var look: Dictionary = AgentLookCompositor.normalize(raw_look)
+	var want_w: int = AgentLookCompositor.B_NF * AgentLookCompositor.B_FW
+	var want_h: int = AgentLookCompositor.B_FH
+	var bald_tex := load(preset["bald"]) as Texture2D
+	var hair_tex := load(preset["hair_file"]) as Texture2D
+	if bald_tex == null or hair_tex == null:
+		return null
+	var bald: Image = bald_tex.get_image()
+	var hair: Image = hair_tex.get_image()
+	if bald == null or hair == null or bald.get_width() != want_w or bald.get_height() != want_h or hair.get_width() != want_w or hair.get_height() != want_h:
+		push_warning("[HeroBattleCache] layered strips ignored: expected %dx%d" % [want_w, want_h])
+		return null
+	bald.convert(Image.FORMAT_RGBA8)
+	hair.convert(Image.FORMAT_RGBA8)
+	var ramp: Array = []
+	for hx in AgentLookCompositor._get_targets(look).get("hair", []):
+		ramp.append(AgentLookCompositor._hex_to_color8(str(hx)))
+	if ramp.size() >= 2:
+		_recolour_hair(hair, ramp)
+	bald.blend_rect(hair, Rect2i(0, 0, want_w, want_h), Vector2i.ZERO)
+	return bald
+
+## ramp runs light to dark. Silver shades of the drawn hair map onto it by brightness.
+static func _recolour_hair(img: Image, ramp: Array) -> void:
+	var data: PackedByteArray = img.get_data()
+	var n: int = ramp.size()
+	var span: float = HAIR_LUM_LIGHT - HAIR_LUM_DARK
+	for i in range(0, data.size(), 4):
+		if data[i + 3] == 0:
+			continue
+		var r: int = data[i]
+		var g: int = data[i + 1]
+		var b: int = data[i + 2]
+		if r == RIM_RGB[0] and g == RIM_RGB[1] and b == RIM_RGB[2]:
+			continue
+		var lum: float = (0.299 * r + 0.587 * g + 0.114 * b) / 255.0
+		if lum < HAIR_KEEP_LUM:
+			continue
+		var t: float = clampf((lum - HAIR_LUM_DARK) / span, 0.0, 1.0)
+		var pos: float = (1.0 - t) * float(n - 1)
+		var lo: int = int(floor(pos))
+		var hi: int = mini(lo + 1, n - 1)
+		var c: Color = (ramp[lo] as Color).lerp(ramp[hi] as Color, pos - float(lo))
+		data[i] = int(round(c.r * 255.0))
+		data[i + 1] = int(round(c.g * 255.0))
+		data[i + 2] = int(round(c.b * 255.0))
+	img.set_data(img.get_width(), img.get_height(), false, Image.FORMAT_RGBA8, data)
 
 static func _load_handdrawn(raw_look: Dictionary) -> SpriteFrames:
 	var look: Dictionary = AgentLookCompositor.normalize(raw_look)
 	for preset in ART_PRESETS:
 		if str(look.get("body", "")) != preset["body"] or str(look.get("outfit", "")) != preset["outfit"] or str(look.get("hair", "")) != preset["hair"]:
+			continue
+		if preset.has("hair_color") and str(look.get("hairColor", "")) != str(preset["hair_color"]):
 			continue
 		var p: String = preset["file"]
 		if not ResourceLoader.exists(p):
