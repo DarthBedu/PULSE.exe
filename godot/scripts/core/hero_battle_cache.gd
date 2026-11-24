@@ -7,7 +7,7 @@ class_name HeroBattleCache
 ## Use get_frames(look) in place of AgentLookCompositor.compose_battle_frames(look).
 
 ## Bump this when the battle art or the composer code changes, so old cache files are ignored.
-const ART_VERSION: int = 3
+const ART_VERSION: int = 4
 const CACHE_DIR: String = "user://hero_cache"
 const KEEP_FILES: int = 4
 const PARTS_JSON: String = "res://assets/sprites/creator/parts.json"
@@ -128,6 +128,11 @@ const LAYERED_PRESETS: Array = [
 		"body": "base", "outfit": "f_combat", "hair": "long",
 		"bald": "res://assets/sprites/agent/battle/base_f_combat_bald.png",
 		"hair_file": "res://assets/sprites/agent/battle/hair_long_f_combat.png",
+	},
+	{
+		"body": "base", "outfit": "f_hoodie", "hair": "long",
+		"bald": "res://assets/sprites/agent/battle/base_f_hoodie_bald.png",
+		"hair_file": "res://assets/sprites/agent/battle/hair_long_f_hoodie.png",
 	},
 ]
 ## Hair strip pixels darker than this keep their colour (outline), the 1 px rim colour is never recoloured.

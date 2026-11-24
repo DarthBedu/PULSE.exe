@@ -7,9 +7,15 @@ func _init() -> void:
 	var colours: Array = AgentLookCompositor.list_for("hairColor")
 	var fails := 0
 	var thumbs: Array = []
-	for c in colours:
+	var jobs: Array = []
+	for outfit in ["f_combat", "f_hoodie"]:
+		for c in colours:
+			jobs.append([outfit, c])
+	for job in jobs:
+		var c = job[1]
 		var cid: String = str(c.get("id", ""))
-		var look := {"body": "base", "outfit": "f_combat", "hair": "long", "hairColor": cid}
+		var look := {"body": "base", "outfit": job[0], "hair": "long", "hairColor": cid}
+		print(job[0])
 		HeroBattleCache.clear_all()
 		var sf: SpriteFrames = HeroBattleCache.get_frames(look)
 		var ok := sf != null and HeroBattleCache.last_is_art
@@ -26,7 +32,7 @@ func _init() -> void:
 		HeroBattleCache.clear_memory()
 		HeroBattleCache.get_frames(look)
 		# silver uses the whole hand-drawn strip directly (source "art"); every other colour is cached on disk
-		var expect_src := "art" if cid == "silver" else "disk"
+		var expect_src := "art" if (cid == "silver" and job[0] == "f_combat") else "disk"
 		if HeroBattleCache.last_source != expect_src or not HeroBattleCache.last_is_art:
 			fails += 1
 			print("  FAIL: expected disk + art, got %s %s" % [HeroBattleCache.last_source, str(HeroBattleCache.last_is_art)])
