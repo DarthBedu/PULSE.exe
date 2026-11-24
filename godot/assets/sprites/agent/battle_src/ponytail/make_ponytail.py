@@ -124,7 +124,7 @@ def main():
         f = make(i)
         f.save(os.path.join(H, 'ponytail_%02d.png' % i))
         strip.paste(f, (i * FW, 0))
-    for outfit in ('f_combat', 'f_hoodie'):
+    for outfit in ('f_combat', 'f_hoodie', 'f_coat'):
         bald = Image.open(os.path.join(OUT, 'base_%s_bald.png' % outfit)).convert('RGBA')
         add_rim(strip, blockers=bald).save(os.path.join(OUT, 'hair_ponytail_%s.png' % outfit))
         print('wrote hair_ponytail_%s.png' % outfit)

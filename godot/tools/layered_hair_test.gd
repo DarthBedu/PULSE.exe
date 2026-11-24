@@ -8,7 +8,7 @@ func _init() -> void:
 	var fails := 0
 	var thumbs: Array = []
 	var jobs: Array = []
-	for outfit in ["f_combat", "f_hoodie"]:
+	for outfit in ["f_combat", "f_hoodie", "f_coat"]:
 		for hair_id in ["long", "ponytail"]:
 			for c in colours:
 				jobs.append([outfit, c, hair_id])
