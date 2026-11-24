@@ -7,7 +7,7 @@ class_name HeroBattleCache
 ## Use get_frames(look) in place of AgentLookCompositor.compose_battle_frames(look).
 
 ## Bump this when the battle art or the composer code changes, so old cache files are ignored.
-const ART_VERSION: int = 6
+const ART_VERSION: int = 7
 const CACHE_DIR: String = "user://hero_cache"
 const KEEP_FILES: int = 4
 const PARTS_JSON: String = "res://assets/sprites/creator/parts.json"
@@ -184,13 +184,58 @@ static func _compose_layered(raw_look: Dictionary, preset: Dictionary) -> Image:
 		return null
 	bald.convert(Image.FORMAT_RGBA8)
 	hair.convert(Image.FORMAT_RGBA8)
+	var targets: Dictionary = AgentLookCompositor._get_targets(look)
+	var mask_path: String = "res://assets/sprites/agent/battle/mask_%s.png" % str(look.get("outfit", ""))
+	if ResourceLoader.exists(mask_path):
+		var mask_tex := load(mask_path) as Texture2D
+		var mask: Image = mask_tex.get_image() if mask_tex != null else null
+		if mask != null and mask.get_width() == want_w and mask.get_height() == want_h:
+			mask.convert(Image.FORMAT_RGBA8)
+			_recolour_outfit(bald, mask, targets.get("outfit", []), targets.get("accent", []))
 	var ramp: Array = []
-	for hx in AgentLookCompositor._get_targets(look).get("hair", []):
+	for hx in targets.get("hair", []):
 		ramp.append(AgentLookCompositor._hex_to_color8(str(hx)))
 	if ramp.size() >= 2:
 		_recolour_hair(hair, ramp)
 	bald.blend_rect(hair, Rect2i(0, 0, want_w, want_h), Vector2i.ZERO)
 	return bald
+
+## The mask marks the code-drawn outfit pixels: R = position on the outfit ramp (0 light .. 255 dark),
+## B = 0 outfit ramp, 100 accent bright, 200 accent, 255 accent dark. Both ramps run light to dark.
+static func _recolour_outfit(img: Image, mask: Image, outfit_hex: Array, accent_hex: Array) -> void:
+	if outfit_hex.size() < 2:
+		return
+	var ramp: Array = []
+	for hx in outfit_hex:
+		ramp.append(AgentLookCompositor._hex_to_color8(str(hx)))
+	var acc_a: Color = Color(0.37, 0.96, 1.0)
+	var acc_b: Color = Color(0.05, 0.35, 0.43)
+	if accent_hex.size() >= 2:
+		acc_a = AgentLookCompositor._hex_to_color8(str(accent_hex[0]))
+		acc_b = AgentLookCompositor._hex_to_color8(str(accent_hex[1]))
+	var data: PackedByteArray = img.get_data()
+	var md: PackedByteArray = mask.get_data()
+	var n: int = ramp.size()
+	for i in range(0, mini(data.size(), md.size()), 4):
+		if md[i + 3] == 0 or data[i + 3] == 0:
+			continue
+		var kind: int = md[i + 2]
+		var c: Color
+		if kind >= 250:
+			c = acc_b
+		elif kind >= 190:
+			c = acc_a
+		elif kind >= 90:
+			c = acc_a.lerp(Color.WHITE, 0.45)
+		else:
+			var pos: float = float(md[i]) / 255.0 * float(n - 1)
+			var lo: int = int(floor(pos))
+			var hi: int = mini(lo + 1, n - 1)
+			c = (ramp[lo] as Color).lerp(ramp[hi] as Color, pos - float(lo))
+		data[i] = int(round(c.r * 255.0))
+		data[i + 1] = int(round(c.g * 255.0))
+		data[i + 2] = int(round(c.b * 255.0))
+	img.set_data(img.get_width(), img.get_height(), false, Image.FORMAT_RGBA8, data)
 
 ## ramp runs light to dark. Silver shades of the drawn hair map onto it by brightness.
 static func _recolour_hair(img: Image, ramp: Array) -> void:
