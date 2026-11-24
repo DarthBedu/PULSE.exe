@@ -2,6 +2,10 @@ extends Control
 
 signal battle_finished(victory: bool, rewards: Dictionary)
 signal open_order_drawer_requested
+signal pause_requested
+signal pause_resumed
+signal restart_battle_requested
+signal retreat_battle_requested
 
 @onready var root_vbox: VBoxContainer = $RootVBox
 @onready var vp_cont: SubViewportContainer = $RootVBox/ViewportContainer
@@ -9,7 +13,7 @@ signal open_order_drawer_requested
 @onready var arena_3d: TensorArena25D = $RootVBox/ViewportContainer/SubViewport/Arena25D
 
 # Top Status Bar
-@onready var btn_order: Button = $RootVBox/TopBar/HBox/OrderBtn
+@onready var btn_pause: Button = $RootVBox/TopBar/HBox/PauseBtn
 @onready var compute_bar: ProgressBar = $RootVBox/TopBar/HBox/ComputeContainer/ComputeBar
 @onready var compute_status: Label = $RootVBox/TopBar/HBox/ComputeContainer/ComputeStatus
 @onready var debug_btn: Button = $RootVBox/TopBar/HBox/DebugBtn
@@ -21,16 +25,29 @@ signal open_order_drawer_requested
 @onready var threat_label: Label = $RootVBox/StatusStrip/HBox/ThreatBadge/ThreatLabel
 @onready var threat_bar: ProgressBar = $RootVBox/StatusStrip/HBox/ThreatBadge/ThreatBar
 
-# D-Pad Controls
-@onready var btn_up: Button = $RootVBox/Controls/HBox/DPadWrap/DPad/BtnUp
-@onready var btn_down: Button = $RootVBox/Controls/HBox/DPadWrap/DPad/BtnDown
-@onready var btn_left: Button = $RootVBox/Controls/HBox/DPadWrap/DPad/BtnLeft
-@onready var btn_right: Button = $RootVBox/Controls/HBox/DPadWrap/DPad/BtnRight
+# Bottom Combat Deck Actions (D-Pad removed: direct tap & swipe on arena move hero)
+@onready var btn_cast_prompt: Button = $RootVBox/Controls/DeckVBox/PromptRow/CastPromptBtn
+@onready var btn_order: Button = $RootVBox/Controls/DeckVBox/PromptRow/OrderBtn
+@onready var btn_guard: Button = $RootVBox/Controls/DeckVBox/CombatRow/GuardBtn
+@onready var btn_shoot: Button = $RootVBox/Controls/DeckVBox/CombatRow/ShootBtn
 
-# Actions
-@onready var btn_cast_prompt: Button = $RootVBox/Controls/HBox/RightActionsWrap/RightActions/CastPromptBtn
-@onready var btn_shoot: Button = $RootVBox/Controls/HBox/RightActionsWrap/RightActions/ShootBtn
-@onready var btn_guard: Button = $RootVBox/Controls/HBox/RightActionsWrap/RightActions/GuardBtn
+# Viewport Parry Timing Overlay
+@onready var parry_overlay: Control = get_node_or_null("ParryOverlay")
+@onready var parry_edge_flash: Panel = get_node_or_null("ParryOverlay/ParryEdgeFlash")
+@onready var parry_cue_banner: Panel = get_node_or_null("ParryOverlay/ParryCueBanner")
+@onready var parry_cue_label: Label = get_node_or_null("ParryOverlay/ParryCueBanner/ParryCueLabel")
+@onready var parry_zone_rect: ColorRect = get_node_or_null("ParryOverlay/ParryCueBanner/ParryTimingBar/ParryZoneRect")
+@onready var parry_fill_rect: ColorRect = get_node_or_null("ParryOverlay/ParryCueBanner/ParryTimingBar/TimeFillRect")
+@onready var parry_zone_divider: ColorRect = get_node_or_null("ParryOverlay/ParryCueBanner/ParryTimingBar/ZoneDivider")
+
+# Pause Overlay
+@onready var pause_overlay: Control = get_node_or_null("PauseOverlay")
+@onready var pause_card: PanelContainer = get_node_or_null("PauseOverlay/Center/PauseCard")
+@onready var pause_sector_label: Label = get_node_or_null("PauseOverlay/Center/PauseCard/Margin/VBox/PauseSectorLabel")
+@onready var btn_pause_resume: Button = get_node_or_null("PauseOverlay/Center/PauseCard/Margin/VBox/ResumeBtn")
+@onready var btn_pause_order: Button = get_node_or_null("PauseOverlay/Center/PauseCard/Margin/VBox/PauseOrderBtn")
+@onready var btn_pause_restart: Button = get_node_or_null("PauseOverlay/Center/PauseCard/Margin/VBox/RestartBtn")
+@onready var btn_pause_retreat: Button = get_node_or_null("PauseOverlay/Center/PauseCard/Margin/VBox/RetreatBtn")
 
 # Cyber Battle Debug Panel
 @onready var debug_panel: Panel = get_node_or_null("DebugPanel")
@@ -50,6 +67,15 @@ var _cast_tag_lbl: Label = null
 var _cast_name_lbl: Label = null
 var _cast_dmg_lbl: Label = null
 var _last_cast_ready: bool = false
+var _current_threat_name: String = ""
+var _guard_cd_bar: ProgressBar = null
+var _guard_cd_fill: StyleBoxFlat = null
+var _guard_parry_ring: Panel = null
+var _shoot_charge_bar: ProgressBar = null
+var _shoot_charge_fill: StyleBoxFlat = null
+var _parry_flash_timer: float = 0.0
+var _parry_banner_sb: StyleBoxFlat = null
+var _parry_edge_sb: StyleBoxFlat = null
 
 # Live Manual Camera Debug Controller
 var cam_debug_panel: Panel = null
@@ -60,26 +86,69 @@ var _cam_readout_lbl: Label = null
 var _syncing_cam_ui: bool = false
 var _cam_paused_battle: bool = false
 
-func _ready() -> void:
-	_init_cast_prompt_btn()
+var _dbg_taps: Array = []
 
-	# Responsive D-Pad bindings (Instant on touch down) - 3rd Person Orientation
-	if btn_up: btn_up.button_down.connect(func():
-		arena_3d.step_hero(1, 0) # Move forward towards enemy
-		_punch_btn(btn_up)
-	)
-	if btn_down: btn_down.button_down.connect(func():
-		arena_3d.step_hero(-1, 0) # Move backward towards camera
-		_punch_btn(btn_down)
-	)
-	if btn_left: btn_left.button_down.connect(func():
-		arena_3d.step_hero(0, -1) # Move to left lane
-		_punch_btn(btn_left)
-	)
-	if btn_right: btn_right.button_down.connect(func():
-		arena_3d.step_hero(0, 1) # Move to right lane
-		_punch_btn(btn_right)
-	)
+## UI redesign pass (mockup "Tensor Grid battle UI redesign"): thumb-zone buttons, bigger threat badge,
+## SHOOT on the left and GUARD on the right, DBG hidden (5 quick taps on the compute bar toggles it).
+func _apply_ux_layout() -> void:
+	var controls := get_node_or_null("RootVBox/Controls") as Control
+	if controls:
+		controls.custom_minimum_size = Vector2(0, 214)
+	var deck := get_node_or_null("RootVBox/Controls/DeckVBox") as VBoxContainer
+	if deck:
+		deck.add_theme_constant_override("separation", 12)
+	var row := get_node_or_null("RootVBox/Controls/DeckVBox/CombatRow") as HBoxContainer
+	if row:
+		row.custom_minimum_size = Vector2(0, 104)
+		row.add_theme_constant_override("separation", 18)
+		if btn_shoot and btn_guard and btn_shoot.get_parent() == row:
+			row.move_child(btn_shoot, 0)   # SHOOT on the left thumb, GUARD on the right
+	for b in [btn_shoot, btn_guard]:
+		if b:
+			b.custom_minimum_size = Vector2(140, 104)
+			b.add_theme_font_size_override("font_size", 18)
+	if btn_order:
+		btn_order.text = "ORDERS\ntap to think"
+		btn_order.custom_minimum_size = Vector2(124, 62)
+	var strip := get_node_or_null("RootVBox/StatusStrip") as Control
+	if strip:
+		strip.custom_minimum_size = Vector2(0, 48)
+	if threat_badge:
+		threat_badge.custom_minimum_size = Vector2(230, 42)
+	if threat_label:
+		threat_label.add_theme_font_size_override("font_size", 14)
+	# Hide DBG for players; 5 quick taps on the compute bar bring it back.
+	if debug_btn:
+		debug_btn.visible = false
+	if compute_bar:
+		compute_bar.mouse_filter = Control.MOUSE_FILTER_STOP
+		compute_bar.gui_input.connect(func(ev: InputEvent):
+			var is_press: bool = false
+			if ev is InputEventMouseButton:
+				is_press = (ev as InputEventMouseButton).pressed
+			elif ev is InputEventScreenTouch:
+				is_press = (ev as InputEventScreenTouch).pressed
+			if not is_press:
+				return
+			var now: int = Time.get_ticks_msec()
+			_dbg_taps.append(now)
+			_dbg_taps = _dbg_taps.filter(func(t): return now - int(t) < 2500)
+			if _dbg_taps.size() >= 5:
+				_dbg_taps.clear()
+				debug_btn.visible = not debug_btn.visible
+		)
+
+func _ready() -> void:
+	_apply_ux_layout()
+	_init_cast_prompt_btn()
+	_init_guard_cd_bar()
+	_init_guard_parry_ring()
+	_init_shoot_charge_bar()
+	_init_parry_overlay_styles()
+	Global.theme_changed.connect(_apply_hud_theme)
+	_apply_hud_theme(Global.theme_id)
+	resized.connect(_sync_parry_overlay_rect)
+	call_deferred("_sync_parry_overlay_rect")
 	
 	# Action buttons
 	if btn_shoot:
@@ -101,17 +170,50 @@ func _ready() -> void:
 	if btn_order:
 		btn_order.pressed.connect(func():
 			_punch_btn(btn_order)
+			clear_active_touches()
 			open_order_drawer_requested.emit()
+		)
+	if btn_pause:
+		btn_pause.pressed.connect(func():
+			_punch_btn(btn_pause)
+			SoundManager.play_select()
+			pause_requested.emit()
+		)
+	if btn_pause_resume:
+		btn_pause_resume.pressed.connect(func():
+			SoundManager.play_confirm()
+			close_pause_menu(true)
+		)
+	if btn_pause_order:
+		btn_pause_order.pressed.connect(func():
+			SoundManager.play_select()
+			close_pause_menu(false)
+			open_order_drawer_requested.emit()
+		)
+	if btn_pause_restart:
+		btn_pause_restart.pressed.connect(func():
+			SoundManager.play_confirm()
+			close_pause_menu(false)
+			restart_battle_requested.emit()
+		)
+	if btn_pause_retreat:
+		btn_pause_retreat.pressed.connect(func():
+			SoundManager.play_cancel()
+			close_pause_menu(false)
+			retreat_battle_requested.emit()
 		)
 	
 	# Viewport Touch & Swipe Gesture bindings
 	if vp_cont:
 		vp_cont.gui_input.connect(_on_viewport_gui_input)
+		vp_cont.resized.connect(_sync_parry_overlay_rect)
 	
 	# Arena events
 	if arena_3d:
 		arena_3d.player_hit.connect(_on_player_hit)
 		arena_3d.threat_telegraphed.connect(_on_threat_telegraphed)
+		if arena_3d.has_signal("parry_window_entered"):
+			arena_3d.parry_window_entered.connect(_on_parry_window_entered)
 		arena_3d.parry_success.connect(_on_parry_success)
 		arena_3d.counter_hit_triggered.connect(_on_counter_hit)
 		arena_3d.prompts_locked_changed.connect(_on_prompts_locked_changed)
@@ -139,6 +241,12 @@ func apply_safe_area(top_px: float, bottom_px: float, left_px: float, right_px: 
 		root_vbox.offset_top = top_px
 		root_vbox.offset_right = -right_px
 		root_vbox.offset_bottom = -bottom_px
+	call_deferred("_sync_parry_overlay_rect")
+
+func _sync_parry_overlay_rect() -> void:
+	if parry_overlay and vp_cont:
+		parry_overlay.position = vp_cont.position
+		parry_overlay.size = vp_cont.size
 
 func _init_cast_prompt_btn() -> void:
 	if not btn_cast_prompt:
@@ -146,15 +254,15 @@ func _init_cast_prompt_btn() -> void:
 	var hbox = HBoxContainer.new()
 	hbox.name = "CastHBox"
 	hbox.set_anchors_preset(Control.PRESET_FULL_RECT)
-	hbox.offset_left = 8.0
-	hbox.offset_right = -8.0
+	hbox.offset_left = 10.0
+	hbox.offset_right = -10.0
 	hbox.alignment = BoxContainer.ALIGNMENT_CENTER
-	hbox.add_theme_constant_override("separation", 8)
+	hbox.add_theme_constant_override("separation", 10)
 	hbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	
 	_cast_art = TextureRect.new()
 	_cast_art.name = "CastArt"
-	_cast_art.custom_minimum_size = Vector2(42, 42)
+	_cast_art.custom_minimum_size = Vector2(44, 44)
 	_cast_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_cast_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_cast_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -177,7 +285,7 @@ func _init_cast_prompt_btn() -> void:
 	
 	_cast_name_lbl = Label.new()
 	_cast_name_lbl.name = "CastName"
-	_cast_name_lbl.add_theme_font_size_override("font_size", 13)
+	_cast_name_lbl.add_theme_font_size_override("font_size", 14)
 	_cast_name_lbl.clip_text = true
 	_cast_name_lbl.text = "CANNON"
 	_cast_name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -195,6 +303,155 @@ func _init_cast_prompt_btn() -> void:
 	hbox.add_child(vbox)
 	btn_cast_prompt.add_child(hbox)
 
+func _init_guard_cd_bar() -> void:
+	if not btn_guard:
+		return
+	_guard_cd_bar = ProgressBar.new()
+	_guard_cd_bar.name = "GuardCdBar"
+	_guard_cd_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_guard_cd_bar.show_percentage = false
+	_guard_cd_bar.visible = false
+	_guard_cd_bar.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	_guard_cd_bar.offset_left = 14.0
+	_guard_cd_bar.offset_right = -14.0
+	_guard_cd_bar.offset_top = -12.0
+	_guard_cd_bar.offset_bottom = -6.0
+	var bg_sb := StyleBoxFlat.new()
+	bg_sb.bg_color = Color(0.03, 0.06, 0.12, 0.9)
+	bg_sb.set_corner_radius_all(3)
+	_guard_cd_bar.add_theme_stylebox_override("background", bg_sb)
+	_guard_cd_fill = StyleBoxFlat.new()
+	_guard_cd_fill.bg_color = Color(0.2, 0.9, 1.0, 1.0)
+	_guard_cd_fill.set_corner_radius_all(3)
+	_guard_cd_bar.add_theme_stylebox_override("fill", _guard_cd_fill)
+	btn_guard.add_child(_guard_cd_bar)
+
+func _init_guard_parry_ring() -> void:
+	if not btn_guard:
+		return
+	_guard_parry_ring = Panel.new()
+	_guard_parry_ring.name = "GuardParryRing"
+	_guard_parry_ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_guard_parry_ring.visible = false
+	_guard_parry_ring.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var r_sb := StyleBoxFlat.new()
+	r_sb.bg_color = Color(0.15, 0.95, 0.45, 0.16)
+	r_sb.border_width_left = 3
+	r_sb.border_width_top = 3
+	r_sb.border_width_right = 3
+	r_sb.border_width_bottom = 3
+	r_sb.border_color = Color(0.45, 1.0, 0.58, 1.0)
+	r_sb.set_corner_radius_all(16)
+	r_sb.shadow_color = Color(0.25, 1.0, 0.55, 0.78)
+	r_sb.shadow_size = 10
+	_guard_parry_ring.add_theme_stylebox_override("panel", r_sb)
+	btn_guard.add_child(_guard_parry_ring)
+
+func _init_shoot_charge_bar() -> void:
+	if not btn_shoot:
+		return
+	_shoot_charge_bar = ProgressBar.new()
+	_shoot_charge_bar.name = "ShootChargeBar"
+	_shoot_charge_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_shoot_charge_bar.show_percentage = false
+	_shoot_charge_bar.visible = false
+	_shoot_charge_bar.max_value = 100.0
+	_shoot_charge_bar.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	_shoot_charge_bar.offset_left = 14.0
+	_shoot_charge_bar.offset_right = -14.0
+	_shoot_charge_bar.offset_top = -12.0
+	_shoot_charge_bar.offset_bottom = -6.0
+	var bg_sb := StyleBoxFlat.new()
+	bg_sb.bg_color = Color(0.03, 0.06, 0.12, 0.9)
+	bg_sb.set_corner_radius_all(3)
+	_shoot_charge_bar.add_theme_stylebox_override("background", bg_sb)
+	_shoot_charge_fill = StyleBoxFlat.new()
+	_shoot_charge_fill.bg_color = Color(0.25, 0.9, 1.0, 1.0)
+	_shoot_charge_fill.set_corner_radius_all(3)
+	_shoot_charge_bar.add_theme_stylebox_override("fill", _shoot_charge_fill)
+	btn_shoot.add_child(_shoot_charge_bar)
+
+func _init_parry_overlay_styles() -> void:
+	if parry_cue_banner:
+		var base_b: StyleBox = parry_cue_banner.get_theme_stylebox("panel")
+		if base_b is StyleBoxFlat:
+			_parry_banner_sb = (base_b as StyleBoxFlat).duplicate() as StyleBoxFlat
+		else:
+			_parry_banner_sb = StyleBoxFlat.new()
+			_parry_banner_sb.set_corner_radius_all(10)
+			_parry_banner_sb.set_border_width_all(2)
+		parry_cue_banner.add_theme_stylebox_override("panel", _parry_banner_sb)
+	if parry_edge_flash:
+		var base_e: StyleBox = parry_edge_flash.get_theme_stylebox("panel")
+		if base_e is StyleBoxFlat:
+			_parry_edge_sb = (base_e as StyleBoxFlat).duplicate() as StyleBoxFlat
+		else:
+			_parry_edge_sb = StyleBoxFlat.new()
+			_parry_edge_sb.bg_color = Color(0, 0, 0, 0)
+			_parry_edge_sb.set_border_width_all(6)
+		parry_edge_flash.add_theme_stylebox_override("panel", _parry_edge_sb)
+
+func clear_active_touches() -> void:
+	touch_active = false
+	_touch_finger_id = -1
+	_active_touch_controls.clear()
+	if arena_3d and arena_3d.is_charging_buster:
+		arena_3d.is_charging_buster = false
+		arena_3d.buster_charge_timer = 0.0
+
+func is_pause_menu_open() -> bool:
+	return pause_overlay != null and pause_overlay.visible
+
+func open_pause_menu() -> void:
+	clear_active_touches()
+	if debug_panel and debug_panel.visible:
+		debug_panel.visible = false
+	if cam_debug_panel and cam_debug_panel.visible:
+		_close_camera_debug_panel()
+	if pause_sector_label:
+		pause_sector_label.text = str(current_battle_config.get("name", "TENSOR ARENA")).to_upper()
+	if pause_overlay:
+		pause_overlay.visible = true
+
+func close_pause_menu(emit_resume: bool = true) -> void:
+	if pause_overlay and pause_overlay.visible:
+		pause_overlay.visible = false
+	if emit_resume:
+		pause_resumed.emit()
+
+func _apply_hud_theme(_theme_id: String = "") -> void:
+	var th: Dictionary = Global.get_current_theme()
+	var pri: Color = th.get("primary", Color(0.2, 0.85, 1.0))
+	var acc: Color = th.get("accent", Color(0.1, 0.5, 0.9))
+	for p_path in ["RootVBox/TopBar", "RootVBox/StatusStrip", "RootVBox/Controls"]:
+		var pnl := get_node_or_null(p_path) as Panel
+		if pnl:
+			var psb: StyleBox = pnl.get_theme_stylebox("panel")
+			if psb is StyleBoxFlat:
+				var pdup := (psb as StyleBoxFlat).duplicate() as StyleBoxFlat
+				pdup.border_color = acc.lerp(pri, 0.45)
+				pnl.add_theme_stylebox_override("panel", pdup)
+	if pause_card:
+		var pcsb: StyleBox = pause_card.get_theme_stylebox("panel")
+		if pcsb is StyleBoxFlat:
+			var pcdup := (pcsb as StyleBoxFlat).duplicate() as StyleBoxFlat
+			pcdup.border_color = pri.lerp(acc, 0.25)
+			pause_card.add_theme_stylebox_override("panel", pcdup)
+	for b_node in [btn_guard, btn_shoot, btn_order, btn_pause, debug_btn, btn_pause_resume, btn_pause_order, btn_pause_restart]:
+		var btn := b_node as Button
+		if not btn:
+			continue
+		var nsb: StyleBox = btn.get_theme_stylebox("normal")
+		if nsb is StyleBoxFlat:
+			var hsb := (nsb as StyleBoxFlat).duplicate() as StyleBoxFlat
+			hsb.bg_color = hsb.bg_color.lerp(pri, 0.18)
+			hsb.border_color = hsb.border_color.lerp(Color.WHITE, 0.35)
+			btn.add_theme_stylebox_override("hover", hsb)
+			var psb := (nsb as StyleBoxFlat).duplicate() as StyleBoxFlat
+			psb.bg_color = psb.bg_color.lerp(pri, 0.32)
+			psb.border_color = Color.WHITE
+			btn.add_theme_stylebox_override("pressed", psb)
+
 func _punch_btn(btn: Button) -> void:
 	if not btn: return
 	btn.pivot_offset = btn.size / 2.0
@@ -203,7 +460,7 @@ func _punch_btn(btn: Button) -> void:
 	tw.tween_property(btn, "scale", Vector2.ONE, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 func _on_viewport_gui_input(event: InputEvent) -> void:
-	if not visible or not arena_3d or not arena_3d.is_battle_active or arena_3d.is_paused:
+	if not visible or not arena_3d or not arena_3d.is_battle_active or arena_3d.is_paused or arena_3d.think_mode or is_pause_menu_open():
 		return
 	if (event is InputEventMouseButton or event is InputEventMouseMotion) and event.device == InputEvent.DEVICE_ID_EMULATION:
 		return
@@ -216,28 +473,20 @@ func _on_viewport_gui_input(event: InputEvent) -> void:
 		return
 
 	if (event is InputEventScreenDrag and touch_active and event.index == _touch_finger_id) or (event is InputEventMouseMotion and touch_active and _touch_finger_id == -2):
-		var drag: Vector2 = event.position - touch_start
-		if drag.x <= -48.0 and abs(drag.x) > abs(drag.y) * 1.25:
-			touch_active = false
-			_touch_finger_id = -1
-			SoundManager.play_select()
-			open_order_drawer_requested.emit()
-			vp_cont.accept_event()
+		# Swiping left no longer opens the order drawer: it moves the hero left on release. The ORDER DECK button opens it.
 		return
 
 	if (event is InputEventScreenTouch and not event.pressed and touch_active and event.index == _touch_finger_id) or (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed and touch_active and _touch_finger_id == -2):
 		var drag: Vector2 = event.position - touch_start
 		touch_active = false
 		_touch_finger_id = -1
-		if drag.x <= -32.0 and abs(drag.x) > abs(drag.y) * 1.15:
-			SoundManager.play_select()
-			open_order_drawer_requested.emit()
-			vp_cont.accept_event()
-		elif drag.length() > 28.0:
-			# Responsive Swipe gesture (3rd Person: Swipe Up = Forward, Swipe Down = Back)
+		if drag.length() > 28.0:
+			# Responsive Swipe gesture (3rd Person: Swipe Up = Forward, Swipe Down = Back, Left / Right = lane)
 			if abs(drag.x) > abs(drag.y):
 				if drag.x > 0:
 					arena_3d.step_hero(0, 1)
+				else:
+					arena_3d.step_hero(0, -1)
 			else:
 				if drag.y < 0:
 					arena_3d.step_hero(1, 0) # Swipe UP moves forward towards enemy
@@ -250,15 +499,15 @@ func _on_viewport_gui_input(event: InputEvent) -> void:
 				arena_3d.move_hero_to(grid_coord.x, grid_coord.y)
 
 func _hit_battle_button(pos: Vector2) -> Button:
-	for btn in [btn_shoot, btn_guard, btn_cast_prompt, btn_up, btn_down, btn_left, btn_right]:
+	for btn in [btn_shoot, btn_guard, btn_cast_prompt]:
 		if btn and btn.visible and not btn.disabled and btn.get_global_rect().has_point(pos):
 			return btn
 	return null
 
 func _input(event: InputEvent) -> void:
-	if not visible or not arena_3d or not arena_3d.is_battle_active or arena_3d.is_paused:
+	if not visible or not arena_3d or not arena_3d.is_battle_active or arena_3d.is_paused or arena_3d.think_mode or is_pause_menu_open():
 		return
-	if (debug_panel and debug_panel.visible) or (cam_debug_panel and cam_debug_panel.visible):
+	if (debug_panel and debug_panel.visible) or (cam_debug_panel and cam_debug_panel.visible) or (tuning_panel and tuning_panel.visible):
 		return
 
 	if (event is InputEventMouseButton or event is InputEventMouseMotion) and event.device == InputEvent.DEVICE_ID_EMULATION:
@@ -279,14 +528,6 @@ func _input(event: InputEvent) -> void:
 					arena_3d.trigger_guard()
 				elif btn == btn_cast_prompt:
 					_on_slot_cast(0)
-				elif btn == btn_up:
-					arena_3d.step_hero(1, 0)
-				elif btn == btn_down:
-					arena_3d.step_hero(-1, 0)
-				elif btn == btn_left:
-					arena_3d.step_hero(0, -1)
-				elif btn == btn_right:
-					arena_3d.step_hero(0, 1)
 		elif _active_touch_controls.has(event.index):
 			var released_btn: Button = _active_touch_controls[event.index]
 			_active_touch_controls.erase(event.index)
@@ -295,7 +536,7 @@ func _input(event: InputEvent) -> void:
 				arena_3d.release_buster()
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not visible or not arena_3d or not arena_3d.is_battle_active or arena_3d.is_paused:
+	if not visible or not arena_3d or not arena_3d.is_battle_active or arena_3d.is_paused or arena_3d.think_mode or is_pause_menu_open():
 		return
 	
 	# Movement: WASD or Arrow Keys (3rd Person: W/Up = Forward, S/Down = Back)
@@ -331,21 +572,47 @@ func _unhandled_input(event: InputEvent) -> void:
 			_on_slot_cast(0)
 			get_viewport().set_input_as_handled()
 	
-	# Order Drawer / Pause: Tab, O, Enter
+	# Order Drawer: Tab, O, Enter
 	if event is InputEventKey and event.pressed and not event.echo and (event.keycode == KEY_TAB or event.keycode == KEY_O or event.keycode == KEY_ENTER):
 		open_order_drawer_requested.emit()
+		get_viewport().set_input_as_handled()
+	
+	# Pause Menu: P
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_P:
+		pause_requested.emit()
 		get_viewport().set_input_as_handled()
 
 func start_battle(config: Dictionary) -> void:
 	visible = true
-	if Global.hp <= 0:
-		Global.heal_hp(Global.max_hp)
+	close_pause_menu(false)
+	_sync_parry_overlay_rect()
 	if threat_badge:
 		threat_badge.visible = false
+		threat_badge.modulate = Color.WHITE
+	if parry_cue_banner:
+		parry_cue_banner.visible = false
+		parry_cue_banner.scale = Vector2.ONE
+	if parry_edge_flash:
+		parry_edge_flash.visible = false
 	threat_countdown = 0.0
+	_parry_flash_timer = 0.0
+	_current_threat_name = ""
+	_last_cast_ready = false
 	touch_active = false
 	_touch_finger_id = -1
 	_active_touch_controls.clear()
+	if btn_guard:
+		btn_guard.modulate = Color.WHITE
+		btn_guard.text = "PARRY\nSHIELD"
+	if _guard_cd_bar:
+		_guard_cd_bar.visible = false
+	if _guard_parry_ring:
+		_guard_parry_ring.visible = false
+	if btn_shoot:
+		btn_shoot.modulate = Color.WHITE
+		btn_shoot.text = "PULSE\nSHOT"
+	if _shoot_charge_bar:
+		_shoot_charge_bar.visible = false
 	if debug_panel:
 		debug_panel.visible = false
 	if cam_debug_panel and cam_debug_panel.visible:
@@ -373,6 +640,10 @@ func _process(delta: float) -> void:
 	if not visible or not arena_3d or not arena_3d.is_battle_active or arena_3d.is_paused:
 		return
 	
+	_sync_parry_overlay_rect()
+	if _parry_flash_timer > 0.0:
+		_parry_flash_timer = maxf(0.0, _parry_flash_timer - delta)
+	
 	# Update single unified compute gauge
 	var cp = arena_3d.compute_pct
 	if compute_bar:
@@ -399,32 +670,184 @@ func _process(delta: float) -> void:
 	if is_ready != _last_cast_ready or is_locked:
 		_update_cast_btn_ready_state(is_ready, is_locked and not allow_restore, not pa_head.is_empty())
 	
-	# Update threat countdown bar & guard button feedback
-	if threat_countdown > 0.0:
+	# Query live arena telegraph state relative to hero tile, with fallback to synthetic countdown
+	var hts: Dictionary = arena_3d.get_hero_threat_state() if arena_3d.has_method("get_hero_threat_state") else {}
+	var active_threat: bool = bool(hts.get("active", false))
+	var on_hero_tile: bool = bool(hts.get("on_hero_tile", false))
+	var in_parry_window: bool = bool(hts.get("in_parry_window", false))
+	var t_left: float = float(hts.get("time_left", 0.0))
+	var t_max: float = maxf(0.01, float(hts.get("max_time", 1.0)))
+	var t_name: String = str(hts.get("threat_name", _current_threat_name))
+	
+	if active_threat:
+		threat_countdown = t_left
+		threat_max_dur = t_max
+		if t_name != "":
+			_current_threat_name = t_name
+	elif threat_countdown > 0.0:
 		threat_countdown = maxf(0.0, threat_countdown - delta)
-		if threat_bar: threat_bar.value = threat_countdown
-		if threat_countdown <= 0.45:
-			# Flash vibrant green parry signal!
-			if btn_guard:
-				var flash = sin(Time.get_ticks_msec() * 0.03) * 0.3 + 1.2
-				btn_guard.modulate = Color(0.2, flash * 1.4, 0.5)
+		if threat_countdown > 0.0:
+			active_threat = true
+			on_hero_tile = true
+			t_left = threat_countdown
+			t_max = maxf(0.01, threat_max_dur)
+			t_name = _current_threat_name if _current_threat_name != "" else "ATTACK"
+			in_parry_window = (t_left <= arena_3d.PARRY_WINDOW_SEC)
 		else:
-			if btn_guard: btn_guard.modulate = Color(1.3, 0.4, 0.4) # Alert red
-		if threat_countdown <= 0.0:
-			if threat_badge: threat_badge.visible = false
-	elif btn_guard:
-		if arena_3d.guard_cooldown_timer > 0.0:
-			btn_guard.modulate = Color(0.55, 0.65, 0.78, 0.80)
+			_current_threat_name = ""
+	
+	# Update StatusStrip ThreatBadge
+	if threat_badge:
+		threat_badge.visible = active_threat
+		if active_threat:
+			if threat_bar:
+				threat_bar.max_value = t_max
+				threat_bar.value = t_left
+			if on_hero_tile and in_parry_window:
+				if threat_label:
+					threat_label.text = "★ PARRY! %.1fs" % t_left
+				threat_badge.modulate = Color(0.35, 1.35, 0.55)
+			elif on_hero_tile:
+				if threat_label:
+					threat_label.text = "⚠ %s %.1fs" % [t_name, t_left]
+				threat_badge.modulate = Color.WHITE
+			else:
+				if threat_label:
+					threat_label.text = "%s %.1fs" % [t_name, t_left]
+				threat_badge.modulate = Color(0.68, 0.80, 0.94, 0.85)
 		else:
-			btn_guard.modulate = Color.WHITE
+			threat_badge.modulate = Color.WHITE
+	
+	# Update Line-of-Sight Viewport ParryCueBanner & EdgeFlash
+	var ticks_ms: float = float(Time.get_ticks_msec())
+	var parry_pulse: float = sin(ticks_ms * 0.028) * 0.5 + 0.5
+	if active_threat and on_hero_tile:
+		_parry_flash_timer = 0.0
+		var zone_ratio: float = clampf(arena_3d.PARRY_WINDOW_SEC / t_max, 0.14, 0.88)
+		var time_ratio: float = clampf(t_left / t_max, 0.0, 1.0)
+		if parry_zone_rect:
+			parry_zone_rect.anchor_right = zone_ratio
+		if parry_zone_divider:
+			parry_zone_divider.anchor_left = zone_ratio
+			parry_zone_divider.anchor_right = zone_ratio
+		if parry_fill_rect:
+			parry_fill_rect.anchor_right = time_ratio
+		if parry_cue_banner:
+			parry_cue_banner.visible = true
+			parry_cue_banner.pivot_offset = parry_cue_banner.size * 0.5
+		if in_parry_window:
+			if parry_cue_label:
+				parry_cue_label.text = "★ PARRY NOW!  %.1fs ★" % t_left
+				parry_cue_label.modulate = Color(0.55, 1.0, 0.65)
+			if parry_fill_rect:
+				parry_fill_rect.color = Color(0.28, 1.0, 0.52, 1.0)
+			if _parry_banner_sb:
+				_parry_banner_sb.bg_color = Color(0.03, 0.18, 0.10, 0.96)
+				_parry_banner_sb.border_color = Color(0.32, 1.0, 0.55, 1.0)
+			if parry_cue_banner:
+				var s: float = 1.03 + parry_pulse * 0.04
+				parry_cue_banner.scale = Vector2(s, s)
+			if parry_edge_flash and _parry_edge_sb:
+				parry_edge_flash.visible = true
+				_parry_edge_sb.set_border_width_all(6)
+				_parry_edge_sb.border_color = Color(0.25, 1.0, 0.52, 0.62 + parry_pulse * 0.30)
+		else:
+			var windup_span: float = maxf(0.05, t_max - arena_3d.PARRY_WINDOW_SEC)
+			var w_prog: float = clampf(1.0 - (t_left - arena_3d.PARRY_WINDOW_SEC) / windup_span, 0.0, 1.0)
+			if parry_cue_label:
+				parry_cue_label.text = "⚠ INCOMING: %s  %.1fs" % [t_name, t_left]
+				parry_cue_label.modulate = Color(1.0, 0.88, 0.55)
+			if parry_fill_rect:
+				parry_fill_rect.color = Color(1.0, 0.36, 0.22, 0.95).lerp(Color(1.0, 0.82, 0.22, 1.0), w_prog)
+			if _parry_banner_sb:
+				_parry_banner_sb.bg_color = Color(0.14, 0.04, 0.06, 0.92)
+				_parry_banner_sb.border_color = Color(1.0, 0.45, 0.22, 0.95)
+			if parry_cue_banner:
+				parry_cue_banner.scale = Vector2.ONE
+			if parry_edge_flash and _parry_edge_sb:
+				parry_edge_flash.visible = true
+				_parry_edge_sb.set_border_width_all(3)
+				_parry_edge_sb.border_color = Color(1.0, 0.30, 0.22, 0.25 + parry_pulse * 0.15)
+	elif _parry_flash_timer > 0.0:
+		if parry_edge_flash:
+			parry_edge_flash.visible = false
+		if parry_cue_banner:
+			parry_cue_banner.visible = true
+			parry_cue_banner.scale = Vector2.ONE
+		if parry_cue_label:
+			parry_cue_label.text = "★ PARRY COUNTER! +25% ⚡"
+			parry_cue_label.modulate = Color(0.55, 1.0, 0.80)
+		if parry_fill_rect:
+			parry_fill_rect.anchor_right = 1.0
+			parry_fill_rect.color = Color(0.35, 1.0, 0.72, 1.0)
+		if _parry_banner_sb:
+			_parry_banner_sb.bg_color = Color(0.03, 0.16, 0.20, 0.95)
+			_parry_banner_sb.border_color = Color(0.35, 1.0, 0.75, 1.0)
+	else:
+		if parry_edge_flash:
+			parry_edge_flash.visible = false
+		if parry_cue_banner:
+			parry_cue_banner.visible = false
+			parry_cue_banner.scale = Vector2.ONE
+	
+	# Update Guard / Parry Shield button
+	if btn_guard:
+		if arena_3d.hero_barrier_timer > 0.0:
+			btn_guard.text = "BARRIER\n%.1fs" % arena_3d.hero_barrier_timer
+			if _guard_parry_ring:
+				_guard_parry_ring.visible = false
+			if _guard_cd_bar:
+				_guard_cd_bar.visible = true
+				_guard_cd_bar.max_value = 5.0 if arena_3d.hero_barrier_timer > 3.5 else (3.5 if arena_3d.hero_barrier_timer > 0.65 else 0.65)
+				_guard_cd_bar.value = arena_3d.hero_barrier_timer
+				if _guard_cd_fill:
+					_guard_cd_fill.bg_color = Color(0.25, 0.92, 1.0, 1.0)
+			btn_guard.modulate = Color(0.55, 1.25, 1.45)
+		elif arena_3d.guard_cooldown_timer > 0.0:
+			btn_guard.text = "CD\n%.1fs" % arena_3d.guard_cooldown_timer
+			if _guard_parry_ring:
+				_guard_parry_ring.visible = false
+			if _guard_cd_bar:
+				_guard_cd_bar.visible = true
+				_guard_cd_bar.max_value = arena_3d.GUARD_COOLDOWN
+				_guard_cd_bar.value = arena_3d.guard_cooldown_timer
+				if _guard_cd_fill:
+					_guard_cd_fill.bg_color = Color(1.0, 0.72, 0.25, 1.0)
+			btn_guard.modulate = Color(0.55, 0.65, 0.78, 0.85)
+		else:
+			if _guard_cd_bar:
+				_guard_cd_bar.visible = false
+				_guard_cd_bar.max_value = 0.65
+			if on_hero_tile and in_parry_window:
+				btn_guard.text = "PARRY!\nNOW!"
+				var flash: float = sin(ticks_ms * 0.03) * 0.3 + 1.2
+				btn_guard.modulate = Color(0.25, flash * 1.4, 0.52)
+				if _guard_parry_ring:
+					_guard_parry_ring.visible = true
+					_guard_parry_ring.modulate.a = 0.65 + parry_pulse * 0.35
+			elif on_hero_tile and active_threat:
+				btn_guard.text = "WAIT...\n%.1fs" % t_left
+				btn_guard.modulate = Color(1.25, 0.55, 0.38)
+				if _guard_parry_ring:
+					_guard_parry_ring.visible = false
+			else:
+				btn_guard.text = "PARRY\nSHIELD"
+				btn_guard.modulate = Color.WHITE
+				if _guard_parry_ring:
+					_guard_parry_ring.visible = false
 	
 	# Buster Auto-Charge + Manual Charge visual on Shoot button
 	if btn_shoot:
 		var auto_pct = clampf(arena_3d.auto_charge_timer / maxf(0.01, arena_3d.AUTO_CHARGE_DURATION), 0.0, 1.0)
 		var manual_pct = clampf(arena_3d.buster_charge_timer / maxf(0.01, arena_3d.BUSTER_CHARGE_MAX), 0.0, 1.0) if arena_3d.is_charging_buster else 0.0
 		var charge_pct = maxf(auto_pct, manual_pct)
+		if _shoot_charge_bar:
+			_shoot_charge_bar.visible = (charge_pct > 0.05)
+			_shoot_charge_bar.value = charge_pct * 100.0
+			if _shoot_charge_fill:
+				_shoot_charge_fill.bg_color = Color(1.0, 0.88, 0.25, 1.0) if charge_pct >= 1.0 else Color(0.25, 0.9, 1.0, 1.0)
 		if charge_pct >= 1.0:
-			var p = sin(Time.get_ticks_msec() * 0.02) * 0.2 + 1.2
+			var p = sin(ticks_ms * 0.02) * 0.2 + 1.2
 			btn_shoot.modulate = Color(p * 1.5, p * 1.3, 0.3)
 			btn_shoot.text = "⚡ CHARGE\nREADY!"
 		elif arena_3d.is_charging_buster or charge_pct > 0.12:
@@ -573,8 +996,10 @@ func _on_player_hit(_dmg: int, _rem_hp: int) -> void:
 	_update_player_hp()
 
 func _on_threat_telegraphed(threat_name: String, duration: float) -> void:
+	_current_threat_name = threat_name
 	if threat_badge:
 		threat_badge.visible = true
+		threat_badge.modulate = Color.WHITE
 	if threat_label:
 		threat_label.text = "! %s %.1fs" % [threat_name, duration]
 	threat_max_dur = duration
@@ -583,17 +1008,34 @@ func _on_threat_telegraphed(threat_name: String, duration: float) -> void:
 		threat_bar.max_value = duration
 		threat_bar.value = duration
 
+func _on_parry_window_entered(threat_name: String, time_left: float) -> void:
+	_current_threat_name = threat_name
+	threat_countdown = time_left
+
 func _on_parry_success() -> void:
+	_current_threat_name = ""
+	_parry_flash_timer = 0.65
 	if threat_badge:
 		threat_badge.visible = false
+		threat_badge.modulate = Color.WHITE
+	if parry_edge_flash:
+		parry_edge_flash.visible = false
 	threat_countdown = 0.0
+	if _guard_parry_ring:
+		_guard_parry_ring.visible = false
 	if btn_guard:
 		btn_guard.modulate = Color.WHITE
 
 func _on_counter_hit(_enemy_name: String) -> void:
+	_current_threat_name = ""
 	if threat_badge:
 		threat_badge.visible = false
+		threat_badge.modulate = Color.WHITE
+	if parry_edge_flash:
+		parry_edge_flash.visible = false
 	threat_countdown = 0.0
+	if _guard_parry_ring:
+		_guard_parry_ring.visible = false
 	if btn_guard:
 		btn_guard.modulate = Color.WHITE
 
@@ -604,6 +1046,48 @@ func _on_battle_lost() -> void:
 	battle_finished.emit(false, {})
 
 # --- CYBER BATTLE DEBUG CONTROLLER ---
+var tuning_panel: BattleTuningPanel = null
+
+## Adds the TUNING button (next to CAMERA) and builds the tuning panel. All in code, no scene change.
+func _setup_tuning_panel(cam_btn: Button) -> void:
+	if tuning_panel != null or arena_3d == null:
+		return
+	tuning_panel = BattleTuningPanel.new()
+	tuning_panel.name = "TuningPanel"
+	tuning_panel.arena = arena_3d
+	tuning_panel.recorder = arena_3d.battle_recorder
+	add_child(tuning_panel)
+	tuning_panel.restart_requested.connect(func():
+		tuning_panel.close()
+		debug_panel.visible = false
+		start_battle(current_battle_config)
+	)
+	tuning_panel.camera_editor_requested.connect(func():
+		tuning_panel.close()
+		debug_panel.visible = false
+		if cam_debug_panel:
+			cam_debug_panel.visible = true
+		arena_3d.enable_manual_camera(true)
+		_sync_cam_debug_ui()
+	)
+	var parent: Node = cam_btn.get_parent() if cam_btn else debug_panel.get_node_or_null("Margin/VBox")
+	if parent == null:
+		return
+	var tb := Button.new()
+	tb.name = "TuningBtn"
+	tb.text = "TUNING (speed, damage, enemies, video)"
+	tb.custom_minimum_size = Vector2(0, 44)
+	parent.add_child(tb)
+	if cam_btn:
+		parent.move_child(tb, cam_btn.get_index() + 1)
+	tb.pressed.connect(func():
+		_punch_btn(tb)
+		debug_panel.visible = false
+		tuning_panel.recorder = arena_3d.battle_recorder
+		tuning_panel.open()
+		SoundManager.play_select()
+	)
+
 func _setup_debug_panel() -> void:
 	if not debug_panel:
 		return
@@ -637,6 +1121,8 @@ func _setup_debug_panel() -> void:
 			_sync_cam_debug_ui()
 			SoundManager.play_select()
 		)
+	
+	_setup_tuning_panel(cam_btn)
 	
 	var close_btn = debug_panel.get_node_or_null("Margin/VBox/HeaderHBox/CloseBtn") as Button
 	if close_btn:

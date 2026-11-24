@@ -161,6 +161,14 @@ func _ready() -> void:
 	# Battle HUD wiring
 	battle_hud.battle_finished.connect(_on_battle_finished)
 	battle_hud.open_order_drawer_requested.connect(_on_open_order_drawer)
+	if battle_hud.has_signal("pause_requested"):
+		battle_hud.pause_requested.connect(_on_battle_pause_requested)
+	if battle_hud.has_signal("pause_resumed"):
+		battle_hud.pause_resumed.connect(_on_battle_pause_resumed)
+	if battle_hud.has_signal("restart_battle_requested"):
+		battle_hud.restart_battle_requested.connect(_on_battle_restart_requested)
+	if battle_hud.has_signal("retreat_battle_requested"):
+		battle_hud.retreat_battle_requested.connect(_on_battle_retreat_requested)
 	
 	# Order Drawer wiring
 	order_drawer.order_updated.connect(func(new_hand):
@@ -271,6 +279,9 @@ func _handle_back_request() -> bool:
 		if battle_hud.debug_panel and battle_hud.debug_panel.visible:
 			battle_hud.debug_panel.visible = false
 			return true
+		if battle_hud.has_method("is_pause_menu_open") and battle_hud.is_pause_menu_open():
+			battle_hud.close_pause_menu(true)
+			return true
 	if order_drawer and order_drawer.visible:
 		order_drawer._on_resume()
 		return true
@@ -302,7 +313,7 @@ func _handle_back_request() -> bool:
 		shop_tab.modal.visible = false
 		return true
 	if battle_hud and battle_hud.visible and battle_hud.arena_3d and battle_hud.arena_3d.is_battle_active:
-		_on_open_order_drawer()
+		_on_battle_pause_requested()
 		return true
 	if tab_views and tab_views.visible and int(Global.current_tab) != int(Global.Tab.MAIN):
 		switch_tab(int(Global.Tab.MAIN))
@@ -436,7 +447,7 @@ func _launch_battle_direct(config: Dictionary) -> void:
 			if battle_hud and battle_hud.arena_3d:
 				battle_hud.arena_3d.set_paused(true)
 		, func():
-			if battle_hud and battle_hud.arena_3d and not (order_drawer and order_drawer.visible):
+			if battle_hud and battle_hud.arena_3d and not (order_drawer and order_drawer.visible) and not (battle_hud.has_method("is_pause_menu_open") and battle_hud.is_pause_menu_open()):
 				battle_hud.arena_3d.set_paused(false)
 		)
 	else:
@@ -446,8 +457,12 @@ func _launch_battle_direct(config: Dictionary) -> void:
 
 func _on_battle_finished(victory: bool, rewards: Dictionary) -> void:
 	get_tree().paused = false
+	if battle_hud and battle_hud.arena_3d:
+		battle_hud.arena_3d.end_think()
 	if order_drawer:
 		order_drawer.visible = false
+	if battle_hud and battle_hud.has_method("close_pause_menu"):
+		battle_hud.close_pause_menu(false)
 	if battle_hud and battle_hud.arena_3d:
 		battle_hud.arena_3d.set_paused(false)
 	battle_hud.visible = false
@@ -525,15 +540,74 @@ func _on_victory_banner_closed() -> void:
 func _on_open_order_drawer() -> void:
 	if not order_drawer or order_drawer.visible:
 		return
+	if battle_hud and battle_hud.has_method("close_pause_menu"):
+		battle_hud.close_pause_menu(false)
+	if battle_hud and battle_hud.has_method("clear_active_touches"):
+		battle_hud.clear_active_touches()
+	# THINK MODE: the fight slows down (it is not paused) while the player edits the order queue.
 	if battle_hud and battle_hud.arena_3d:
-		battle_hud.arena_3d.set_paused(true)
-	get_tree().paused = true
+		battle_hud.arena_3d.begin_think()
+		if not battle_hud.arena_3d.think_time_over.is_connected(_on_think_time_over):
+			battle_hud.arena_3d.think_time_over.connect(_on_think_time_over)
+		order_drawer.think_source = battle_hud.arena_3d
 	order_drawer.open(battle_hud.current_hand)
+
+func _on_think_time_over() -> void:
+	if order_drawer and order_drawer.visible:
+		order_drawer.close_from_timeout()
 
 func _on_order_drawer_resumed() -> void:
 	get_tree().paused = false
 	if battle_hud and battle_hud.arena_3d:
+		battle_hud.arena_3d.end_think()
 		battle_hud.arena_3d.set_paused(false)
+
+func _on_battle_pause_requested() -> void:
+	if not battle_hud or not battle_hud.visible or not battle_hud.arena_3d or not battle_hud.arena_3d.is_battle_active:
+		return
+	if order_drawer and order_drawer.visible:
+		order_drawer.visible = false
+	battle_hud.arena_3d.end_think()
+	battle_hud.arena_3d.set_paused(true)
+	get_tree().paused = true
+	if battle_hud.has_method("open_pause_menu"):
+		battle_hud.open_pause_menu()
+
+func _on_battle_pause_resumed() -> void:
+	get_tree().paused = false
+	if battle_hud and battle_hud.arena_3d:
+		battle_hud.arena_3d.set_paused(false)
+
+func _on_battle_restart_requested() -> void:
+	get_tree().paused = false
+	if order_drawer:
+		order_drawer.visible = false
+	if Global.hp <= 0:
+		Global.heal_hp(Global.max_hp)
+		SaveManager.save_game()
+	var cfg: Dictionary = last_battle_config.duplicate(true)
+	if cfg.is_empty() and battle_hud:
+		cfg = battle_hud.current_battle_config.duplicate(true)
+	if battle_hud and not cfg.is_empty():
+		battle_hud.start_battle(cfg)
+
+func _on_battle_retreat_requested() -> void:
+	get_tree().paused = false
+	if order_drawer:
+		order_drawer.visible = false
+	if battle_hud:
+		if battle_hud.has_method("close_pause_menu"):
+			battle_hud.close_pause_menu(false)
+		if battle_hud.arena_3d and battle_hud.arena_3d.has_method("abort_battle"):
+			battle_hud.arena_3d.abort_battle()
+		battle_hud.visible = false
+	if Global.hp <= 0:
+		Global.heal_hp(Global.max_hp)
+		SaveManager.save_game()
+	SoundManager.play_port_out()
+	tab_views.visible = true
+	top_nav_bar.visible = true
+	switch_tab(int(Global.current_tab))
 
 func _on_virus_alert(virus_name: String, lvl: int) -> void:
 	_last_alert_virus = virus_name.to_lower()

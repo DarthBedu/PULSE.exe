@@ -5,12 +5,22 @@ signal resume_battle_requested
 
 @onready var backdrop: ColorRect = $Backdrop
 @onready var center_container: CenterContainer = $CenterContainer
+@onready var panel_container: PanelContainer = $CenterContainer/PanelContainer
+@onready var header_label: Label = $CenterContainer/PanelContainer/Margin/Box/Header
 @onready var slots_container: VBoxContainer = $CenterContainer/PanelContainer/Margin/Box/SlotsList
 @onready var combo_badge: Label = $CenterContainer/PanelContainer/Margin/Box/ComboBadge
 @onready var resume_btn: Button = $CenterContainer/PanelContainer/Margin/Box/ResumeBtn
 
 var current_hand: Array = []
 var selected_index: int = -1
+var think_source: Node = null   # the arena; used to show the THINK MODE timer
+
+func close_from_timeout() -> void:
+	_on_resume()
+
+func _process(_delta: float) -> void:
+	if visible and think_source != null and is_instance_valid(think_source) and bool(think_source.think_mode) and header_label and not _is_closing:
+		header_label.text = "THINK MODE  x%.2f speed  -  %.1fs left" % [Engine.time_scale, float(think_source.think_left)]
 var _slide_tween: Tween = null
 var _is_closing: bool = false
 var _swipe_active: bool = false
@@ -19,8 +29,25 @@ var _swipe_start: Vector2 = Vector2.ZERO
 
 func _ready() -> void:
 	resume_btn.pressed.connect(_on_resume)
+	Global.theme_changed.connect(_apply_theme)
+	_apply_theme(Global.theme_id)
+
+func _apply_theme(_theme_id: String = "") -> void:
+	var th: Dictionary = Global.get_current_theme()
+	var pri: Color = th.get("primary", Color(0.2, 0.85, 1.0))
+	var bg: Color = th.get("bg", Color(0.04, 0.08, 0.16))
+	if panel_container:
+		var sb := panel_container.get_theme_stylebox("panel")
+		if sb is StyleBoxFlat:
+			var dup := sb.duplicate() as StyleBoxFlat
+			dup.bg_color = bg.lerp(Color(0.01, 0.02, 0.05), 0.3)
+			dup.border_color = pri
+			panel_container.add_theme_stylebox_override("panel", dup)
+	if header_label:
+		header_label.add_theme_color_override("font_color", pri)
 
 func open(hand: Array) -> void:
+	_apply_theme(Global.theme_id)
 	current_hand = hand.duplicate()
 	selected_index = -1
 	_is_closing = false
@@ -43,6 +70,7 @@ func open(hand: Array) -> void:
 
 	_slide_tween = create_tween().set_parallel(true)
 	_slide_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	_slide_tween.set_speed_scale(1.0 / maxf(Engine.time_scale, 0.05))   # slide at normal speed even in slow motion
 	if center_container:
 		_slide_tween.tween_property(center_container, "position:x", 0.0, 0.20).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	if backdrop:
@@ -184,6 +212,7 @@ func _on_resume() -> void:
 	var vp_w := maxf(get_viewport_rect().size.x, 480.0)
 	_slide_tween = create_tween().set_parallel(true)
 	_slide_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	_slide_tween.set_speed_scale(1.0 / maxf(Engine.time_scale, 0.05))
 	if center_container:
 		_slide_tween.tween_property(center_container, "position:x", vp_w, 0.15).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 	if backdrop:
