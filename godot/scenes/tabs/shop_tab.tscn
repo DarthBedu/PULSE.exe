@@ -37,17 +37,19 @@ grow_vertical = 2
 theme_override_constants/separation = 8
 
 [node name="TopRow" type="HBoxContainer" parent="VBox"]
-custom_minimum_size = Vector2(0, 32)
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 theme_override_constants/separation = 8
 
 [node name="BuyTabBtn" type="Button" parent="VBox/TopRow"]
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 11
 text = "🛒 BUY CATALOG"
 
 [node name="InvTabBtn" type="Button" parent="VBox/TopRow"]
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 11
@@ -57,46 +59,80 @@ text = "📦 INVENTORY"
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.85, 0.25, 1)
 theme_override_font_sizes/font_size = 12
-text = "🪙 250z"
+text = "🪙 250 Tk"
 
-[node name="FilterRow" type="HBoxContainer" parent="VBox"]
-custom_minimum_size = Vector2(0, 26)
+[node name="FilterScroll" type="ScrollContainer" parent="VBox"]
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
-theme_override_constants/separation = 4
+horizontal_scroll_mode = 3
+vertical_scroll_mode = 0
 
-[node name="AllBtn" type="Button" parent="VBox/FilterRow"]
+[node name="FilterRow" type="HBoxContainer" parent="VBox/FilterScroll"]
+custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 9
+theme_override_constants/separation = 6
+
+[node name="AllBtn" type="Button" parent="VBox/FilterScroll/FilterRow"]
+custom_minimum_size = Vector2(54, 40)
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 1
+theme_override_font_sizes/font_size = 11
 text = "ALL"
 
-[node name="StrikeBtn" type="Button" parent="VBox/FilterRow"]
+[node name="StrikeBtn" type="Button" parent="VBox/FilterScroll/FilterRow"]
+custom_minimum_size = Vector2(68, 40)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 9
+mouse_filter = 1
+theme_override_font_sizes/font_size = 11
 text = "STRIKE"
 
-[node name="GuardBtn" type="Button" parent="VBox/FilterRow"]
+[node name="GuardBtn" type="Button" parent="VBox/FilterScroll/FilterRow"]
+custom_minimum_size = Vector2(66, 40)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 9
+mouse_filter = 1
+theme_override_font_sizes/font_size = 11
 text = "GUARD"
 
-[node name="PatchBtn" type="Button" parent="VBox/FilterRow"]
+[node name="PatchBtn" type="Button" parent="VBox/FilterScroll/FilterRow"]
+custom_minimum_size = Vector2(66, 40)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 9
+mouse_filter = 1
+theme_override_font_sizes/font_size = 11
 text = "PATCH"
 
-[node name="UpgradesBtn" type="Button" parent="VBox/FilterRow"]
+[node name="BoostBtn" type="Button" parent="VBox/FilterScroll/FilterRow"]
+custom_minimum_size = Vector2(66, 40)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 9
+mouse_filter = 1
+theme_override_font_sizes/font_size = 11
+text = "BOOST"
+
+[node name="DisruptBtn" type="Button" parent="VBox/FilterScroll/FilterRow"]
+custom_minimum_size = Vector2(74, 40)
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 1
+theme_override_font_sizes/font_size = 11
+text = "DISRUPT"
+
+[node name="UpgradesBtn" type="Button" parent="VBox/FilterScroll/FilterRow"]
+custom_minimum_size = Vector2(82, 40)
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 1
+theme_override_font_sizes/font_size = 11
 text = "UPGRADES"
 
 [node name="Scroll" type="ScrollContainer" parent="VBox"]
 layout_mode = 2
 size_flags_vertical = 3
+horizontal_scroll_mode = 0
 
 [node name="ItemsGrid" type="GridContainer" parent="VBox/Scroll"]
 layout_mode = 2
@@ -105,81 +141,97 @@ theme_override_constants/h_separation = 8
 theme_override_constants/v_separation = 8
 columns = 3
 
-[node name="DetailModal" type="Panel" parent="."]
+[node name="DetailModal" type="Control" parent="."]
 visible = false
-custom_minimum_size = Vector2(280, 220)
-layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -140.0
-offset_top = -110.0
-offset_right = 140.0
-offset_bottom = 110.0
-grow_horizontal = 2
-grow_vertical = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_modal")
-
-[node name="Box" type="VBoxContainer" parent="DetailModal"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 12.0
-offset_top = 10.0
-offset_right = -12.0
-offset_bottom = -10.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/separation = 6
+mouse_filter = 0
 
-[node name="Name" type="Label" parent="DetailModal/Box"]
+[node name="Backdrop" type="ColorRect" parent="DetailModal"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+color = Color(0.01, 0.02, 0.05, 0.72)
+
+[node name="CenterContainer" type="CenterContainer" parent="DetailModal"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="PanelContainer" type="PanelContainer" parent="DetailModal/CenterContainer"]
+custom_minimum_size = Vector2(340, 0)
 layout_mode = 2
-theme_override_colors/font_color = Color(0.2, 0.85, 1, 1)
-theme_override_font_sizes/font_size = 13
-text = "Cannon"
+theme_override_styles/panel = SubResource("StyleBoxFlat_modal")
 
-[node name="Tag" type="Label" parent="DetailModal/Box"]
+[node name="Margin" type="MarginContainer" parent="DetailModal/CenterContainer/PanelContainer"]
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.4, 0.4, 1)
-theme_override_font_sizes/font_size = 10
-text = "Tag: Strike | Type: buster"
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 12
 
-[node name="Desc" type="Label" parent="DetailModal/Box"]
-layout_mode = 2
-size_flags_vertical = 3
-theme_override_colors/font_color = Color(0.85, 0.9, 0.95, 1)
-theme_override_font_sizes/font_size = 10
-text = "40 DMG. Fires a solid cannon blast down your row."
-autowrap_mode = 2
-
-[node name="Owned" type="Label" parent="DetailModal/Box"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.65, 0.75, 0.85, 1)
-theme_override_font_sizes/font_size = 9
-text = "Owned: 5 in inventory"
-
-[node name="BtnRow" type="HBoxContainer" parent="DetailModal/Box"]
-custom_minimum_size = Vector2(0, 32)
+[node name="Box" type="VBoxContainer" parent="DetailModal/CenterContainer/PanelContainer/Margin"]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="Buy1Btn" type="Button" parent="DetailModal/Box/BtnRow"]
+[node name="Name" type="Label" parent="DetailModal/CenterContainer/PanelContainer/Margin/Box"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.2, 0.85, 1, 1)
+theme_override_font_sizes/font_size = 14
+text = "Cannon"
+
+[node name="Tag" type="Label" parent="DetailModal/CenterContainer/PanelContainer/Margin/Box"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.4, 0.4, 1)
+theme_override_font_sizes/font_size = 11
+text = "Tag: Strike | Attack"
+
+[node name="Desc" type="Label" parent="DetailModal/CenterContainer/PanelContainer/Margin/Box"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.85, 0.9, 0.95, 1)
+theme_override_font_sizes/font_size = 11
+text = "40 DMG. Fires a solid cannon blast down your row."
+autowrap_mode = 3
+
+[node name="Owned" type="Label" parent="DetailModal/CenterContainer/PanelContainer/Margin/Box"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.65, 0.75, 0.85, 1)
+theme_override_font_sizes/font_size = 11
+text = "Owned: 5 in inventory"
+
+[node name="BtnRow" type="HBoxContainer" parent="DetailModal/CenterContainer/PanelContainer/Margin/Box"]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Buy1Btn" type="Button" parent="DetailModal/CenterContainer/PanelContainer/Margin/Box/BtnRow"]
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 10
-text = "BUY 1 (🪙 15z)"
+theme_override_font_sizes/font_size = 11
+text = "BUY 1 (🪙 15 Tk)"
 
-[node name="Buy5Btn" type="Button" parent="DetailModal/Box/BtnRow"]
+[node name="Buy5Btn" type="Button" parent="DetailModal/CenterContainer/PanelContainer/Margin/Box/BtnRow"]
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 10
-text = "BUY 5 (🪙 75z)"
+theme_override_font_sizes/font_size = 11
+text = "BUY 5 (🪙 75 Tk)"
 
-[node name="CloseBtn" type="Button" parent="DetailModal/Box"]
-custom_minimum_size = Vector2(0, 26)
+[node name="CloseBtn" type="Button" parent="DetailModal/CenterContainer/PanelContainer/Margin/Box"]
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
-theme_override_font_sizes/font_size = 10
+theme_override_font_sizes/font_size = 11
 text = "CLOSE"

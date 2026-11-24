@@ -8,7 +8,8 @@ signal story_completed(chapter_id: int)
 @onready var avatar_rect: TextureRect = $PanelContainer/Margin/VBox/PortraitContainer/AvatarRect
 @onready var name_label: Label = $PanelContainer/Margin/VBox/DialogueBox/Margin/VBox/SpeakerName
 @onready var text_label: RichTextLabel = $PanelContainer/Margin/VBox/DialogueBox/Margin/VBox/DialogueText
-@onready var next_button: Button = $PanelContainer/Margin/VBox/DialogueBox/Margin/VBox/NextBtn
+@onready var next_button: Button = $PanelContainer/Margin/VBox/DialogueBox/Margin/VBox/BtnRow/NextBtn
+@onready var close_button: Button = get_node_or_null("PanelContainer/Margin/VBox/DialogueBox/Margin/VBox/BtnRow/CloseBtn")
 @onready var emotion_label: Label = $PanelContainer/Margin/VBox/PortraitContainer/EmotionLabel
 
 # Expression atlas crops in pulse_portrait.png (1960 x 3344)
@@ -37,7 +38,7 @@ const CHAPTER_DATA = {
 			{"who": "IRIS.EXE", "face": "neutral", "text": "I am IRIS, your Cyber-PET personal assistant program."},
 			{"who": "IRIS.EXE", "face": "sad", "text": "Something is wrong. Parts of my save file are torn—and viruses are corrupting the Tensor Grid."},
 			{"who": "IRIS.EXE", "face": "surprised", "text": "Warning! A rogue TROJAN signature is blocking external network sync!"},
-			{"who": "IRIS.EXE", "face": "smug", "text": "Switch to ⚔️ Battle mode and execute Port In. Let's delete this bug together!"}
+			{"who": "IRIS.EXE", "face": "smug", "text": "Switch to ⚔️ GRID tab and execute Port In. Let's delete this bug together!"}
 		]
 	},
 	2: {
@@ -46,7 +47,7 @@ const CHAPTER_DATA = {
 			{"who": "IRIS.EXE", "face": "surprised", "text": "Operator! Unusual heat detected in the local memory sectors!"},
 			{"who": "IRIS.EXE", "face": "sad", "text": "It's MOTHBALL—a high-density data moth scattering corrupting dust across our panels!"},
 			{"who": "IRIS.EXE", "face": "angry", "text": "Its powder causes cracked panels and grid decay. Watch your positioning!"},
-			{"who": "IRIS.EXE", "face": "smug", "text": "Ready your Holo-Blade and Charge Shot. Let's reclaim our memory space!"}
+			{"who": "IRIS.EXE", "face": "smug", "text": "Ready your Sword and Charge Shot. Let's reclaim our memory space!"}
 		]
 	},
 	3: {
@@ -99,6 +100,8 @@ func _ready() -> void:
 	if next_button:
 		next_button.pressed.connect(_advance_or_complete)
 		_style_next_btn(next_button)
+	if close_button:
+		close_button.pressed.connect(close)
 	Global.theme_changed.connect(_apply_theme)
 	_apply_theme(Global.theme_id)
 
@@ -184,14 +187,19 @@ func _show_current_line() -> void:
 	if line_index >= dialogue_lines.size():
 		return
 	var line_info = dialogue_lines[line_index]
-	var speaker = line_info["who"]
+	var raw_who := str(line_info["who"])
+	var speaker := raw_who
+	if raw_who == "IRIS.EXE":
+		speaker = Global.agent_name if Global.agent_name != "" else Global.persona_name
+	elif raw_who == "OPERATOR":
+		speaker = Global.operator_name.to_upper() if Global.operator_name != "" else "OPERATOR"
 	var face = line_info.get("face", "neutral")
 	var text = line_info["text"]
 
 	name_label.text = speaker
 	if emotion_label:
 		emotion_label.text = "[ %s ]" % face.to_upper()
-		if speaker == "LACUNA" or speaker == "???":
+		if raw_who == "LACUNA" or raw_who == "???":
 			name_label.modulate = Color(1.0, 0.3, 0.7)
 			emotion_label.modulate = Color(1.0, 0.3, 0.7)
 		else:
@@ -221,7 +229,15 @@ func _show_current_line() -> void:
 	)
 
 	# Sound chirp on start
-	SoundManager.play_chirp()
+	if Global.chirp_enabled:
+		SoundManager.play_chirp()
+
+func close() -> void:
+	if typewriter_tween and typewriter_tween.is_valid():
+		typewriter_tween.kill()
+		typewriter_tween = null
+	is_typing = false
+	_close_story()
 
 func _close_story() -> void:
 	SoundManager.play_confirm()

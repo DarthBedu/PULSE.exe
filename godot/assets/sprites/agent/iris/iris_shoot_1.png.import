@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b1fcmlskivc2d"
-path="res://.godot/imported/iris_battle.png-caddd608b637cf259752225d337fac23.ctex"
+uid="uid://citxaqgov70dd"
+path="res://.godot/imported/iris_shoot_1.png-97329bff8a166de6de608c8d4d28bac7.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/iris_battle.png"
-dest_files=["res://.godot/imported/iris_battle.png-caddd608b637cf259752225d337fac23.ctex"]
+source_file="res://assets/sprites/agent/iris/iris_shoot_1.png"
+dest_files=["res://.godot/imported/iris_shoot_1.png-97329bff8a166de6de608c8d4d28bac7.ctex"]
 
 [params]
 

@@ -196,9 +196,13 @@ func _on_offline_chat_reply(prompt: String) -> void:
 	elif p.contains("who are you") or p.contains("iris"):
 		reply = "[happy] I am %s, your Personal Assistant and Cyber-PET navigator! I help organize your day and fight viruses on the Net." % Global.agent_name
 	elif p.contains("battle") or p.contains("fight") or p.contains("virus"):
-		reply = "[think] Switch to the ⚔️ Battle tab to fight Mettaurs, Canodumbs, and Boss LACUNA in the 3x6 Tensor Grid!"
+		reply = "[think] Switch to the ⚔️ GRID tab to fight Trojans, MOTHBALL, and Boss LACUNA in the 3x6 Tensor Grid!"
 	elif p.contains("brief"):
-		reply = "[happy] Morning Operator Briefing: All local systems operational. You have %d tasks pending in your vault. Keep up the great work today!" % _local_todos.size()
+		var pending_count := 0
+		for td in Global.todos:
+			if not bool(td.get("done", false)):
+				pending_count += 1
+		reply = "[happy] Morning Operator Briefing: All local systems operational. You have %d tasks pending in your vault. Keep up the great work today!" % pending_count
 	elif p.contains("deep"):
 		reply = "[think] Deep reasoning active: Tensor Grid parameters verified. Zero frame loss observed in GLES3 compatibility profile."
 	else:

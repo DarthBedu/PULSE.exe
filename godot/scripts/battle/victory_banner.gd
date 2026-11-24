@@ -20,6 +20,8 @@ signal return_to_pet_pressed
 
 var is_defeat_mode: bool = false
 var pulse_tween: Tween = null
+var _fade_tween: Tween = null
+var _is_closing: bool = false
 
 func _ready() -> void:
 	visible = false
@@ -30,9 +32,16 @@ func _ready() -> void:
 
 func show_victory(wave_index: int, total_waves: int, tokens_earned: int, chip_drop: String, is_final: bool = false, buster_rank: String = "S", stats: Dictionary = {}) -> void:
 	is_defeat_mode = false
+	_is_closing = false
+	if _fade_tween and _fade_tween.is_valid():
+		_fade_tween.kill()
+		_fade_tween = null
+	if action_button:
+		action_button.disabled = false
+	if exit_button:
+		exit_button.disabled = false
 	visible = true
 	modulate.a = 0.0
-	SoundManager.play_victory()
 
 	if pulse_tween:
 		pulse_tween.kill()
@@ -40,17 +49,27 @@ func show_victory(wave_index: int, total_waves: int, tokens_earned: int, chip_dr
 	# Cyber victory panel frame styling
 	_style_banner_panel(false, buster_rank == "S")
 
+	var encounter_name := str(stats.get("name", ""))
+	var is_tut := bool(stats.get("is_tutorial", false))
+
 	if title_label:
 		if is_final:
 			title_label.text = "⚡ BOSS ROUTED: SECTOR SECURED! ⚡"
 			title_label.modulate = Color(1.5, 1.3, 0.4)
+		elif is_tut:
+			title_label.text = "🏆 CALIBRATION COMPLETE!"
+			title_label.modulate = Color(0.3, 1.2, 1.4)
 		else:
-			title_label.text = "🏆 WAVE COMPLETE!"
+			title_label.text = "🏆 ENCOUNTER CLEARED!"
 			title_label.modulate = Color(0.3, 1.2, 1.4)
 
 	if subtitle_label:
 		if is_final:
-			subtitle_label.text = "Chapter 6 Deep Core Overrun Neutralized (100%)"
+			subtitle_label.text = "%s Neutralized!" % (encounter_name if encounter_name != "" else "Sector Boss")
+		elif is_tut:
+			subtitle_label.text = "First Boot Trojan Eradicated"
+		elif encounter_name != "":
+			subtitle_label.text = "%s Secured" % encounter_name
 		else:
 			subtitle_label.text = "Sector Wave %d of %d Secured" % [wave_index + 1, total_waves]
 
@@ -62,6 +81,7 @@ func show_victory(wave_index: int, total_waves: int, tokens_earned: int, chip_dr
 			"S":
 				rank_badge.modulate = Color(1.8, 1.5, 0.2)
 				# Golden breathing pulse for S-Rank!
+				_center_pivot(rank_badge)
 				pulse_tween = create_tween().set_loops()
 				pulse_tween.tween_property(rank_badge, "scale", Vector2(1.15, 1.15), 0.4).set_trans(Tween.TRANS_SINE)
 				pulse_tween.tween_property(rank_badge, "scale", Vector2.ONE, 0.4).set_trans(Tween.TRANS_SINE)
@@ -79,34 +99,51 @@ func show_victory(wave_index: int, total_waves: int, tokens_earned: int, chip_dr
 		var t = stats.get("time", 10.0)
 		var d = stats.get("damage", 0)
 		var m = stats.get("moves", 0)
+		var p = int(stats.get("parries", 0))
+		var c = int(stats.get("counters", 0))
 		var dmg_str = "0 (FLAWLESS!)" if d == 0 else ("%d" % d)
 		stats_label.text = "⏱️ TIME: %.1fs  |  💔 DMG: %s  |  👟 MOVES: %d" % [t, dmg_str, m]
+		if p > 0 or c > 0:
+			stats_label.text += "  |  🛡️ %d  |  💥 %d" % [p, c]
 
-	# Award EXP based on wave and Buster Rank
-	var base_exp = 35 + wave_index * 25
-	if is_final or wave_index >= 4:
-		base_exp = 200
-	var rank_mult = 1.0
-	match buster_rank:
-		"S": rank_mult = 2.0
-		"9": rank_mult = 1.5
-		"7": rank_mult = 1.2
-		"5": rank_mult = 1.0
-		"2": rank_mult = 0.8
-	var earned_exp = int(base_exp * rank_mult)
-	var lvl_res = Global.add_exp(earned_exp)
+	var earned_exp: int = 0
+	var rank_mult: float = 1.0
+	var lvl_res: Dictionary = {}
+	if stats.has("lvl_res"):
+		earned_exp = int(stats.get("exp", 0))
+		rank_mult = float(stats.get("rank_mult", 1.0))
+		lvl_res = stats.get("lvl_res", {})
+	else:
+		# Legacy caller fallback when arena did not award EXP itself
+		var base_exp = 35 + wave_index * 25
+		if is_final or wave_index >= 4:
+			base_exp = 200
+		match buster_rank:
+			"S": rank_mult = 2.0
+			"9": rank_mult = 1.5
+			"7": rank_mult = 1.2
+			"5": rank_mult = 1.0
+			"2": rank_mult = 0.8
+		earned_exp = int(base_exp * rank_mult)
+		lvl_res = Global.add_exp(earned_exp)
 
 	if tokens_label:
-		tokens_label.text = "🪙 REWARD: +%dz" % tokens_earned
+		if tokens_earned <= 0 and earned_exp <= 0:
+			tokens_label.text = "🧪 SANDBOX COMPLETE"
+		else:
+			tokens_label.text = "🪙 REWARD: +%d Tokens" % tokens_earned
 
 	if exp_label:
-		exp_label.visible = true
-		exp_label.text = "⭐ EXP: +%d (RANK %s x%.1f)" % [earned_exp, buster_rank, rank_mult]
+		exp_label.visible = earned_exp > 0
+		if earned_exp > 0:
+			exp_label.text = "⭐ EXP: +%d (RANK %s x%.1f)" % [earned_exp, buster_rank, rank_mult]
 
 	if level_up_label:
 		if lvl_res.get("leveled_up", false):
 			level_up_label.visible = true
-			level_up_label.text = "🎉 LEVEL UP! LAN & IRIS LV. %d! (+%d HP)" % [lvl_res["new_level"], lvl_res["hp_gained"]]
+			var op_disp := Global.operator_name.to_upper()
+			var ag_disp := (Global.agent_name if Global.agent_name != "" else Global.persona_name).to_upper()
+			level_up_label.text = "🎉 LEVEL UP! %s & %s LV. %d! (+%d HP)" % [op_disp, ag_disp, lvl_res["new_level"], lvl_res["hp_gained"]]
 		else:
 			level_up_label.visible = false
 
@@ -115,24 +152,33 @@ func show_victory(wave_index: int, total_waves: int, tokens_earned: int, chip_dr
 		chip_label.visible = not chip_drop.is_empty()
 
 	if action_button:
-		if is_final:
-			action_button.text = "RESTART ENCOUNTER SIMULATION ➔"
+		if is_tut:
+			action_button.text = "CONTINUE TO PET SHELL ➔"
 		else:
-			action_button.text = "PROCEED TO NEXT SECTOR ➔"
+			action_button.text = "BATTLE AGAIN ➔"
 		_style_action_button(action_button, Color(0.25, 0.85, 1.0))
 
 	if exit_button:
 		exit_button.visible = true
 		_style_secondary_button(exit_button)
 
-	var tween = create_tween().set_parallel(true)
-	tween.tween_property(self, "modulate:a", 1.0, 0.25)
+	_fade_tween = create_tween().set_parallel(true)
+	_fade_tween.tween_property(self, "modulate:a", 1.0, 0.25)
 	if panel_container:
+		_center_pivot(panel_container)
 		panel_container.scale = Vector2(0.9, 0.9)
-		tween.tween_property(panel_container, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		_fade_tween.tween_property(panel_container, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 func show_defeat() -> void:
 	is_defeat_mode = true
+	_is_closing = false
+	if _fade_tween and _fade_tween.is_valid():
+		_fade_tween.kill()
+		_fade_tween = null
+	if action_button:
+		action_button.disabled = false
+	if exit_button:
+		exit_button.disabled = false
 	visible = true
 	modulate.a = 0.0
 	SoundManager.play_hit()
@@ -144,7 +190,7 @@ func show_defeat() -> void:
 	_style_banner_panel(true, false)
 
 	if title_label:
-		title_label.text = "⚠️ EMERGENCY JACK-OUT ⚠️"
+		title_label.text = "⚠️ EMERGENCY PORT-OUT ⚠️"
 		title_label.modulate = Color(1.8, 0.3, 0.3)
 	if subtitle_label:
 		subtitle_label.text = "PET HP Reached 0 - Auto Eject Initiated"
@@ -168,11 +214,18 @@ func show_defeat() -> void:
 		exit_button.visible = true
 		_style_secondary_button(exit_button)
 
-	var tween = create_tween().set_parallel(true)
-	tween.tween_property(self, "modulate:a", 1.0, 0.25)
+	_fade_tween = create_tween().set_parallel(true)
+	_fade_tween.tween_property(self, "modulate:a", 1.0, 0.25)
 	if panel_container:
+		_center_pivot(panel_container)
 		panel_container.scale = Vector2(0.9, 0.9)
-		tween.tween_property(panel_container, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		_fade_tween.tween_property(panel_container, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+func _center_pivot(ctrl: Control) -> void:
+	if not ctrl:
+		return
+	var sz := ctrl.size if ctrl.size.x > 0.0 and ctrl.size.y > 0.0 else ctrl.get_combined_minimum_size()
+	ctrl.pivot_offset = sz * 0.5
 
 func _style_banner_panel(is_defeat: bool, is_s_rank: bool) -> void:
 	if not panel_container:
@@ -239,16 +292,26 @@ func _style_secondary_button(btn: Button) -> void:
 func hide_banner() -> void:
 	if pulse_tween:
 		pulse_tween.kill()
-	var tween = create_tween()
-	tween.tween_property(self, "modulate:a", 0.0, 0.15)
-	tween.finished.connect(func():
-		visible = false
-	)
+		pulse_tween = null
+	if _fade_tween and _fade_tween.is_valid():
+		_fade_tween.kill()
+		_fade_tween = null
+	if action_button:
+		action_button.disabled = true
+	if exit_button:
+		exit_button.disabled = true
+	visible = false
 
 func _on_action_pressed() -> void:
+	if _is_closing:
+		return
+	_is_closing = true
 	hide_banner()
 	continue_pressed.emit()
 
 func _on_exit_pressed() -> void:
+	if _is_closing:
+		return
+	_is_closing = true
 	hide_banner()
 	return_to_pet_pressed.emit()

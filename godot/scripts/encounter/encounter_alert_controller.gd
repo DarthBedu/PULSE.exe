@@ -33,6 +33,9 @@ func trigger_alert(sector_idx: int = 0, wave_idx: int = 0, sector_name: String =
 
 	if sector_label:
 		sector_label.text = "LOCATION: %s (WAVE %d)" % [sector_name.to_upper(), wave_idx + 1]
+	if desc_label:
+		var ag_name := Global.agent_name if Global.agent_name != "" else Global.persona_name
+		desc_label.text = "Rogue viruses have infiltrated the sector nodes! %s requests an emergency Port In to purge the intrusion." % ag_name
 
 	visible = true
 	modulate.a = 0.0
@@ -44,6 +47,8 @@ func trigger_alert(sector_idx: int = 0, wave_idx: int = 0, sector_name: String =
 	var tween = create_tween().set_parallel(true)
 	tween.tween_property(self, "modulate:a", 1.0, 0.2)
 	if panel_container:
+		var psz := panel_container.size if panel_container.size.x > 0.0 and panel_container.size.y > 0.0 else panel_container.get_combined_minimum_size()
+		panel_container.pivot_offset = psz * 0.5
 		panel_container.scale = Vector2(0.85, 0.85)
 		tween.tween_property(panel_container, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 

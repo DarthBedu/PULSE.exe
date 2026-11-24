@@ -85,7 +85,7 @@ text = "LOCATION: SECTOR 1 (TASK SECTOR)"
 layout_mode = 2
 theme_override_colors/font_color = Color(0.9, 0.9, 0.9, 1)
 theme_override_font_sizes/font_size = 12
-text = "Rogue viruses have infiltrated the sector nodes! IRIS requests an emergency Battle Port In to purge the intrusion."
+text = "Rogue viruses have infiltrated the sector nodes! Your Agent requests an emergency Port In to purge the intrusion."
 autowrap_mode = 2
 
 [node name="HSeparator" type="HSeparator" parent="CenterContainer/PanelContainer/Margin/VBox"]

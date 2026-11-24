@@ -69,7 +69,7 @@ theme_override_font_sizes/font_size = 15
 text = "🌐 CYBERSPACE SECTOR SELECTOR"
 
 [node name="CloseBtn" type="Button" parent="PanelContainer/Margin/VBox/HeaderHBox"]
-custom_minimum_size = Vector2(32, 28)
+custom_minimum_size = Vector2(44, 40)
 layout_mode = 2
 text = "✖"
 
@@ -77,11 +77,12 @@ text = "✖"
 layout_mode = 2
 theme_override_colors/font_color = Color(0.65, 0.75, 0.85, 1)
 theme_override_font_sizes/font_size = 11
-text = "Select a cyberspace partition to Jack In and battle:"
+text = "Select a cyberspace partition to Port In and battle:"
 
 [node name="Scroll" type="ScrollContainer" parent="PanelContainer/Margin/VBox"]
 layout_mode = 2
 size_flags_vertical = 3
+horizontal_scroll_mode = 0
 
 [node name="SectorList" type="VBoxContainer" parent="PanelContainer/Margin/VBox/Scroll"]
 layout_mode = 2

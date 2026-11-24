@@ -87,6 +87,7 @@ size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.3, 0.9, 1, 1)
 theme_override_font_sizes/font_size = 14
 text = "READY FOR PORT IN // TASK SECTOR"
+autowrap_mode = 3
 
 [node name="ThreatInfo" type="VBoxContainer" parent="CenterContainer/PanelContainer/Margin/VBox"]
 layout_mode = 2
@@ -102,13 +103,14 @@ text = "THREAT: NORMAL"
 layout_mode = 2
 theme_override_colors/font_color = Color(0.85, 0.9, 0.95, 1)
 theme_override_font_sizes/font_size = 11
-text = "👾 Mettaur, Canodumb, Trojan.EXE"
+text = "👾 Adware, Trojan"
+autowrap_mode = 3
 
 [node name="DropsLabel" type="Label" parent="CenterContainer/PanelContainer/Margin/VBox/ThreatInfo"]
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.85, 0.3, 1)
 theme_override_font_sizes/font_size = 11
-text = "🪙 REWARD: ~40z + MEMORY SCRAP"
+text = "🪙 REWARD: ~40 Tokens + MEMORY SCRAP"
 
 [node name="HSeparator1" type="HSeparator" parent="CenterContainer/PanelContainer/Margin/VBox"]
 layout_mode = 2
@@ -132,7 +134,7 @@ theme_override_font_sizes/font_size = 11
 text = "ACTIVE FOLDER: FOLDER 1 (30/30 PROMPTS)"
 
 [node name="EditFolderBtn" type="Button" parent="CenterContainer/PanelContainer/Margin/VBox/FolderCard/VBox/HBox"]
-custom_minimum_size = Vector2(80, 28)
+custom_minimum_size = Vector2(88, 40)
 layout_mode = 2
 theme_override_font_sizes/font_size = 11
 text = "⚙️ EDIT"
@@ -144,8 +146,9 @@ theme_override_constants/separation = 8
 [node name="ComboLabel" type="Label" parent="CenterContainer/PanelContainer/Margin/VBox/FolderCard/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.85, 0.3, 1)
-theme_override_font_sizes/font_size = 10
+theme_override_font_sizes/font_size = 11
 text = "⚡ SYNERGY: [Aegis Counter] Ready!"
+autowrap_mode = 3
 
 [node name="HSeparator2" type="HSeparator" parent="CenterContainer/PanelContainer/Margin/VBox"]
 layout_mode = 2

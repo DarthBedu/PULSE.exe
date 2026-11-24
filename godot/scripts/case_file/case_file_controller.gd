@@ -73,6 +73,10 @@ func _apply_theme(_theme_id: String) -> void:
 		dsb.border_width_bottom = 2
 		dsb.border_color = pri.lerp(Color.BLACK, 0.4)
 		dsb.set_corner_radius_all(6)
+		dsb.content_margin_left = 10
+		dsb.content_margin_right = 10
+		dsb.content_margin_top = 8
+		dsb.content_margin_bottom = 8
 		detail_box.add_theme_stylebox_override("panel", dsb)
 
 func open_case_file() -> void:
@@ -103,7 +107,7 @@ func _refresh_ui() -> void:
 			var is_unlocked = Global.scraps_found.has(scrap.id)
 			var is_selected = (scrap.id == active_scrap_id)
 			var btn = Button.new()
-			btn.custom_minimum_size = Vector2(0, 40)
+			btn.custom_minimum_size = Vector2(0, 44)
 			btn.add_theme_font_size_override("font_size", 11)
 
 			var sb = StyleBoxFlat.new()

@@ -37,43 +37,54 @@ grow_vertical = 2
 theme_override_constants/separation = 8
 
 [node name="SubNav" type="HBoxContainer" parent="VBox"]
-custom_minimum_size = Vector2(0, 30)
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 theme_override_constants/separation = 4
 
 [node name="PersonaBtn" type="Button" parent="VBox/SubNav"]
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 10
+theme_override_font_sizes/font_size = 11
 text = "PERSONA"
+clip_text = true
 
 [node name="LookBtn" type="Button" parent="VBox/SubNav"]
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 10
+theme_override_font_sizes/font_size = 11
 text = "LOOK"
+clip_text = true
 
 [node name="LoadoutsBtn" type="Button" parent="VBox/SubNav"]
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 10
+theme_override_font_sizes/font_size = 11
 text = "LOADOUTS"
+clip_text = true
 
 [node name="CaseBtn" type="Button" parent="VBox/SubNav"]
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 10
+theme_override_font_sizes/font_size = 11
 text = "CASE FILE"
+clip_text = true
 
 [node name="SettingsBtn" type="Button" parent="VBox/SubNav"]
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 10
+theme_override_font_sizes/font_size = 11
 text = "SETTINGS"
+clip_text = true
 
 [node name="Scroll" type="ScrollContainer" parent="VBox"]
 layout_mode = 2
 size_flags_vertical = 3
+horizontal_scroll_mode = 0
 
 [node name="Content" type="VBoxContainer" parent="VBox/Scroll"]
 layout_mode = 2
@@ -92,9 +103,9 @@ theme_override_font_sizes/font_size = 11
 text = "OPERATOR NAME:"
 
 [node name="OpInput" type="LineEdit" parent="VBox/Scroll/Content/PersonaPage"]
-custom_minimum_size = Vector2(0, 32)
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
-theme_override_font_sizes/font_size = 11
+theme_override_font_sizes/font_size = 12
 text = "Lan"
 
 [node name="AgentTitle" type="Label" parent="VBox/Scroll/Content/PersonaPage"]
@@ -104,15 +115,15 @@ theme_override_font_sizes/font_size = 11
 text = "AGENT NAME:"
 
 [node name="AgentInput" type="LineEdit" parent="VBox/Scroll/Content/PersonaPage"]
-custom_minimum_size = Vector2(0, 32)
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
-theme_override_font_sizes/font_size = 11
+theme_override_font_sizes/font_size = 12
 text = "IRIS.EXE"
 
 [node name="SaveBtn" type="Button" parent="VBox/Scroll/Content/PersonaPage"]
-custom_minimum_size = Vector2(0, 34)
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
-theme_override_font_sizes/font_size = 11
+theme_override_font_sizes/font_size = 12
 text = "SAVE IDENTITY"
 
 [node name="LookPage" type="VBoxContainer" parent="VBox/Scroll/Content"]
@@ -131,10 +142,10 @@ expand_mode = 1
 stretch_mode = 5
 
 [node name="EditBtn" type="Button" parent="VBox/Scroll/Content/LookPage"]
-custom_minimum_size = Vector2(180, 36)
+custom_minimum_size = Vector2(200, 44)
 layout_mode = 2
 size_flags_horizontal = 4
-theme_override_font_sizes/font_size = 11
+theme_override_font_sizes/font_size = 12
 text = "RE-CUSTOMIZE LOOK >>"
 
 [node name="LoadoutsPage" type="VBoxContainer" parent="VBox/Scroll/Content"]
@@ -147,7 +158,61 @@ theme_override_constants/separation = 8
 layout_mode = 2
 theme_override_colors/font_color = Color(0.2, 0.85, 1, 1)
 theme_override_font_sizes/font_size = 11
-text = "MANAGE COMBAT LOADOUTS (UP TO 6):"
+text = "ACTIVE COMBAT LOADOUT (5 SLOTS):"
+
+[node name="SynergyLabel" type="Label" parent="VBox/Scroll/Content/LoadoutsPage"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7, 0.85, 0.95, 1)
+theme_override_font_sizes/font_size = 11
+text = "Stack 3 matching prompts in slots 1-3 for a P.A.!"
+autowrap_mode = 3
+
+[node name="SlotEditor" type="VBoxContainer" parent="VBox/Scroll/Content/LoadoutsPage"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="PickerPanel" type="PanelContainer" parent="VBox/Scroll/Content/LoadoutsPage"]
+visible = false
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_card")
+
+[node name="Margin" type="MarginContainer" parent="VBox/Scroll/Content/LoadoutsPage/PickerPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 8
+
+[node name="VBox" type="VBoxContainer" parent="VBox/Scroll/Content/LoadoutsPage/PickerPanel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Header" type="HBoxContainer" parent="VBox/Scroll/Content/LoadoutsPage/PickerPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="PickerTitle" type="Label" parent="VBox/Scroll/Content/LoadoutsPage/PickerPanel/Margin/VBox/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1, 0.85, 0.25, 1)
+theme_override_font_sizes/font_size = 11
+text = "CHOOSE PROMPT FOR SLOT #1:"
+
+[node name="CancelBtn" type="Button" parent="VBox/Scroll/Content/LoadoutsPage/PickerPanel/Margin/VBox/Header"]
+custom_minimum_size = Vector2(44, 40)
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "✕"
+
+[node name="PickerList" type="VBoxContainer" parent="VBox/Scroll/Content/LoadoutsPage/PickerPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="PresetsTitle" type="Label" parent="VBox/Scroll/Content/LoadoutsPage"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.2, 0.85, 1, 1)
+theme_override_font_sizes/font_size = 11
+text = "SAVED LOADOUT PRESETS (6):"
 
 [node name="LoadoutList" type="VBoxContainer" parent="VBox/Scroll/Content/LoadoutsPage"]
 layout_mode = 2
@@ -176,13 +241,15 @@ size_flags_horizontal = 3
 theme_override_constants/separation = 10
 
 [node name="ChirpChk" type="CheckBox" parent="VBox/Scroll/Content/SettingsPage"]
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
-theme_override_font_sizes/font_size = 11
+theme_override_font_sizes/font_size = 12
 text = "Enable Text Chirp Sounds"
 
 [node name="BatteryChk" type="CheckBox" parent="VBox/Scroll/Content/SettingsPage"]
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
-theme_override_font_sizes/font_size = 11
+theme_override_font_sizes/font_size = 12
 text = "Low Processor / Battery Saver"
 
 [node name="ThemeTitle" type="Label" parent="VBox/Scroll/Content/SettingsPage"]
@@ -198,29 +265,29 @@ theme_override_constants/v_separation = 6
 columns = 2
 
 [node name="CyanBtn" type="Button" parent="VBox/Scroll/Content/SettingsPage/Themes"]
-custom_minimum_size = Vector2(0, 32)
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 10
+theme_override_font_sizes/font_size = 12
 text = "Cyan Cyber"
 
 [node name="GoldBtn" type="Button" parent="VBox/Scroll/Content/SettingsPage/Themes"]
-custom_minimum_size = Vector2(0, 32)
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 10
+theme_override_font_sizes/font_size = 12
 text = "Solar Gold"
 
 [node name="CrimsonBtn" type="Button" parent="VBox/Scroll/Content/SettingsPage/Themes"]
-custom_minimum_size = Vector2(0, 32)
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 10
+theme_override_font_sizes/font_size = 12
 text = "Crimson Blaze"
 
 [node name="UndernetBtn" type="Button" parent="VBox/Scroll/Content/SettingsPage/Themes"]
-custom_minimum_size = Vector2(0, 32)
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 10
+theme_override_font_sizes/font_size = 12
 text = "Undernet Void"

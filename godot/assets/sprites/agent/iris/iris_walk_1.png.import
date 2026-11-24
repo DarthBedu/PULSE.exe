@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b32w8vkxpedq8"
-path="res://.godot/imported/iris_px_south.png-1df33de5ff889f9419509f8cfc7c3801.ctex"
+uid="uid://bilbn4ubxttji"
+path="res://.godot/imported/iris_walk_1.png-f12f283ed8931fef690179db52344f0b.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/iris_px_south.png"
-dest_files=["res://.godot/imported/iris_px_south.png-1df33de5ff889f9419509f8cfc7c3801.ctex"]
+source_file="res://assets/sprites/agent/iris/iris_walk_1.png"
+dest_files=["res://.godot/imported/iris_walk_1.png-f12f283ed8931fef690179db52344f0b.ctex"]
 
 [params]
 

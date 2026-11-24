@@ -4,8 +4,8 @@ class_name BnAtlas
 ## Exact Sprite Atlas Registry from bn_assets.js & iris_tensorgrid_fx.png
 
 const BN_ASSETS_PATH = "res://assets/sprites/tensor_grid/enemy/bn_assets.png"
-const IRIS_BATTLE_SHEET_PATH = "res://assets/sprites/iris_tensorgrid.png"
-const IRIS_FX_SHEET_PATH = "res://assets/sprites/iris_tensorgrid_fx.png"
+const IRIS_BATTLE_SHEET_PATH = "res://assets/sprites/agent/iris/iris_tensorgrid.png"
+const IRIS_FX_SHEET_PATH = "res://assets/sprites/agent/iris/iris_tensorgrid_fx.png"
 
 const REGIONS: Dictionary = {
 	"v_overlord": Rect2i(0, 0, 169, 128),

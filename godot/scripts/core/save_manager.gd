@@ -26,6 +26,7 @@ func save_game() -> bool:
 		"custom_speed": Global.custom_speed,
 		"hp_memory_count": Global.hp_memory_count,
 		"buster_power_count": Global.buster_power_count,
+		"compute_boost_count": Global.compute_boost_count,
 		"collection": Global.collection,
 		"loadouts": Global.loadouts,
 		"active_loadout_index": Global.active_loadout_index,
@@ -45,6 +46,7 @@ func save_game() -> bool:
 		"encounters_enabled": Global.encounters_enabled,
 		"battery_saver": Global.battery_saver,
 		"sfx_volume": Global.sfx_volume,
+		"sfx_enabled": SoundManager.sfx_enabled,
 		"chirp_enabled": Global.chirp_enabled
 	}
 	var file = FileAccess.open(SAVE_PATH, FileAccess.WRITE)
@@ -64,6 +66,7 @@ func load_game() -> bool:
 		if FileAccess.file_exists(FALLBACK_SAVE_PATH):
 			path_to_load = FALLBACK_SAVE_PATH
 		else:
+			Global.normalize_collection()
 			print("[SaveManager] No existing save found. Starting fresh profile.")
 			return false
 
@@ -92,6 +95,7 @@ func load_game() -> bool:
 	if data.has("custom_speed"): Global.custom_speed = float(data["custom_speed"])
 	if data.has("hp_memory_count"): Global.hp_memory_count = int(data["hp_memory_count"])
 	if data.has("buster_power_count"): Global.buster_power_count = int(data["buster_power_count"])
+	if data.has("compute_boost_count"): Global.compute_boost_count = int(data["compute_boost_count"])
 	if data.has("player_name"): Global.player_name = str(data["player_name"])
 	if data.has("operator_name"): Global.operator_name = str(data["operator_name"])
 	if data.has("agent_name"): Global.agent_name = str(data["agent_name"])
@@ -104,8 +108,15 @@ func load_game() -> bool:
 	
 	if data.has("collection") and data["collection"] is Dictionary:
 		Global.collection = data["collection"]
+	Global.normalize_collection()
 	if data.has("loadouts") and data["loadouts"] is Array:
 		Global.loadouts = data["loadouts"]
+		for li in range(Global.loadouts.size()):
+			if Global.loadouts[li] is Dictionary and Global.loadouts[li].get("prompts") is Array:
+				var norm_prompts: Array = []
+				for pr in Global.loadouts[li]["prompts"]:
+					norm_prompts.append(PromptData.normalize_name(str(pr)))
+				Global.loadouts[li]["prompts"] = norm_prompts
 	if data.has("active_loadout_index"):
 		Global.active_loadout_index = int(data["active_loadout_index"])
 
@@ -131,7 +142,9 @@ func load_game() -> bool:
 		Global.notes = data["notes"]
 
 	if data.has("wave_records") and data["wave_records"] is Dictionary:
-		Global.wave_records = data["wave_records"]
+		Global.wave_records = {}
+		for rk in data["wave_records"].keys():
+			Global.wave_records[str(rk)] = str(data["wave_records"][rk])
 	if data.has("sync_rate"):
 		Global.sync_rate = float(data["sync_rate"])
 	if data.has("theme_id"):
@@ -143,8 +156,14 @@ func load_game() -> bool:
 		OS.low_processor_usage_mode = Global.battery_saver
 	if data.has("sfx_volume"):
 		Global.sfx_volume = float(data["sfx_volume"])
+	if data.has("sfx_enabled"):
+		SoundManager.sfx_enabled = bool(data["sfx_enabled"])
 	if data.has("chirp_enabled"):
 		Global.chirp_enabled = bool(data["chirp_enabled"])
+
+	var bus_idx = AudioServer.get_bus_index("Master")
+	if bus_idx >= 0:
+		AudioServer.set_bus_volume_db(bus_idx, linear_to_db(Global.sfx_volume) if Global.sfx_volume > 0.0 else -80.0)
 
 	Global.recalculate_fuel()
 	print("[SaveManager] Save loaded: %s Lv.%d, Tokens: %d, SetupDone: %s" % [Global.player_name, Global.level, Global.tokens, str(Global.setup_done)])

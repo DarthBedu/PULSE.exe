@@ -114,11 +114,21 @@ bbcode_enabled = true
 text = "Hello there, Operator..."
 autowrap_mode = 2
 
-[node name="NextBtn" type="Button" parent="PanelContainer/Margin/VBox/DialogueBox/Margin/VBox"]
-custom_minimum_size = Vector2(110, 44)
+[node name="BtnRow" type="HBoxContainer" parent="PanelContainer/Margin/VBox/DialogueBox/Margin/VBox"]
 layout_mode = 2
-size_flags_horizontal = 8
-text = "NEXT ▶"
+theme_override_constants/separation = 8
+
+[node name="CloseBtn" type="Button" parent="PanelContainer/Margin/VBox/DialogueBox/Margin/VBox/BtnRow"]
+custom_minimum_size = Vector2(96, 44)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.85, 0.9, 1, 1)
+theme_override_font_sizes/font_size = 12
+text = "✕ CLOSE"
+
+[node name="NextBtn" type="Button" parent="PanelContainer/Margin/VBox/DialogueBox/Margin/VBox/BtnRow"]
+custom_minimum_size = Vector2(120, 44)
+layout_mode = 2
+size_flags_horizontal = 3
 theme_override_colors/font_color = Color(1, 0.85, 0.2, 1)
 theme_override_font_sizes/font_size = 12
 text = "NEXT ▶"

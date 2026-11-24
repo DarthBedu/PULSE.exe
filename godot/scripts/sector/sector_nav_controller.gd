@@ -13,7 +13,8 @@ const SECTORS = [
 		"id": "task",
 		"name": "SECTOR 1: TASK SECTOR",
 		"subtitle": "Daily Task Nodes & Guided Calibration",
-		"enemies": "Trojan.EXE, Mettaur, Canodumb",
+		"enemies": "Adware (60 HP), Trojan (65 HP)",
+		"primary_virus": "trojan",
 		"target_wave": 0,
 		"color": Color(0.15, 0.9, 0.8)
 	},
@@ -21,7 +22,8 @@ const SECTORS = [
 		"id": "body",
 		"name": "SECTOR 2: BODY SECTOR",
 		"subtitle": "Hardware Sensors & Thermal Core",
-		"enemies": "Boss MOTHBALL (200 HP)",
+		"enemies": "Boss MOTHBALL (340 HP)",
+		"primary_virus": "mothball",
 		"target_wave": 2,
 		"color": Color(1.0, 0.75, 0.2)
 	},
@@ -29,7 +31,8 @@ const SECTORS = [
 		"id": "memory",
 		"name": "SECTOR 3: MEMORY SECTOR",
 		"subtitle": "Partition Archive & Void Singularity",
-		"enemies": "Boss LACUNA (300 HP)",
+		"enemies": "Boss LACUNA (420 HP) + Blotch",
+		"primary_virus": "lacuna",
 		"target_wave": 3,
 		"color": Color(0.75, 0.5, 1.0)
 	},
@@ -37,7 +40,8 @@ const SECTORS = [
 		"id": "undernet",
 		"name": "SECTOR 4: UNDERNET SECTOR",
 		"subtitle": "Shadow Depths beyond Firewall",
-		"enemies": "Boss NIGHTJAR (250 HP)",
+		"enemies": "Boss NIGHTJAR (380 HP)",
+		"primary_virus": "nightjar",
 		"target_wave": 4,
 		"color": Color(1.0, 0.35, 0.5)
 	},
@@ -45,7 +49,8 @@ const SECTORS = [
 		"id": "core",
 		"name": "SECTOR 5: DEEP CORE",
 		"subtitle": "Epicenter: Backlog Titan Showdown",
-		"enemies": "Final Boss UNDONE (400 HP)",
+		"enemies": "Final Boss UNDONE (480 HP)",
+		"primary_virus": "undone",
 		"target_wave": 5,
 		"color": Color(1.3, 1.1, 0.3)
 	}
@@ -116,23 +121,28 @@ func _render_sectors() -> void:
 
 		var name_label = Label.new()
 		name_label.text = sec["name"]
+		name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		name_label.add_theme_color_override("font_color", sec["color"])
 		name_label.add_theme_font_size_override("font_size", 13)
 		info_vbox.add_child(name_label)
 
 		var sub_label = Label.new()
 		sub_label.text = sec["subtitle"]
+		sub_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		sub_label.add_theme_color_override("font_color", Color(0.75, 0.82, 0.9))
 		sub_label.add_theme_font_size_override("font_size", 11)
 		info_vbox.add_child(sub_label)
 
 		var enemy_label = Label.new()
-		enemy_label.text = "👾 %s" % sec["enemies"]
+		var badge := VirusDatabase.format_weakness_badge(str(sec.get("primary_virus", "")))
+		enemy_label.text = ("👾 %s  [%s]" % [sec["enemies"], badge]) if badge != "" else ("👾 %s" % sec["enemies"])
+		enemy_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		enemy_label.add_theme_color_override("font_color", Color(0.55, 0.65, 0.75))
-		enemy_label.add_theme_font_size_override("font_size", 10)
+		enemy_label.add_theme_font_size_override("font_size", 11)
 		info_vbox.add_child(enemy_label)
 
-		var best_rank = Global.wave_records.get(sec["target_wave"], "--")
+		var tw: int = int(sec["target_wave"])
+		var best_rank = Global.wave_records.get(str(tw), Global.wave_records.get(tw, "--"))
 		var rank_box = HBoxContainer.new()
 		rank_box.add_theme_constant_override("separation", 4)
 		var rank_hdr = Label.new()

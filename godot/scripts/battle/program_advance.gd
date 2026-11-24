@@ -14,40 +14,40 @@ const ADVANCE_RECIPES: Array = [
 		"tag": "Strike",
 		"title": "GIGA CANNON",
 		"color": Color(1.0, 0.85, 0.2), # Radiant Gold
-		"description": "3 Cannons fuse into a gold piercing beam obliterating the entire row for 300 DMG and cracking hit panels!"
+		"description": "3 Cannons fuse into a gold piercing beam obliterating the entire lane for 300 DMG and cracking hit panels!"
 	},
 	{
 		"id": "pa_life_sword",
 		"name": "Life Sword",
-		"recipe": ["Holo-Blade", "Holo-Blade", "Holo-Blade"],
+		"recipe": ["Sword", "Sword", "Sword"],
 		"dmg": 400,
 		"type": "pa_life_sword",
 		"tag": "Strike",
 		"title": "LIFE SWORD",
 		"color": Color(0.2, 0.95, 0.95), # Cyber Cyan
-		"description": "3 Holo-Blades merge into a gigantic 2x3 plasma blade cleaving all adjacent enemy tiles for 400 DMG!"
+		"description": "3 Swords merge into a gigantic 2x3 plasma blade cleaving all frontline enemy tiles for 400 DMG!"
 	},
 	{
 		"id": "pa_hyper_spread",
 		"name": "Hyper Spread",
-		"recipe": ["Spread Gun", "Spread Gun", "Spread Gun"],
+		"recipe": ["Spread", "Spread", "Spread"],
 		"dmg": 200,
 		"type": "pa_hyper_spread",
 		"tag": "Strike",
 		"title": "HYPER SPREAD",
 		"color": Color(1.0, 0.4, 0.7), # Laser Magenta
-		"description": "3 Spread Guns combine into a screen-wide 3x3 shockwave detonating across all enemy panels for 200 DMG!"
+		"description": "3 Spreads combine into a screen-wide shockwave detonating across all enemy panels for 200 DMG!"
 	},
 	{
 		"id": "pa_body_guard",
 		"name": "Body Guard",
-		"recipe": ["Aura Barrier", "Sys-Heal 50", "Area Grab"],
+		"recipe": ["Barrier", "Heal", "Jump"],
 		"dmg": 240,
 		"type": "pa_body_guard",
 		"tag": "Guard",
 		"title": "BODY GUARD",
 		"color": Color(0.4, 1.0, 0.6), # Emerald Defense
-		"description": "Barrier + Heal + Grab: Rains 8 homing daggers on all viruses (240 DMG), fully heals HP, and grants 5s invulnerability shield!"
+		"description": "Barrier + Heal + Jump: Strikes all viruses for 240 DMG, fully restores HP, and grants a 5s barrier!"
 	}
 ]
 
@@ -55,9 +55,20 @@ static func check_advance(chips: Array) -> Dictionary:
 	if chips.size() != 3:
 		return {}
 
-	var c1 = chips[0].get("name", "")
-	var c2 = chips[1].get("name", "")
-	var c3 = chips[2].get("name", "")
+	var names: Array[String] = []
+	for chip in chips:
+		var raw_name := ""
+		if chip is Dictionary:
+			raw_name = str(chip.get("name", ""))
+		else:
+			raw_name = str(chip)
+		if raw_name == "":
+			return {}
+		names.append(PromptData.normalize_name(raw_name))
+
+	var c1 := names[0]
+	var c2 := names[1]
+	var c3 := names[2]
 
 	for adv in ADVANCE_RECIPES:
 		var rec = adv["recipe"]
@@ -67,6 +78,11 @@ static func check_advance(chips: Array) -> Dictionary:
 			return result
 
 	return {}
+
+static func check_head_stack(hand: Array) -> Dictionary:
+	if hand.size() < 3:
+		return {}
+	return check_advance(hand.slice(0, 3))
 
 static func get_all_recipes() -> Array:
 	return ADVANCE_RECIPES

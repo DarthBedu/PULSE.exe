@@ -1,10 +1,12 @@
 extends Control
 
-@onready var portrait_rect: TextureRect = $VBox/TopSection/HBox/PortraitRect
-@onready var name_label: Label = $VBox/TopSection/HBox/InfoVBox/NameLabel
-@onready var status_label: Label = $VBox/TopSection/HBox/InfoVBox/StatusLabel
-@onready var collapse_btn: Button = $VBox/TopSection/HBox/CollapseBtn
-@onready var top_section: Panel = $VBox/TopSection
+@onready var root_vbox: VBoxContainer = $VBox
+@onready var top_section: PanelContainer = $VBox/TopSection
+@onready var name_label: Label = $VBox/TopSection/Margin/HeaderVBox/TitleBar/NameLabel
+@onready var status_label: Label = $VBox/TopSection/Margin/HeaderVBox/TitleBar/StatusLabel
+@onready var collapse_btn: Button = $VBox/TopSection/Margin/HeaderVBox/TitleBar/CollapseBtn
+@onready var details_row: HBoxContainer = $VBox/TopSection/Margin/HeaderVBox/DetailsRow
+@onready var portrait_rect: TextureRect = $VBox/TopSection/Margin/HeaderVBox/DetailsRow/PortraitRect
 
 @onready var chat_scroll: ScrollContainer = $VBox/ChatScroll
 @onready var chat_container: VBoxContainer = $VBox/ChatScroll/ChatContainer
@@ -17,22 +19,41 @@ var blink_timer: float = 0.0
 var talk_anim_timer: float = 0.0
 var is_talking: bool = false
 var current_mouth_frame: String = "normal"
+var _ai_online: bool = false
+var _ai_model: String = "LOCAL"
+var _awaiting_bridge_reply: bool = false
 
 func _ready() -> void:
 	send_btn.pressed.connect(_on_send_pressed)
 	input_edit.text_submitted.connect(func(_t): _on_send_pressed())
 	collapse_btn.pressed.connect(_toggle_collapse)
 	
+	PulseBridge.model_detected.connect(_on_bridge_model_detected)
+	PulseBridge.chat_completed.connect(_on_bridge_chat_completed)
+	_ai_online = PulseBridge.llm_online
+	_ai_model = PulseBridge.active_model_name if _ai_online else "LOCAL"
+	
 	_setup_quick_chips()
 	_update_header()
 	_refresh_portrait("normal")
 	
+	if DisplayServer.get_name() != "headless":
+		PulseBridge.probe_llm()
+	
 	# Initial welcome message if chat is empty
 	if chat_container.get_child_count() == 0:
-		var agent_txt = Global.agent_name if Global.agent_name != "" else Global.persona_name
 		add_agent_message("Hello, %s. Systems are synchronized. What would you like to work on?" % Global.operator_name)
 
 func _process(delta: float) -> void:
+	if not visible:
+		return
+	if root_vbox and DisplayServer.get_name() != "headless":
+		var win_h := DisplayServer.window_get_size().y
+		var vp_h := get_viewport_rect().size.y
+		var scale_factor := (vp_h / float(win_h)) if win_h > 0 else 1.0
+		var k_raw := float(DisplayServer.virtual_keyboard_get_height())
+		var target_bottom := -maxf(8.0, (k_raw * scale_factor) + 8.0) if k_raw > 0.0 else -8.0
+		root_vbox.offset_bottom = lerpf(root_vbox.offset_bottom, target_bottom, delta * 15.0)
 	# Eye blinking logic
 	blink_timer += delta
 	if blink_timer > 3.8:
@@ -52,7 +73,8 @@ func _trigger_blink() -> void:
 		return
 	_refresh_portrait("blink")
 	get_tree().create_timer(0.15).timeout.connect(func():
-		_refresh_portrait("normal")
+		if is_instance_valid(self):
+			_refresh_portrait("normal")
 	)
 
 func _refresh_portrait(pose: String) -> void:
@@ -63,11 +85,36 @@ func _refresh_portrait(pose: String) -> void:
 func _update_header() -> void:
 	var agent_txt = Global.agent_name if Global.agent_name != "" else Global.persona_name
 	name_label.text = agent_txt
-	status_label.text = "SYNC: %.1f%% // ACTIVE" % Global.sync_rate
+	var bridge_txt := ("AI: " + _ai_model) if _ai_online else "LOCAL"
+	status_label.text = "SYNC: %.1f%% // %s" % [Global.sync_rate, bridge_txt]
+
+func _on_bridge_model_detected(model_name: String, is_online: bool) -> void:
+	_ai_online = is_online
+	_ai_model = model_name if is_online else "LOCAL"
+	_update_header()
+
+func _strip_emotion_tag(raw: String) -> String:
+	var txt := raw.strip_edges()
+	if txt.begins_with("["):
+		var close_idx := txt.find("]")
+		if close_idx > 0 and close_idx < 16:
+			var inner := txt.substr(1, close_idx - 1).to_lower()
+			if inner in ["happy", "smug", "think", "neutral", "sad", "angry", "surprised", "lacuna"]:
+				txt = txt.substr(close_idx + 1).strip_edges()
+	return txt
+
+func _on_bridge_chat_completed(full_text: String) -> void:
+	if not _awaiting_bridge_reply:
+		return
+	_awaiting_bridge_reply = false
+	var clean_text := _strip_emotion_tag(full_text)
+	if clean_text == "":
+		clean_text = "Systems nominal, %s." % Global.operator_name
+	add_agent_message(clean_text)
 
 func _toggle_collapse() -> void:
 	is_collapsed = not is_collapsed
-	top_section.visible = not is_collapsed
+	details_row.visible = not is_collapsed
 	collapse_btn.text = "▼" if is_collapsed else "▲"
 
 func _setup_quick_chips() -> void:
@@ -81,7 +128,8 @@ func _setup_quick_chips() -> void:
 	for c in chips:
 		var btn = Button.new()
 		btn.text = c["label"]
-		btn.add_theme_font_size_override("font_size", 10)
+		btn.custom_minimum_size = Vector2(0, 38)
+		btn.add_theme_font_size_override("font_size", 11)
 		var p = c["prompt"]
 		btn.pressed.connect(func():
 			input_edit.text = p
@@ -119,6 +167,8 @@ func add_agent_message(text: String) -> void:
 	# Start lip-sync
 	is_talking = true
 	get_tree().create_timer(1.2).timeout.connect(func():
+		if not is_instance_valid(self):
+			return
 		is_talking = false
 		_refresh_portrait("normal")
 	)
@@ -154,31 +204,40 @@ func _create_bubble(sender: String, text: String, bg_color: Color, name_color: C
 
 func _handle_assistant_command(msg: String) -> void:
 	var lower = msg.to_lower()
-	get_tree().create_timer(0.4).timeout.connect(func():
+	get_tree().create_timer(0.15).timeout.connect(func():
+		if not is_instance_valid(self) or not is_inside_tree():
+			return
 		if lower.begins_with("add to-do:") or lower.begins_with("todo:"):
 			var task = msg.substr(msg.find(":") + 1).strip_edges()
 			if task != "":
 				Global.add_todo(task, 2)
-				add_agent_message("Noted! Added to your to-do list: '%s'. (+10 Tokens)" % task)
+				add_agent_message("Noted! Added to your to-do list: '%s'. Complete it in Main to earn Tokens!" % task)
 			else:
 				add_agent_message("What task should I add, %s?" % Global.operator_name)
 		elif lower.begins_with("remind me to:") or lower.begins_with("remind:"):
 			var rem = msg.substr(msg.find(":") + 1).strip_edges()
-			Global.add_reminder(rem, "18:00")
-			add_agent_message("Reminder set for '%s'. (+5 Tokens)" % rem)
+			if rem != "":
+				Global.add_reminder(rem, "18:00")
+				add_agent_message("Reminder set for '%s'. (+5 Tokens)" % rem)
+			else:
+				add_agent_message("What should I remind you about, %s?" % Global.operator_name)
 		elif lower.begins_with("note:"):
 			var note = msg.substr(5).strip_edges()
-			Global.add_note(note)
-			add_agent_message("Memory fact recorded into your Case File: '%s'" % note)
+			if note != "":
+				Global.add_note(note)
+				add_agent_message("Memory fact recorded into your Case File: '%s'" % note)
+			else:
+				add_agent_message("What note should I save, %s?" % Global.operator_name)
 		elif lower.contains("brief news") or lower.contains("news"):
 			add_agent_message("Wait, I can't reach the internet. We have signal, but something is blocking my connection...\n[ALERT] A Trojan is sitting in the Task Sector!")
 			Global.virus_alert.emit("trojan", 1)
 		elif lower.contains("status"):
-			add_agent_message("Current status:\n• Level: %d (EXP: %d)\n• Tokens: %dz\n• Sync Rate: %.1f%%\n• Fuel: %d%%" % [
+			add_agent_message("Current status:\n• Level: %d (EXP: %d)\n• Tokens: %d Tk\n• Sync Rate: %.1f%%\n• Fuel: %d%%" % [
 				Global.level, Global.exp_points, Global.tokens, Global.sync_rate, int(Global.get_fuel())
 			])
 		else:
-			add_agent_message("Understood, %s. I am monitoring your routines and keeping the Tensor Grid secure." % Global.operator_name)
+			_awaiting_bridge_reply = true
+			PulseBridge.send_chat_message(msg)
 	)
 
 func _scroll_to_bottom() -> void:

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://6av5p1fkbq2h"
-path="res://.godot/imported/iris_tensorgrid.png-7667b5581083ed4048beefb8ed7aabf0.ctex"
+uid="uid://dswe4y5507yg4"
+path="res://.godot/imported/iris_walk_3.png-c4b4e5cfa21f25f180692d2d0065cacf.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/iris_tensorgrid.png"
-dest_files=["res://.godot/imported/iris_tensorgrid.png-7667b5581083ed4048beefb8ed7aabf0.ctex"]
+source_file="res://assets/sprites/agent/iris/iris_walk_3.png"
+dest_files=["res://.godot/imported/iris_walk_3.png-c4b4e5cfa21f25f180692d2d0065cacf.ctex"]
 
 [params]
 

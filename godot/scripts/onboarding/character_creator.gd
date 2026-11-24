@@ -46,7 +46,7 @@ signal open_agent_creator_requested
 @onready var skip_btn: Button = $SkipButton
 
 # Preloaded Assets
-const IRIS_TEX = preload("res://assets/sprites/iris_px_south.png")
+const IRIS_TEX = preload("res://assets/sprites/agent/iris/iris_px_south.png")
 const BN_ASSETS = preload("res://assets/sprites/bn_assets.png")
 
 # Visual Swatch Palette (no text)
@@ -94,11 +94,12 @@ var op_name: String = "Lan"
 var ag_name: String = "Mega"
 
 var current_body: String = "base"
-var current_outfit: String = "combat"
+var current_outfit: String = "f_combat"
 var current_face: String = "bright"
 var current_hair: String = "spiky"
 var current_hair_color: Color = Color(0.0, 0.9, 1.0)
 var current_persona: String = "Friendly"
+var _last_look: Dictionary = {}
 
 var answers: Dictionary = {
 	"age": "13 - 17",
@@ -108,10 +109,12 @@ var answers: Dictionary = {
 }
 
 var iris_portrait: ImageTexture
-var agent_portrait: ImageTexture
-var agent_full_comp: ImageTexture
+var agent_portrait: Texture2D
+var agent_full_comp: Texture2D
 
 var active_custom_tab: String = "gender"
+var _last_advance_ms: int = 0
+var _port_in_pulse_tween: Tween = null
 
 const INTRODUCTION_SCRIPT: Array[String] = [
 	"Hello there...",
@@ -126,9 +129,13 @@ func _ready() -> void:
 	_style_panels()
 	_create_iris_portrait()
 	_connect_controls()
+	if has_node("Background"):
+		$Background.gui_input.connect(_on_surface_gui_input)
+	dialogue_box.gui_input.connect(_on_surface_gui_input)
 	resized.connect(_position_elements)
 	_position_elements()
-	start_onboarding()
+	if get_tree().current_scene == self:
+		start_onboarding()
 
 func start_creator() -> void:
 	start_onboarding()
@@ -173,6 +180,15 @@ func start_onboarding() -> void:
 	modulate.a = 1.0
 	current_step = Step.INTRODUCTION_LINES
 	INTRODUCTION_sub_step = 0
+	_last_look = {}
+	_last_advance_ms = 0
+	is_typing = false
+	if typewriter_tween:
+		typewriter_tween.kill()
+		typewriter_tween = null
+	if _port_in_pulse_tween:
+		_port_in_pulse_tween.kill()
+		_port_in_pulse_tween = null
 	
 	_position_elements()
 	
@@ -182,10 +198,15 @@ func start_onboarding() -> void:
 	tech_womb.visible = true
 	custom_card.visible = false
 	intermission_banner.visible = false
+	intermission_banner.modulate.a = 1.0
 	input_hbox.visible = false
+	name_input.text = ""
 	choice_container.visible = false
 	action_prompt_btn.visible = false
+	action_prompt_btn.disabled = false
 	port_in_action_btn.visible = false
+	port_in_action_btn.disabled = false
+	port_in_action_btn.modulate = Color.WHITE
 	
 	header_tag.text = "PULSE PROTOCOL // THE INTRODUCTION"
 	spotlight.modulate.a = 0.8
@@ -199,13 +220,22 @@ func start_onboarding() -> void:
 	_show_speaker("iris")
 	_type_line(INTRODUCTION_SCRIPT[0])
 
-func _input(event: InputEvent) -> void:
+func _on_surface_gui_input(event: InputEvent) -> void:
 	if not visible:
 		return
-	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		_on_touch_advance()
-	elif event is InputEventScreenTouch and event.pressed:
-		_on_touch_advance()
+	var is_tap := false
+	if event is InputEventScreenTouch and event.pressed:
+		is_tap = true
+	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		is_tap = true
+	if not is_tap:
+		return
+	var now_ms := Time.get_ticks_msec()
+	if now_ms - _last_advance_ms < 160:
+		return
+	_last_advance_ms = now_ms
+	get_viewport().set_input_as_handled()
+	_on_touch_advance()
 
 func _on_touch_advance() -> void:
 	if custom_card.visible or input_hbox.visible or choice_container.visible or action_prompt_btn.visible or port_in_action_btn.visible:
@@ -296,7 +326,7 @@ func _on_input_confirmed() -> void:
 		Global.operator_name = op_name
 		Global.player_name = op_name
 		current_step = Step.NAME_OP_ACK
-		_show_speaker("Iris")
+		_show_speaker("iris")
 		_type_line("[color=#ffd700]%s[/color]. Good. I'll save that in your profile." % op_name)
 	elif current_step == Step.NAME_AGENT:
 		ag_name = val if val != "" else "Agent"
@@ -322,15 +352,14 @@ func _enter_tech_womb() -> void:
 	)
 
 func resume_after_customization(look_dict: Dictionary) -> void:
-	current_body = look_dict.get("body", current_body)
-	current_outfit = look_dict.get("outfit", current_outfit)
-	current_face = look_dict.get("face", current_face)
-	current_hair = look_dict.get("hair", current_hair)
-	var hex_col = look_dict.get("hair_color", "#00e5ff")
-	current_hair_color = Color.from_string(hex_col, Color(0.0, 0.9, 1.0))
-	
+	_last_look = AgentLookCompositor.normalize(look_dict)
+	current_body = str(_last_look.get("body", current_body))
+	current_outfit = str(_last_look.get("outfit", current_outfit))
+	current_face = str(_last_look.get("face", current_face))
+	current_hair = str(_last_look.get("hair", current_hair))
+
 	_update_composite_avatar()
-	
+
 	current_step = Step.LOOK_AGENT_HELLO
 	header_tag.text = "PULSE PROTOCOL // THE EMERGENCE"
 	_start_breathing(stage_sprite)
@@ -377,7 +406,7 @@ func _switch_custom_tab(tab_name: String) -> void:
 						current_hair = "buzz"
 					else:
 						current_face = "bright"
-						current_outfit = "combat"
+						current_outfit = "f_combat"
 						current_hair = "spiky"
 					SoundManager.play_confirm()
 					_update_composite_avatar()
@@ -567,9 +596,11 @@ func _trigger_trojan_intermission() -> void:
 	)
 
 func _pulse_port_in_button() -> void:
-	var tw = create_tween().set_loops()
-	tw.tween_property(port_in_action_btn, "modulate", Color(1.3, 1.3, 1.8), 0.5)
-	tw.tween_property(port_in_action_btn, "modulate", Color.WHITE, 0.5)
+	if _port_in_pulse_tween:
+		_port_in_pulse_tween.kill()
+	_port_in_pulse_tween = create_tween().set_loops()
+	_port_in_pulse_tween.tween_property(port_in_action_btn, "modulate", Color(1.3, 1.3, 1.8), 0.5)
+	_port_in_pulse_tween.tween_property(port_in_action_btn, "modulate", Color.WHITE, 0.5)
 
 func _on_port_in_action_pressed() -> void:
 	SoundManager.play_port_in()
@@ -580,20 +611,9 @@ func _on_port_in_action_pressed() -> void:
 	Global.agent_name = ag_name
 	Global.persona_name = ag_name
 	
-	var hex_hair = "#%02x%02x%02x" % [
-		int(current_hair_color.r * 255),
-		int(current_hair_color.g * 255),
-		int(current_hair_color.b * 255)
-	]
-	
-	Global.hero_look = {
-		"body": current_body,
-		"outfit": current_outfit,
-		"face": current_face,
-		"hair": current_hair,
-		"hair_color": hex_hair,
-		"persona": current_persona
-	}
+	var final_look: Dictionary = _current_look().duplicate()
+	final_look["persona"] = current_persona
+	Global.hero_look = final_look
 	
 	Global.intro_answers = answers.duplicate(true)
 	Global.setup_done = true
@@ -630,7 +650,7 @@ func _type_line(text_content: String) -> void:
 	)
 
 func _chirp_loop(total: int) -> void:
-	if not is_typing or not is_instance_valid(self):
+	if not visible or not is_typing or not is_instance_valid(self) or not Global.chirp_enabled:
 		return
 	if dialogue_text.visible_characters < total:
 		if speaker_name.text.find("IRIS") != -1:
@@ -660,46 +680,19 @@ func _create_iris_portrait() -> void:
 		iris_portrait = ImageTexture.create_from_image(port)
 
 func _update_composite_avatar() -> void:
-	var b_tex = _get_part_texture("res://assets/sprites/creator/body_%s.png" % current_body)
-	var o_tex = _get_part_texture("res://assets/sprites/creator/outfit_%s.png" % current_outfit)
-	var f_tex = _get_part_texture("res://assets/sprites/creator/face_%s.png" % current_face)
-	var h_tex = _get_part_texture("res://assets/sprites/creator/hair_%s.png" % current_hair)
-	
-	var img = Image.create(128, 128, false, Image.FORMAT_RGBA8)
-	img.fill(Color(0, 0, 0, 0))
-	
-	for tex in [b_tex, o_tex, f_tex]:
-		if tex is Texture2D:
-			var p_img = tex.get_image()
-			if p_img:
-				if p_img.get_format() != Image.FORMAT_RGBA8: p_img.convert(Image.FORMAT_RGBA8)
-				img.blend_rect(p_img, Rect2i(0, 0, 128, 128), Vector2i.ZERO)
-				
-	if h_tex is Texture2D:
-		var h_img = h_tex.get_image()
-		if h_img:
-			if h_img.get_format() != Image.FORMAT_RGBA8: h_img.convert(Image.FORMAT_RGBA8)
-			var hw = h_img.get_width()
-			var hh = h_img.get_height()
-			for py in range(hh):
-				for px in range(hw):
-					var col = h_img.get_pixel(px, py)
-					if col.a > 0.05:
-						var lum = (col.r * 0.299 + col.g * 0.587 + col.b * 0.114)
-						var tinted = current_hair_color * (lum * 1.35)
-						tinted.a = col.a
-						h_img.set_pixel(px, py, tinted)
-			img.blend_rect(h_img, Rect2i(0, 0, hw, hh), Vector2i.ZERO)
-			
-	agent_full_comp = ImageTexture.create_from_image(img)
-	
-	var port_img = img.get_region(Rect2i(36, 14, 56, 56))
-	agent_portrait = ImageTexture.create_from_image(port_img)
-	
+	var look := _current_look()
+	agent_full_comp = AgentLookCompositor.compose_full_body(look)
+	agent_portrait = AgentLookCompositor.compose_bust_portrait(look, "normal")
+
 	if current_step >= Step.LOOK_CUSTOMIZATION:
 		stage_sprite.texture = agent_full_comp
 		if speaker_name.text.find(ag_name.to_upper()) != -1:
 			portrait_rect.texture = agent_portrait
+
+func _current_look() -> Dictionary:
+	if not _last_look.is_empty():
+		return _last_look
+	return AgentLookCompositor.normalize({"body": current_body, "outfit": current_outfit, "face": current_face, "hair": current_hair, "persona": current_persona})
 
 func _get_part_texture(res_path: String) -> Texture2D:
 	if ResourceLoader.exists(res_path):
@@ -803,11 +796,12 @@ func debug_quick_start() -> void:
 	op_name = "Lan"
 	ag_name = "Mega"
 	current_body = "male" if randf() > 0.5 else "base"
-	current_outfit = "combat"
+	current_outfit = "m_combat" if current_body == "male" else "f_combat"
 	current_face = "bright"
 	current_hair = "spiky"
 	current_hair_color = PALETTE_COLORS.pick_random()
 	current_persona = "Brave"
+	_last_look = {}
 	answers = {
 		"age": "13 - 17",
 		"gender": "♂" if current_body == "male" else "♀",

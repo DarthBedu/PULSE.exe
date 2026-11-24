@@ -194,18 +194,18 @@ const COMBO_RULES: Array[Dictionary] = [
 
 static func normalize_name(legacy_name: String) -> String:
 	match legacy_name:
-		"Tensor Beam", "Spread Gun": return "Cannon"
+		"Tensor Beam": return "Cannon"
 		"Zero-Shot", "Holo-Blade": return "Sword"
-		"Multi-Head": return "Spread"
+		"Multi-Head", "Spread Gun": return "Spread"
 		"Checkpoint", "Sys-Heal 50": return "Heal"
 		"Guardrail", "Aura Barrier": return "Barrier"
 		"Adversarial": return "Bomb"
 		"Latent Warp", "Area Grab": return "Jump"
 		"Token Stream": return "QuickShot"
-		"Rate Limit": return "Snooze"
+		"Rate Limit", "Freeze": return "Snooze"
 		_:
 			if PROMPTS.has(legacy_name):
-				return legacy_name
+				return str(PROMPTS[legacy_name].get("name", legacy_name))
 			return "Cannon"
 
 static func get_prompt(p_name: String) -> Dictionary:

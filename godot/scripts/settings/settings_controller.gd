@@ -3,6 +3,7 @@ class_name SettingsController
 
 signal settings_closed
 signal replay_setup_requested
+signal debug_overlay_toggled(enabled: bool)
 
 @onready var panel_container: PanelContainer = $CenterContainer/PanelContainer
 @onready var close_btn: Button = $CenterContainer/PanelContainer/Margin/VBox/HeaderHBox/CloseBtn
@@ -10,9 +11,11 @@ signal replay_setup_requested
 
 @onready var sfx_toggle: CheckBox = $CenterContainer/PanelContainer/Margin/VBox/Scroll/ContentVBox/SfxToggle
 @onready var vol_slider: HSlider = $CenterContainer/PanelContainer/Margin/VBox/Scroll/ContentVBox/VolHBox/VolSlider
+@onready var vol_val_lbl: Label = get_node_or_null("CenterContainer/PanelContainer/Margin/VBox/Scroll/ContentVBox/VolHBox/VolVal")
 @onready var chirp_toggle: CheckBox = $CenterContainer/PanelContainer/Margin/VBox/Scroll/ContentVBox/ChirpToggle
 @onready var encounters_toggle: CheckBox = $CenterContainer/PanelContainer/Margin/VBox/Scroll/ContentVBox/EncountersToggle
 @onready var battery_saver_toggle: CheckBox = $CenterContainer/PanelContainer/Margin/VBox/Scroll/ContentVBox/BatterySaverToggle
+@onready var debug_overlay_toggle: CheckBox = get_node_or_null("CenterContainer/PanelContainer/Margin/VBox/Scroll/ContentVBox/DebugOverlayToggle")
 
 @onready var btn_cyan: Button = $CenterContainer/PanelContainer/Margin/VBox/Scroll/ContentVBox/ThemeGrid/ThemeCyan
 @onready var btn_crimson: Button = $CenterContainer/PanelContainer/Margin/VBox/Scroll/ContentVBox/ThemeGrid/ThemeCrimson
@@ -34,8 +37,12 @@ func _ready() -> void:
 
 	if vol_slider:
 		vol_slider.value = Global.sfx_volume
+		if vol_val_lbl:
+			vol_val_lbl.text = "%d%%" % int(round(Global.sfx_volume * 100.0))
 		vol_slider.value_changed.connect(func(val):
 			Global.sfx_volume = val
+			if vol_val_lbl:
+				vol_val_lbl.text = "%d%%" % int(round(float(val) * 100.0))
 			var bus_idx = AudioServer.get_bus_index("Master")
 			if bus_idx >= 0:
 				AudioServer.set_bus_volume_db(bus_idx, linear_to_db(val) if val > 0.0 else -80.0)
@@ -62,6 +69,12 @@ func _ready() -> void:
 			Global.battery_saver = val
 			OS.low_processor_usage_mode = val
 			SaveManager.save_game()
+		)
+
+	if debug_overlay_toggle:
+		debug_overlay_toggle.toggled.connect(func(val):
+			SoundManager.play_confirm()
+			debug_overlay_toggled.emit(val)
 		)
 
 	if btn_cyan:
@@ -124,6 +137,18 @@ func _update_theme_buttons() -> void:
 
 func open() -> void:
 	SoundManager.play_confirm()
+	if sfx_toggle:
+		sfx_toggle.set_pressed_no_signal(SoundManager.sfx_enabled)
+	if vol_slider:
+		vol_slider.set_value_no_signal(Global.sfx_volume)
+	if vol_val_lbl:
+		vol_val_lbl.text = "%d%%" % int(round(Global.sfx_volume * 100.0))
+	if chirp_toggle:
+		chirp_toggle.set_pressed_no_signal(Global.chirp_enabled)
+	if encounters_toggle:
+		encounters_toggle.set_pressed_no_signal(Global.encounters_enabled)
+	if battery_saver_toggle:
+		battery_saver_toggle.set_pressed_no_signal(Global.battery_saver)
 	visible = true
 	modulate.a = 0.0
 	_update_theme_buttons()
@@ -132,8 +157,14 @@ func open() -> void:
 	var tween = create_tween().set_parallel(true)
 	tween.tween_property(self, "modulate:a", 1.0, 0.2)
 	if panel_container:
+		var psz := panel_container.size if panel_container.size.x > 0.0 and panel_container.size.y > 0.0 else panel_container.get_combined_minimum_size()
+		panel_container.pivot_offset = psz * 0.5
 		panel_container.scale = Vector2(0.9, 0.9)
 		tween.tween_property(panel_container, "scale", Vector2.ONE, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+func set_debug_toggle_state(enabled: bool) -> void:
+	if debug_overlay_toggle:
+		debug_overlay_toggle.set_pressed_no_signal(enabled)
 
 func close() -> void:
 	SoundManager.play_confirm()

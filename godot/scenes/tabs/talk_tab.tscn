@@ -29,64 +29,69 @@ grow_horizontal = 2
 grow_vertical = 2
 theme_override_constants/separation = 6
 
-[node name="TopSection" type="Panel" parent="VBox"]
-custom_minimum_size = Vector2(0, 84)
+[node name="TopSection" type="PanelContainer" parent="VBox"]
 layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_header")
 
-[node name="HBox" type="HBoxContainer" parent="VBox/TopSection"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = 8.0
-offset_top = 6.0
-offset_right = -8.0
-offset_bottom = -6.0
-grow_horizontal = 2
-grow_vertical = 2
+[node name="Margin" type="MarginContainer" parent="VBox/TopSection"]
+layout_mode = 2
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 6
+
+[node name="HeaderVBox" type="VBoxContainer" parent="VBox/TopSection/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="TitleBar" type="HBoxContainer" parent="VBox/TopSection/Margin/HeaderVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="NameLabel" type="Label" parent="VBox/TopSection/Margin/HeaderVBox/TitleBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.2, 0.85, 1, 1)
+theme_override_font_sizes/font_size = 12
+text = "IRIS.EXE"
+
+[node name="StatusLabel" type="Label" parent="VBox/TopSection/Margin/HeaderVBox/TitleBar"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.3, 0.9, 0.6, 1)
+theme_override_font_sizes/font_size = 10
+text = "SYNC: 98.4% // ACTIVE"
+
+[node name="CollapseBtn" type="Button" parent="VBox/TopSection/Margin/HeaderVBox/TitleBar"]
+custom_minimum_size = Vector2(44, 36)
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_font_sizes/font_size = 11
+text = "▲"
+
+[node name="DetailsRow" type="HBoxContainer" parent="VBox/TopSection/Margin/HeaderVBox"]
+layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="PortraitRect" type="TextureRect" parent="VBox/TopSection/HBox"]
+[node name="PortraitRect" type="TextureRect" parent="VBox/TopSection/Margin/HeaderVBox/DetailsRow"]
 texture_filter = 1
 custom_minimum_size = Vector2(68, 68)
 layout_mode = 2
 expand_mode = 1
 stretch_mode = 5
 
-[node name="InfoVBox" type="VBoxContainer" parent="VBox/TopSection/HBox"]
+[node name="TipLabel" type="Label" parent="VBox/TopSection/Margin/HeaderVBox/DetailsRow"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 2
-
-[node name="NameLabel" type="Label" parent="VBox/TopSection/HBox/InfoVBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.2, 0.85, 1, 1)
-theme_override_font_sizes/font_size = 12
-text = "IRIS.EXE"
-
-[node name="StatusLabel" type="Label" parent="VBox/TopSection/HBox/InfoVBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.3, 0.9, 0.6, 1)
-theme_override_font_sizes/font_size = 10
-text = "SYNC: 98.4% // ACTIVE"
-
-[node name="TipLabel" type="Label" parent="VBox/TopSection/HBox/InfoVBox"]
-layout_mode = 2
 theme_override_colors/font_color = Color(0.65, 0.7, 0.8, 1)
-theme_override_font_sizes/font_size = 9
-text = "Commands: 'todo: ...', 'remind: ...', 'news', 'note: ...'"
-
-[node name="CollapseBtn" type="Button" parent="VBox/TopSection/HBox"]
-custom_minimum_size = Vector2(24, 24)
-layout_mode = 2
-size_flags_vertical = 0
 theme_override_font_sizes/font_size = 10
-text = "▲"
+text = "Commands: 'todo: ...', 'remind: ...', 'news', 'note: ...'"
+vertical_alignment = 1
+autowrap_mode = 3
 
 [node name="ChatScroll" type="ScrollContainer" parent="VBox"]
 layout_mode = 2
 size_flags_vertical = 3
+horizontal_scroll_mode = 0
 
 [node name="ChatContainer" type="VBoxContainer" parent="VBox/ChatScroll"]
 layout_mode = 2
@@ -94,7 +99,7 @@ size_flags_horizontal = 3
 theme_override_constants/separation = 6
 
 [node name="ChipsScroll" type="ScrollContainer" parent="VBox"]
-custom_minimum_size = Vector2(0, 28)
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 vertical_scroll_mode = 0
 
@@ -103,18 +108,18 @@ layout_mode = 2
 theme_override_constants/separation = 6
 
 [node name="InputRow" type="HBoxContainer" parent="VBox"]
-custom_minimum_size = Vector2(0, 36)
+custom_minimum_size = Vector2(0, 46)
 layout_mode = 2
 theme_override_constants/separation = 6
 
 [node name="LineEdit" type="LineEdit" parent="VBox/InputRow"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 11
+theme_override_font_sizes/font_size = 12
 placeholder_text = "Message your agent..."
 
 [node name="SendBtn" type="Button" parent="VBox/InputRow"]
-custom_minimum_size = Vector2(60, 0)
+custom_minimum_size = Vector2(72, 44)
 layout_mode = 2
-theme_override_font_sizes/font_size = 11
+theme_override_font_sizes/font_size = 12
 text = "SEND"
