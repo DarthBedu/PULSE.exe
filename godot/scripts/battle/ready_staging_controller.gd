@@ -69,6 +69,7 @@ func _format_enemy_summary(enemies: Array) -> String:
 
 func _ready() -> void:
 	visible = false
+	SheetKit.dock_bottom(self)   # bottom sheet: PORT IN and CANCEL are under the thumb
 	if cancel_btn:
 		cancel_btn.pressed.connect(_on_cancel_pressed)
 		_style_secondary_btn(cancel_btn)

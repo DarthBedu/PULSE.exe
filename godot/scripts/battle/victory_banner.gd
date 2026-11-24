@@ -25,7 +25,9 @@ var _is_closing: bool = false
 
 func _ready() -> void:
 	visible = false
+	SheetKit.dock_bottom(self)   # bottom sheet: the main button is under the thumb
 	if action_button:
+		action_button.custom_minimum_size.y = maxf(action_button.custom_minimum_size.y, 60.0)   # the main button is the biggest
 		action_button.pressed.connect(_on_action_pressed)
 	if exit_button:
 		exit_button.pressed.connect(_on_exit_pressed)
@@ -278,16 +280,17 @@ func _style_action_button(btn: Button, accent: Color) -> void:
 	btn.add_theme_color_override("font_color", Color.WHITE)
 
 func _style_secondary_button(btn: Button) -> void:
+	# Quiet button: no fill, thin border, dim text. The main button above it is the loud one.
 	var sb = StyleBoxFlat.new()
-	sb.bg_color = Color(0.08, 0.1, 0.16, 0.9)
+	sb.bg_color = Color(0.0, 0.0, 0.0, 0.0)
 	sb.border_width_left = 1
 	sb.border_width_top = 1
 	sb.border_width_right = 1
 	sb.border_width_bottom = 1
-	sb.border_color = Color(0.4, 0.5, 0.6)
+	sb.border_color = Color(0.4, 0.5, 0.6, 0.55)
 	sb.set_corner_radius_all(6)
 	btn.add_theme_stylebox_override("normal", sb)
-	btn.add_theme_color_override("font_color", Color(0.75, 0.8, 0.85))
+	btn.add_theme_color_override("font_color", Color(0.62, 0.68, 0.75))
 
 func hide_banner() -> void:
 	if pulse_tween:

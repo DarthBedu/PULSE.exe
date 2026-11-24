@@ -17,6 +17,7 @@ var alert_pulse_tween: Tween = null
 
 func _ready() -> void:
 	visible = false
+	SheetKit.dock_bottom(self)   # bottom sheet: PORT IN and LATER are under the thumb
 	if later_btn:
 		later_btn.pressed.connect(_on_later_pressed)
 		_style_secondary_btn(later_btn)

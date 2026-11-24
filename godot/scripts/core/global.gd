@@ -71,8 +71,8 @@ var sfx_volume: float = 1.0
 var chirp_enabled: bool = true
 
 # App Version & Updater Configuration
-const APP_VERSION_CODE: int = 6
-const APP_VERSION_NAME: String = "1.5"
+const APP_VERSION_CODE: int = 10
+const APP_VERSION_NAME: String = "1.9"
 var update_server_url: String = "http://100.93.198.40:8090"
 
 # Fonts

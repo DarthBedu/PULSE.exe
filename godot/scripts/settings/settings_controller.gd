@@ -4,6 +4,19 @@ class_name SettingsController
 signal settings_closed
 signal replay_setup_requested
 signal debug_overlay_toggled(enabled: bool)
+signal theme_workbench_requested   # the style picker lives in the Theme Workbench; Settings only links to it
+
+const CONTENT_PATH: String = "CenterContainer/PanelContainer/Margin/VBox/Scroll/ContentVBox"
+# Top to bottom. Updates first (used most), then style, then sound, then the rest.
+const SECTION_ORDER: Array[String] = [
+	"UpdateHdr", "UpdateInfoVBox", "HSepUpdate",
+	"ThemeHdr", "ThemeRow", "ThemeGrid", "HSep2",
+	"AudioHdr", "SfxToggle", "VolHBox", "ChirpToggle", "HSep1",
+	"LifeHdr", "EncountersToggle", "BatterySaverToggle", "DebugOverlayToggle", "HSep3",
+	"SetupHdr", "ReplaySetupBtn",
+]
+
+var theme_row_btn: Button = null
 
 @onready var panel_container: PanelContainer = $CenterContainer/PanelContainer
 @onready var close_btn: Button = $CenterContainer/PanelContainer/Margin/VBox/HeaderHBox/CloseBtn
@@ -48,6 +61,8 @@ func _ready() -> void:
 	visible = false
 	if close_btn:
 		close_btn.pressed.connect(close)
+	SheetKit.dock_bottom(self, true, 56.0, Callable(self, "close"))   # tall bottom sheet; tap the dark strip to close
+	_build_theme_row_and_order()
 
 	if sfx_toggle:
 		sfx_toggle.button_pressed = SoundManager.sfx_enabled
@@ -154,6 +169,43 @@ func _ready() -> void:
 		update_action_btn.pressed.connect(_on_update_action_pressed)
 
 	_refresh_version_display()
+
+func _build_theme_row_and_order() -> void:
+	var content: Control = get_node_or_null(CONTENT_PATH) as Control
+	if content == null:
+		return
+	# One row replaces the 8 style buttons (the Theme Workbench is the one place to pick a style).
+	var grid: Control = content.get_node_or_null("ThemeGrid") as Control
+	if grid:
+		grid.visible = false
+	theme_row_btn = Button.new()
+	theme_row_btn.name = "ThemeRow"
+	theme_row_btn.custom_minimum_size = Vector2(0.0, 56.0)
+	theme_row_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	theme_row_btn.add_theme_font_size_override("font_size", 15)
+	if Global.font_tech:
+		theme_row_btn.add_theme_font_override("font", Global.font_tech)
+	theme_row_btn.pressed.connect(func():
+		SoundManager.play_confirm()
+		close()
+		theme_workbench_requested.emit()
+	)
+	content.add_child(theme_row_btn)
+	Global.theme_changed.connect(func(_id: String = ""): _refresh_theme_row())
+	_refresh_theme_row()
+	# Reorder the sections.
+	var i: int = 0
+	for nm in SECTION_ORDER:
+		var n: Node = content.get_node_or_null(nm)
+		if n:
+			content.move_child(n, i)
+			i += 1
+
+func _refresh_theme_row() -> void:
+	if theme_row_btn == null:
+		return
+	var th: Dictionary = Global.get_current_theme()
+	theme_row_btn.text = "  STYLE:  %s     CHANGE  >" % str(th.get("name", Global.theme_id)).to_upper()
 
 func _refresh_version_display() -> void:
 	if installed_ver_label:
@@ -317,6 +369,7 @@ func open() -> void:
 	visible = true
 	modulate.a = 0.0
 	_refresh_version_display()
+	_refresh_theme_row()
 	_update_theme_buttons()
 	_update_modal_border()
 
@@ -324,8 +377,8 @@ func open() -> void:
 	tween.tween_property(self, "modulate:a", 1.0, 0.2)
 	if panel_container:
 		var psz := panel_container.size if panel_container.size.x > 0.0 and panel_container.size.y > 0.0 else panel_container.get_combined_minimum_size()
-		panel_container.pivot_offset = psz * 0.5
-		panel_container.scale = Vector2(0.9, 0.9)
+		panel_container.pivot_offset = Vector2(psz.x * 0.5, psz.y)   # grows up from the bottom edge
+		panel_container.scale = Vector2(0.96, 0.96)
 		tween.tween_property(panel_container, "scale", Vector2.ONE, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 func set_debug_toggle_state(enabled: bool) -> void:

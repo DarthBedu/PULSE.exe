@@ -28,6 +28,7 @@ var _swipe_finger: int = -1
 var _swipe_start: Vector2 = Vector2.ZERO
 
 func _ready() -> void:
+	SheetKit.dock_bottom(self)   # sits at the bottom so the arena stays visible above it
 	resume_btn.pressed.connect(_on_resume)
 	Global.theme_changed.connect(_apply_theme)
 	_apply_theme(Global.theme_id)

@@ -3,6 +3,29 @@
 (For editors: the newest section below is what the app shows in its update dialog.
 Keep each entry short and plain: what changed, and what to look at.)
 
+## 1.9 (Godot Tensor Grid Build 10)
+- Easier one-hand use: the Agent tab buttons (Persona, Look, Loadouts, Case File, Settings) and the Shop buttons and filters are now at the bottom, right above the dock.
+- Pop-ups now slide up from the bottom: Settings, Ready to Port In, Cyber Breach alert, Wave Complete and the order drawer. Their buttons are under your thumb. In Settings you can also tap the dark area at the top to close.
+- Settings is a full-height page. "Check for updates" is now at the top.
+- Settings has one STYLE row that opens the Theme Workbench (the 8 style buttons are gone from Settings).
+- Wave Complete: the main button is bigger, and EXIT is a quiet button.
+- Ready to Port In: the folder card has more space around its text.
+
+## 1.8 (Godot Tensor Grid Build 9)
+- Easier to read: all small text is bigger now (nothing under 13, button text 14 or more).
+- Easier to tap: every button is at least 52 tall, and icon buttons are 52 x 52. This includes the settings gear, task check, shop chips, hub buttons, bottom buttons and PAUSE in battle.
+- One close button style everywhere: a plain ✕ in a 52 x 52 box, or ✕ CLOSE when it has a word.
+- Fixed: BATTLEFIELD and TAP TO SKIP in the intro no longer break into one letter per line. The CAST button no longer shows old text under the order card.
+
+## 1.7 (Godot Tensor Grid Build 8)
+- Sandbox now has a setup screen: pick up to 3 enemies, grid size (lanes and rows) and difficulty (Easy, Normal, Hard, Brutal).
+- READY! and START! now show in the middle of the screen.
+
+## 1.6 (Godot Tensor Grid Build 7)
+- Battle intro: the camera flies over the battlefield, shows your agent's stats, then each enemy's health, armor, attack, abilities and weakness, then moves behind you for READY! START! Tap to skip. Switch it off in DBG > TUNING.
+- Announcer: attack orders now sound powerful, like CANNON! with a deep boom and echo.
+- Nothing attacks or can be moved until START.
+
 ## 1.5 (Godot Tensor Grid Build 6)
 - Announcer voice: "SLOW DOWN" in Think mode, the order name when you cast, a happy voice for support orders and parries. Volume slider in DBG > TUNING.
 - Think mode: tap ORDERS and the game slows down so you have time to pick. No auto-fire.

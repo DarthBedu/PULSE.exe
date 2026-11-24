@@ -15,10 +15,10 @@ LINES = {
     "think_slowdown": ("SLOW DOWN", "deep"),
     "parry_success": ("PARRY", "happy"),
     # Attacks: deep
-    "cannon": ("CANNON", "deep"), "sword": ("SWORD", "deep"), "spread": ("SPREAD", "deep"),
-    "quickshot": ("QUICK SHOT", "deep"), "bomb": ("BOMB", "deep"), "tick": ("TICK", "deep"),
-    "clearout": ("CLEAR OUT", "deep"), "priority": ("PRIORITY", "deep"), "lantern": ("LANTERN", "deep"),
-    "breaker": ("BREAKER", "deep"), "streak": ("STREAK", "deep"), "done": ("DONE", "deep"),
+    "cannon": ("CANNON", "power"), "sword": ("SWORD", "power"), "spread": ("SPREAD", "power"),
+    "quickshot": ("QUICK SHOT", "power"), "bomb": ("BOMB", "power"), "tick": ("TICK", "power"),
+    "clearout": ("CLEAR OUT", "power"), "priority": ("PRIORITY", "power"), "lantern": ("LANTERN", "power"),
+    "breaker": ("BREAKER", "power"), "streak": ("STREAK", "power"), "done": ("DONE", "power"),
     # Heal and support: happy
     "heal": ("HEAL", "happy"), "barrier": ("BARRIER", "happy"), "jump": ("JUMP", "happy"),
     "snooze": ("SNOOZE", "happy"), "recall": ("RECALL", "happy"), "restore": ("RESTORE", "happy"),
@@ -64,6 +64,35 @@ def fx_deep(x, sr):
     x = np.tanh(x * 1.6)
     return x / np.abs(x).max()
 
+def fx_power(x, sr):
+    """Shouted, huge, battle-announcer: CANNON! with a sub boom, heavy crunch and long echo."""
+    from scipy.signal import butter, lfilter
+    x = resample(x, int(len(x) * 1.30))             # much deeper
+    n = len(x)
+    t = np.arange(n) / sr
+    x = x * (1.0 + 1.8 * np.exp(-t / 0.06))        # hard punch on the first syllable
+    sub = resample(x, int(n * 2.0))[:n]             # octave-down copy for chest weight
+    if len(sub) < n:
+        sub = np.pad(sub, (0, n - len(sub)))
+    b, a = butter(2, 380.0 / (sr / 2), "low")
+    sub = lfilter(b, a, sub).astype(np.float32)
+    x = x + sub * 1.2
+    x = np.tanh(x * 3.2)                            # heavy saturation = loud and aggressive
+    d = int(sr * 0.010)
+    ring = np.zeros_like(x); ring[d:] = x[:-d] * 0.5
+    x = x + ring
+    # boom under the first moment of the word
+    bn = int(sr * 0.45)
+    bt = np.arange(bn) / sr
+    boom = np.sin(2 * np.pi * (38.0 * bt + 70.0 * (1 - np.exp(-bt * 9.0)) / 9.0 * 0 + 90.0 * np.exp(-bt * 8.0) * 0.12)) * np.exp(-bt * 6.5)
+    boom += np.sin(2 * np.pi * (140.0 * bt - 220.0 * bt * bt)) * np.exp(-bt * 14.0) * 0.6
+    out = np.zeros(max(n, bn), dtype=np.float32)
+    out[:n] += x / max(1e-6, np.abs(x).max())
+    out[:bn] += boom.astype(np.float32) * 0.55
+    out = echo(out, sr, 0.16, 0.45, 0.24)           # long stadium echo
+    out = np.tanh(out * 1.5)
+    return out / np.abs(out).max()
+
 def chime(sr, notes=(784.0, 988.0, 1318.5), step=0.07, ring=0.22):
     n = int(sr * (step * len(notes) + ring))
     t = np.arange(n) / sr
@@ -89,10 +118,10 @@ def fx_happy(x, sr):
 
 for key, (text, style) in LINES.items():
     raw = os.path.join(HERE, key + "_raw.wav")
-    tts(text, raw, -3 if style == "deep" else 1)
+    tts(text + ("!" if style == "power" else ""), raw, {"deep": -3, "power": -1}.get(style, 1))
     sr, data = wavfile.read(raw)
-    y = (fx_deep if style == "deep" else fx_happy)(prep(data), sr)
-    wavfile.write(os.path.join(OUT, key + ".wav"), sr, (y * 0.9 * 32767).astype(np.int16))
+    y = {"deep": fx_deep, "power": fx_power}.get(style, fx_happy)(prep(data), sr)
+    wavfile.write(os.path.join(OUT, key + ".wav"), sr, (y * 0.97 * 32767).astype(np.int16))
     os.remove(raw)
 os.remove(os.path.join(HERE, "_tts.ps1"))
 print("made %d lines in %s" % (len(LINES), OUT))

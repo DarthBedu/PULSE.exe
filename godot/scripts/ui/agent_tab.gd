@@ -54,6 +54,11 @@ func _get_accent_color() -> Color:
 	return Global.get_current_theme().get("primary", Color(0.2, 0.9, 1.0))
 
 func _ready() -> void:
+	# Sub-tabs sit at the bottom, right above the dock, so one thumb reaches them.
+	var vb: Node = get_node_or_null("VBox")
+	var sub_nav: Node = get_node_or_null("VBox/SubNav")
+	if vb and sub_nav:
+		vb.move_child(sub_nav, vb.get_child_count() - 1)
 	subnav_buttons = [subnav_persona, subnav_look, subnav_loadouts, subnav_case, subnav_settings]
 	pages = [page_persona, page_look, page_loadouts, page_case, page_settings]
 	

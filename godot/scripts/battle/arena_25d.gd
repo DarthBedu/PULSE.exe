@@ -542,8 +542,10 @@ func play_intro() -> void:
 		catcher.set_meta("intro_catcher", true)
 	_intro_layer.visible = true
 	var hint := _intro_label("TAP TO SKIP", 18, Color(1, 1, 1, 0.55))
-	hint.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	hint.position = Vector2(190, 18)
+	hint.autowrap_mode = TextServer.AUTOWRAP_OFF
+	hint.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	hint.offset_top = 14.0
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_intro_layer.add_child(hint)
 	# 1) top view of the whole battlefield
 	_intro_pos = Vector3(0.0, 15.0, 1.5)
@@ -551,8 +553,10 @@ func play_intro() -> void:
 	_intro_fov = 62.0
 	_apply_intro_camera()
 	var intro_banner := _intro_label("BATTLEFIELD", 44, Color(0.3, 0.9, 1.0))
-	intro_banner.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	intro_banner.position = Vector2(110, 70)
+	intro_banner.autowrap_mode = TextServer.AUTOWRAP_OFF
+	intro_banner.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	intro_banner.offset_top = 70.0
+	intro_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_intro_layer.add_child(intro_banner)
 	await _intro_wait(1.0)
 	if gen != _battle_gen: return
@@ -625,12 +629,11 @@ func play_intro() -> void:
 func _intro_callout(txt: String, col: Color, hold: float) -> void:
 	var l := _intro_label(txt, 110, col)
 	l.add_theme_font_override("font", Global.font_display)
-	l.set_anchors_preset(Control.PRESET_CENTER)
+	l.autowrap_mode = TextServer.AUTOWRAP_OFF
+	l.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	l.custom_minimum_size = Vector2(480, 140)
-	l.position = Vector2(0, 260)
-	l.pivot_offset = Vector2(240, 70)
+	l.pivot_offset = get_viewport().get_visible_rect().size * 0.5
 	l.scale = Vector2(2.2, 2.2)
 	l.modulate.a = 0.0
 	_intro_layer.add_child(l)
@@ -3505,6 +3508,12 @@ func _spawn_enemy(idx: int, v_id: String, row: int, col: int) -> void:
 		"is_attacking": false
 	}
 	BattleTuning.apply_enemy(enemy_record)
+	var diff_cfg = current_config.get("difficulty_mult", null)
+	if diff_cfg is Dictionary:
+		enemy_record["hp"] = maxi(1, int(round(float(enemy_record["hp"]) * float(diff_cfg.get("hp", 1.0)))))
+		enemy_record["max_hp"] = enemy_record["hp"]
+		enemy_record["dmg"] = maxi(0, int(round(float(enemy_record["dmg"]) * float(diff_cfg.get("dmg", 1.0)))))
+		enemy_record["fire_interval"] = float(enemy_record["fire_interval"]) * float(diff_cfg.get("fire", 1.0))
 	hp_lbl.text = _format_enemy_hp_label(enemy_record)   # TUNING may have changed the HP
 	enemies.append(enemy_record)
 	_update_enemy_status_label(enemy_record)

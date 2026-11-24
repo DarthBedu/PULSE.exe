@@ -130,13 +130,149 @@ func _on_daily_pressed() -> void:
 	}
 	start_battle_requested.emit(config)
 
+const SB_DIFFS: Array = [
+	["EASY", {"hp": 0.6, "dmg": 0.6, "fire": 1.3}],
+	["NORMAL", {"hp": 1.0, "dmg": 1.0, "fire": 1.0}],
+	["HARD", {"hp": 1.6, "dmg": 1.4, "fire": 0.8}],
+	["BRUTAL", {"hp": 2.5, "dmg": 2.0, "fire": 0.65}],
+]
+const SB_LANES: Array = [3, 4, 5]
+const SB_ROWS: Array = [6, 8]
+# Remembered between visits: enemy ids (3 slots), lanes index, rows index, difficulty index
+static var _sb_enemies: Array = ["dummy", "", ""]
+static var _sb_lanes_i: int = 0
+static var _sb_rows_i: int = 0
+static var _sb_diff_i: int = 1
+var _sb_overlay: Control = null
+
 func _on_sandbox_pressed() -> void:
 	SoundManager.play_confirm()
+	_open_sandbox_setup()
+
+func _sb_option(label_text: String, items: Array, selected: int, parent: Control) -> OptionButton:
+	var row := HBoxContainer.new()
+	var l := Label.new()
+	l.text = label_text
+	l.custom_minimum_size = Vector2(110, 0)
+	l.add_theme_font_size_override("font_size", 16)
+	row.add_child(l)
+	var ob := OptionButton.new()
+	ob.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ob.custom_minimum_size = Vector2(0, 46)
+	ob.add_theme_font_size_override("font_size", 16)
+	for it in items:
+		ob.add_item(str(it))
+	ob.select(clampi(selected, 0, maxi(0, items.size() - 1)))
+	row.add_child(ob)
+	parent.add_child(row)
+	return ob
+
+func _open_sandbox_setup() -> void:
+	if is_instance_valid(_sb_overlay):
+		_sb_overlay.queue_free()
+	var ids: Array = []
+	var names: Array = []
+	for k in VirusDatabase.TYPES.keys():
+		var v: Dictionary = VirusDatabase.TYPES[k]
+		if v.has("hp"):
+			ids.append(str(k))
+			names.append("%s  (HP %d)" % [str(v.get("name", k)), int(v.get("hp", 0))])
+	var overlay := Control.new()
+	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	var dim := ColorRect.new()
+	dim.color = Color(0, 0, 0, 0.72)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	overlay.add_child(dim)
+	var panel := PanelContainer.new()
+	panel.anchor_left = 0.04
+	panel.anchor_right = 0.96
+	panel.anchor_top = 0.14
+	panel.anchor_bottom = 0.14
+	panel.grow_vertical = Control.GROW_DIRECTION_END
+	overlay.add_child(panel)
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 10)
+	panel.add_child(vb)
+	var title := Label.new()
+	title.text = "SANDBOX SETUP"
+	title.add_theme_font_size_override("font_size", 26)
+	vb.add_child(title)
+	var enemy_obs: Array = []
+	for i in range(3):
+		var items: Array = []
+		if i > 0:
+			items.append("(none)")
+		items.append_array(names)
+		var cur: int = ids.find(str(_sb_enemies[i]))
+		var sel: int = (cur + 1) if i > 0 else maxi(0, cur)
+		if i > 0 and str(_sb_enemies[i]) == "":
+			sel = 0
+		enemy_obs.append(_sb_option("ENEMY %d" % (i + 1), items, sel, vb))
+	var lane_ob := _sb_option("LANES", SB_LANES, _sb_lanes_i, vb)
+	var row_ob := _sb_option("ROWS", SB_ROWS, _sb_rows_i, vb)
+	var diff_names: Array = []
+	for d in SB_DIFFS:
+		diff_names.append(d[0])
+	var diff_ob := _sb_option("DIFFICULTY", diff_names, _sb_diff_i, vb)
+	var btns := HBoxContainer.new()
+	btns.add_theme_constant_override("separation", 10)
+	var cancel := Button.new()
+	cancel.text = "CANCEL"
+	cancel.custom_minimum_size = Vector2(0, 56)
+	cancel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cancel.pressed.connect(func():
+		SoundManager.play_cancel()
+		overlay.queue_free())
+	var go := Button.new()
+	go.text = "START"
+	go.custom_minimum_size = Vector2(0, 56)
+	go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	go.pressed.connect(func():
+		var picks: Array = []
+		for i in range(3):
+			var idx: int = enemy_obs[i].selected
+			if i > 0:
+				idx -= 1
+			if idx >= 0 and idx < ids.size():
+				picks.append(ids[idx])
+			else:
+				picks.append("")
+		_sb_enemies = picks
+		_sb_lanes_i = lane_ob.selected
+		_sb_rows_i = row_ob.selected
+		_sb_diff_i = diff_ob.selected
+		overlay.queue_free()
+		_start_sandbox())
+	btns.add_child(cancel)
+	btns.add_child(go)
+	vb.add_child(btns)
+	add_child(overlay)
+	_sb_overlay = overlay
+
+func _start_sandbox() -> void:
+	SoundManager.play_confirm()
+	var lanes: int = int(SB_LANES[_sb_lanes_i])
+	var rows: int = int(SB_ROWS[_sb_rows_i])
+	var er: int = rows / 2
+	var spots: Array = [[er + 1, lanes / 2], [er + 1, 0], [er + 1, lanes - 1]]
+	var defs: Array = []
+	for i in range(3):
+		if str(_sb_enemies[i]) != "":
+			defs.append([str(_sb_enemies[i]), spots[defs.size()][0], spots[defs.size()][1]])
+	if defs.is_empty():
+		defs.append(["dummy", spots[0][0], spots[0][1]])
+	var diff: Array = SB_DIFFS[_sb_diff_i]
 	var config = {
-		"id": "sandbox_dummy",
+		"id": "sandbox_custom",
 		"area": "task",
-		"name": "SANDBOX PRACTICE // DUMMY",
-		"enemies": [["dummy", 4, 1]],
+		"name": "SANDBOX // %s" % str(diff[0]),
+		"enemies": defs,
+		"lanes": lanes,
+		"rows": rows,
+		"player_max_row": er - 1,
+		"enemy_min_row": er,
+		"difficulty_mult": diff[1],
 		"traps": {"0,0": "heal", "0,2": "spike", "1,0": "cracked"},
 		"reward": "",
 		"tokens": 0,

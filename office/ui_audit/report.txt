@@ -1,0 +1,97 @@
+
+=== main ===
+controls visible: 100, clickable: 25, clickable in top quarter (hard thumb reach): 3
+OFF SCREEN: 13
+  @CheckBox@740 [] rect [P: (20.0, 854.0), S: (52.0, 52.0)]
+  @Label@741 [Complete guided Tensor Grid ] rect [P: (80.0, 873.0), S: (326.0, 14.0)]
+  @Label@742 [[HIGH]] rect [P: (414.0, 873.0), S: (38.0, 14.0)]
+  @CheckBox@744 [] rect [P: (20.0, 912.0), S: (52.0, 52.0)]
+  @Label@745 [Clear first Task Sector infe] rect [P: (80.0, 931.0), S: (329.0, 14.0)]
+  @Label@746 [[MED]] rect [P: (417.0, 931.0), S: (35.0, 14.0)]
+  AddTodoBtn [+ TO-DO] rect [P: (20.0, 972.0), S: (140.0, 52.0)]
+  AddRemindBtn [+ REMIND] rect [P: (166.0, 972.0), S: (140.0, 52.0)]
+  LogDayBtn [LOG DAY] rect [P: (312.0, 972.0), S: (140.0, 52.0)]
+  CaseBtn [📁 CASE FILES] rect [P: (20.0, 1054.0), S: (213.0, 52.0)]
+  SettingsBtn [⚙ SETTINGS] rect [P: (239.0, 1054.0), S: (213.0, 52.0)]
+  TourBtn [💬 DIALOGUE] rect [P: (20.0, 1112.0), S: (213.0, 52.0)]
+  PortInBtn [⚡ TENSOR ARENA] rect [P: (239.0, 1112.0), S: (213.0, 52.0)]
+OVERLAPPING BUTTONS: 1
+  @CheckBox@736 [] overlaps TabPet [⌂ PET] 88%
+
+=== main_tab ===
+controls visible: 68, clickable: 18, clickable in top quarter (hard thumb reach): 1
+OFF SCREEN: 11
+  @CheckBox@760 [] rect [P: (20.0, 806.0), S: (52.0, 52.0)]
+  @CheckBox@764 [] rect [P: (20.0, 864.0), S: (52.0, 52.0)]
+  @Label@765 [Clear first Task Sector infe] rect [P: (80.0, 883.0), S: (329.0, 14.0)]
+  @Label@766 [[MED]] rect [P: (417.0, 883.0), S: (35.0, 14.0)]
+  AddTodoBtn [+ TO-DO] rect [P: (20.0, 924.0), S: (140.0, 52.0)]
+  AddRemindBtn [+ REMIND] rect [P: (166.0, 924.0), S: (140.0, 52.0)]
+  LogDayBtn [LOG DAY] rect [P: (312.0, 924.0), S: (140.0, 52.0)]
+  CaseBtn [📁 CASE FILES] rect [P: (20.0, 1006.0), S: (213.0, 52.0)]
+  SettingsBtn [⚙ SETTINGS] rect [P: (239.0, 1006.0), S: (213.0, 52.0)]
+  TourBtn [💬 DIALOGUE] rect [P: (20.0, 1064.0), S: (213.0, 52.0)]
+  PortInBtn [⚡ TENSOR ARENA] rect [P: (239.0, 1064.0), S: (213.0, 52.0)]
+
+=== agent_tab ===
+controls visible: 16, clickable: 8, clickable in top quarter (hard thumb reach): 3
+
+=== shop_tab ===
+controls visible: 143, clickable: 9, clickable in top quarter (hard thumb reach): 0
+OFF SCREEN: 1
+  UpgradesBtn [UPGRADES] rect [P: (438.0, 734.0), S: (87.0, 52.0)]
+
+=== talk_tab ===
+controls visible: 28, clickable: 8, clickable in top quarter (hard thumb reach): 1
+
+=== tensor_grid_hub ===
+controls visible: 49, clickable: 5, clickable in top quarter (hard thumb reach): 2
+
+=== theme_drawer ===
+controls visible: 57, clickable: 11, clickable in top quarter (hard thumb reach): 3
+
+=== bottom_dock ===
+controls visible: 7, clickable: 5, clickable in top quarter (hard thumb reach): 0
+
+=== top_nav_bar ===
+controls visible: 18, clickable: 2, clickable in top quarter (hard thumb reach): 2
+
+=== settings_modal ===
+controls visible: 37, clickable: 10, clickable in top quarter (hard thumb reach): 1
+OFF SCREEN: 3
+  DebugOverlayToggle [ Show On-Screen Debug Termin] rect [P: (28.0, 812.0), S: (416.0, 52.0)]
+  SetupHdr [🛠️ OPERATOR & PET CONFIGURAT] rect [P: (28.0, 896.0), S: (416.0, 14.0)]
+  ReplaySetupBtn [🔄 RE-CALIBRATE / REDESIGN PE] rect [P: (28.0, 924.0), S: (416.0, 52.0)]
+
+=== sector_nav ===
+controls visible: 11, clickable: 1, clickable in top quarter (hard thumb reach): 1
+
+=== character_creation ===
+controls visible: 22, clickable: 9, clickable in top quarter (hard thumb reach): 1
+
+=== character_creator ===
+controls visible: 22, clickable: 1, clickable in top quarter (hard thumb reach): 1
+
+=== encounter_alert ===
+controls visible: 15, clickable: 2, clickable in top quarter (hard thumb reach): 0
+
+=== story_dialogue ===
+controls visible: 16, clickable: 2, clickable in top quarter (hard thumb reach): 0
+
+=== ready_staging_modal ===
+controls visible: 25, clickable: 3, clickable in top quarter (hard thumb reach): 0
+
+=== order_drawer ===
+controls visible: 11, clickable: 1, clickable in top quarter (hard thumb reach): 0
+
+=== victory_banner ===
+controls visible: 20, clickable: 2, clickable in top quarter (hard thumb reach): 0
+
+=== port_in_overlay ===
+controls visible: 11, clickable: 0, clickable in top quarter (hard thumb reach): 0
+
+=== case_file_overlay ===
+controls visible: 14, clickable: 1, clickable in top quarter (hard thumb reach): 1
+
+=== battle_hud ===
+controls visible: 45, clickable: 6, clickable in top quarter (hard thumb reach): 1

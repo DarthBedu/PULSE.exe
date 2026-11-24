@@ -41,6 +41,14 @@ func _get_accent_color() -> Color:
 	return Global.get_current_theme().get("primary", Color(0.2, 0.9, 1.0))
 
 func _ready() -> void:
+	# Item list on top; filters and Buy/Inventory sit at the bottom, right above the dock (thumb zone).
+	var vb: Node = get_node_or_null("VBox")
+	if vb:
+		for nm in ["FilterScroll", "TopRow"]:
+			var n: Node = vb.get_node_or_null(nm)
+			if n:
+				vb.move_child(n, vb.get_child_count() - 1)
+	SheetKit.dock_bottom($DetailModal)   # item details open as a bottom sheet
 	buy_tab_btn.pressed.connect(func(): _switch_view("buy"))
 	inv_tab_btn.pressed.connect(func(): _switch_view("inventory"))
 	

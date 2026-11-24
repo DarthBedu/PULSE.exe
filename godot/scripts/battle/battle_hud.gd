@@ -132,6 +132,11 @@ func _apply_ux_layout() -> void:
 		btn_order.add_theme_font_size_override("font_size", 13)
 	if btn_pause:
 		btn_pause.add_theme_font_override("font", FONT_IMPACT)
+		# Pause is the most used button in a fight: give it a full 52 unit touch size (the bar grows by 6).
+		btn_pause.custom_minimum_size = Vector2(96.0, 52.0)
+		var top_bar: Control = get_node_or_null("RootVBox/TopBar") as Control
+		if top_bar:
+			top_bar.custom_minimum_size.y = maxf(top_bar.custom_minimum_size.y, 56.0)
 	
 	if holo_name_lbl:
 		holo_name_lbl.add_theme_font_override("font", FONT_BAHN)
@@ -298,8 +303,10 @@ func _sync_parry_overlay_rect() -> void:
 		parry_overlay.size = vp_cont.size
 
 func _init_cast_prompt_btn() -> void:
+	set_meta("ui_floor_skip_size", true)   # the battle layout is hand tuned; the text floor still applies
 	if not btn_cast_prompt:
 		return
+	btn_cast_prompt.text = ""   # the card inside the button shows the order; the scene's placeholder text was drawn underneath it
 	var hbox = HBoxContainer.new()
 	hbox.name = "CastHBox"
 	hbox.set_anchors_preset(Control.PRESET_FULL_RECT)

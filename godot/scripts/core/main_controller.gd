@@ -96,10 +96,13 @@ func _setup_global_theme() -> void:
 
 func _apply_theme_shapes(_theme_id: String = "") -> void:
 	ThemeKit.apply_tree(get_tree().root)
+	UiFloor.apply_tree(get_tree().root)
 
 func _on_node_added_for_shapes(n: Node) -> void:
 	if n is Button or n is Panel or n is PanelContainer:
 		ThemeKit.apply_node.call_deferred(n)
+	if n is Label or n is BaseButton or n is LineEdit or n is RichTextLabel or n is TextEdit:
+		UiFloor.apply_node.call_deferred(n)
 
 func _apply_global_theme(_theme_id: String = "") -> void:
 	var th: Dictionary = Global.get_current_theme()
@@ -208,6 +211,12 @@ func _ready() -> void:
 		theme_drawer.settings_requested.connect(func():
 			if settings_overlay:
 				settings_overlay.open()
+		)
+	# Settings has one "STYLE" row; the Theme Workbench is where styles are picked.
+	if settings_overlay and settings_overlay.has_signal("theme_workbench_requested"):
+		settings_overlay.theme_workbench_requested.connect(func():
+			if theme_drawer:
+				theme_drawer.open()
 		)
 	
 	# Tab 1: Main Tab wiring
