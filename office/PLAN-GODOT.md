@@ -240,3 +240,34 @@ While the existing web frontend (`pulse.html` + `tensorgrid.html`) runs inside a
 - **Frame Rate**: Solid 60 / 120 FPS adaptive refresh.
 - **Power Efficiency**: `OS.low_processor_usage_mode = true` when idling in Talk mode.
 - **Save Compatibility**: Full backward/forward compatibility with `battlenet.save.v3`.
+
+---
+
+## 10. Combat Architecture: Dynamic Arena Grid Topologies & Operator Debug Engine
+
+### Dynamic Cyberspace Topologies (Multi-Tile Arenas)
+While standard Mega Man Battle Network / Star Force combat operates on a 3×6 field, certain high-threat cyberspace sectors and raid bosses dynamically expand the grid topology to alter tactical combat:
+
+| Topology | Dimensions | Player Area | Enemy Area | Total Panels | Encounter Tier / Purpose |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **Standard Grid** | 3 Lanes × 6 Rows | 3 × 3 (Rows 0–2) | 3 × 3 (Rows 3–5) | 18 Panels | Standard sector patrols, tutorial calibration, tight parry rhythm. |
+| **Wide Sector** | 5 Lanes × 6 Rows | 5 × 3 (Rows 0–2) | 5 × 3 (Rows 3–5) | 30 Panels | Boss encounters (Overlord, Mothball) & virus swarms. Provides 5 lateral lanes to dodge wide 3-panel sweeping lasers and corrosive powder spores. |
+| **Deep Pipeline** | 3 Lanes × 8 Rows | 3 × 4 (Rows 0–3) | 3 × 4 (Rows 4–7) | 24 Panels | Undernet speed corridors, Trojan dash rush, long-range sniper threats. 4-row player depth allows forward charges and defensive retreats. |
+| **Overdrive Colosseum** | 5 Lanes × 8 Rows | 5 × 4 (Rows 0–3) | 5 × 4 (Rows 4–7) | 40 Panels | Raid-tier climax battles (Boss LACUNA Singularity, Final Boss UNDONE). Grand arena managing multi-adds, void fractures, and bullet hell telegraphs. |
+
+### Adaptive 3D Camera Framing
+- To prevent letterboxing or perspective distortion across different topologies, `TensorArena25D` calculates an automatic framing projection:
+  - **Lanes > 3**: Expands horizontal FOV ($62^\circ \to 69^\circ$) and pulls back distance ($8.5\text{m} \to 9.4\text{m}$) so outer lanes 0 and 4 remain fully visible within portrait bounds.
+  - **Rows > 6**: Scales camera distance ($8.5\text{m} \to 10.6\text{m}$) and shifts target forward ($Z=2.03 \to 2.83$), keeping Row 0 flush at screen bottom ($Y=0.97$) and back Row 7 clear at upper horizon ($Y=0.25$).
+  - **Dynamic Raycasting**: `screen_to_grid()` automatically maps screen touch coordinates using `(lanes - 1) / 2.0` and `(rows - 1) / 2.0` center offsets.
+
+### In-Combat Operator Debug Engine (`BattleHUD`)
+- **Activation**: Accessed via the `[ ⚡ DBG ]` button in the combat TopBar.
+- **Instant Controls**:
+  - **🔄 Reset**: Reloads the active battle configuration immediately.
+  - **⚡ 100% Compute**: Instantly tops up compute gauge for immediate battle chip testing.
+  - **❤️ Full Heal**: Restores Iris to maximum HP.
+  - **💀 Kill**: Deals lethal damage to current enemy to test victory/drop fanfares.
+  - **👾 Change Enemy**: 1-tap switching between Trojan, Overlord, Lacuna, Nightjar, Tank, Spike, Drone, and Worm.
+  - **📐 Arena Tiles**: Live switching between 3×6 Standard, 5×6 Wide, 3×8 Deep, and 5×8 Overdrive topologies.
+
