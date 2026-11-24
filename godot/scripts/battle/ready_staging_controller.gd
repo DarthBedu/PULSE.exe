@@ -86,7 +86,7 @@ func _apply_theme(_theme_id: String = "") -> void:
 	var pri: Color = th.get("primary", Color(0.25, 0.8, 1.0))
 	var bg: Color = th.get("bg", Color(0.04, 0.07, 0.14))
 	if modal_panel:
-		var sb := modal_panel.get_theme_stylebox("panel")
+		var sb := ThemeKit.unwrap(modal_panel.get_theme_stylebox("panel"))
 		if sb is StyleBoxFlat:
 			var dup := sb.duplicate() as StyleBoxFlat
 			dup.bg_color = bg.lerp(Color(0.01, 0.02, 0.05), 0.35)

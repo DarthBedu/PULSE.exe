@@ -7,6 +7,8 @@ class_name MainController
 @onready var shell_vbox: VBoxContainer = $ShellVBox
 @onready var top_nav_bar = $ShellVBox/TopNavBar
 @onready var tab_views = $ShellVBox/TabViews
+@onready var bottom_dock: BottomDock = get_node_or_null("ShellVBox/BottomDock")
+@onready var theme_drawer: ThemeDrawer = get_node_or_null("ThemeDrawer")
 
 @onready var main_tab = $ShellVBox/TabViews/MainTab
 @onready var talk_tab = $ShellVBox/TabViews/TalkTab
@@ -79,16 +81,33 @@ func _setup_global_theme() -> void:
 	var base := load("res://assets/theme/pulse_theme.tres") as Theme
 	if base:
 		_runtime_theme = base.duplicate(true) as Theme
+		if Global.font_tech:
+			_runtime_theme.default_font = Global.font_tech
 		theme = _runtime_theme
 	if not Global.theme_changed.is_connected(_apply_global_theme):
 		Global.theme_changed.connect(_apply_global_theme)
 	_apply_global_theme(Global.theme_id)
+	# Shape layer (slanted / cut-corner / hard-shadow panels and buttons for the 8 styles).
+	if not Global.theme_changed.is_connected(_apply_theme_shapes):
+		Global.theme_changed.connect(_apply_theme_shapes, CONNECT_DEFERRED)
+	if not get_tree().node_added.is_connected(_on_node_added_for_shapes):
+		get_tree().node_added.connect(_on_node_added_for_shapes)
+	call_deferred("_apply_theme_shapes")
+
+func _apply_theme_shapes(_theme_id: String = "") -> void:
+	ThemeKit.apply_tree(get_tree().root)
+
+func _on_node_added_for_shapes(n: Node) -> void:
+	if n is Button or n is Panel or n is PanelContainer:
+		ThemeKit.apply_node.call_deferred(n)
 
 func _apply_global_theme(_theme_id: String = "") -> void:
 	var th: Dictionary = Global.get_current_theme()
 	var pri: Color = th.get("primary", Color(0.2, 0.85, 1.0))
 	var acc: Color = th.get("accent", Color(0.1, 0.5, 0.9))
 	var bg: Color = th.get("bg", Color(0.04, 0.08, 0.16))
+	var rad: int = int(th.get("corner_radius", 6))
+	var bw: int = int(th.get("border_width", 2))
 	if app_background:
 		var c := bg.darkened(0.58)
 		c.a = 1.0
@@ -99,24 +118,45 @@ func _apply_global_theme(_theme_id: String = "") -> void:
 	if btn_norm:
 		btn_norm.bg_color = bg.lerp(Color(0.03, 0.05, 0.09), 0.35)
 		btn_norm.border_color = acc.lerp(pri, 0.35)
+		btn_norm.set_corner_radius_all(rad)
+		btn_norm.border_width_left = bw
+		btn_norm.border_width_top = bw
+		btn_norm.border_width_right = bw
+		btn_norm.border_width_bottom = bw
+		btn_norm.shadow_color = Color(0, 0, 0, 0.75)
+		btn_norm.shadow_size = 4
+		btn_norm.shadow_offset = Vector2(2, 3)
 	var btn_hov := _runtime_theme.get_stylebox("hover", "Button") as StyleBoxFlat
 	if btn_hov:
 		btn_hov.bg_color = acc.lerp(Color(0.05, 0.08, 0.14), 0.55)
 		btn_hov.border_color = pri
+		btn_hov.set_corner_radius_all(rad)
+		btn_hov.border_width_left = bw
+		btn_hov.border_width_top = bw
+		btn_hov.border_width_right = bw
+		btn_hov.border_width_bottom = bw
 	var btn_prs := _runtime_theme.get_stylebox("pressed", "Button") as StyleBoxFlat
 	if btn_prs:
 		btn_prs.bg_color = acc.lerp(Color(0.08, 0.12, 0.2), 0.35)
 		btn_prs.border_color = pri.lightened(0.25)
+		btn_prs.set_corner_radius_all(rad)
+		btn_prs.border_width_left = bw
+		btn_prs.border_width_top = bw
+		btn_prs.border_width_right = bw
+		btn_prs.border_width_bottom = bw
 	var btn_foc := _runtime_theme.get_stylebox("focus", "Button") as StyleBoxFlat
 	if btn_foc:
 		btn_foc.border_color = pri
+		btn_foc.set_corner_radius_all(rad)
 	var ed_norm := _runtime_theme.get_stylebox("normal", "LineEdit") as StyleBoxFlat
 	if ed_norm:
 		ed_norm.bg_color = bg.darkened(0.45)
 		ed_norm.border_color = acc
+		ed_norm.set_corner_radius_all(rad)
 	var ed_foc := _runtime_theme.get_stylebox("focus", "LineEdit") as StyleBoxFlat
 	if ed_foc:
 		ed_foc.border_color = pri
+		ed_foc.set_corner_radius_all(rad)
 	var sl_grab := _runtime_theme.get_stylebox("grabber_area", "HSlider") as StyleBoxFlat
 	if sl_grab:
 		sl_grab.bg_color = acc
@@ -126,19 +166,49 @@ func _apply_global_theme(_theme_id: String = "") -> void:
 	var pb_fill := _runtime_theme.get_stylebox("fill", "ProgressBar") as StyleBoxFlat
 	if pb_fill:
 		pb_fill.bg_color = pri
+		pb_fill.set_corner_radius_all(mini(rad, 4))
 	var pnl := _runtime_theme.get_stylebox("panel", "PanelContainer") as StyleBoxFlat
 	if pnl:
 		pnl.bg_color = bg.lerp(Color(0.03, 0.05, 0.1), 0.45)
 		pnl.border_color = acc.lerp(Color.WHITE, 0.15)
+		pnl.set_corner_radius_all(rad)
+		pnl.border_width_left = bw
+		pnl.border_width_top = bw
+		pnl.border_width_right = bw
+		pnl.border_width_bottom = bw
+		pnl.shadow_color = Color(0, 0, 0, 0.65)
+		pnl.shadow_size = 6
 
 func _ready() -> void:
 	visible = true
 	_setup_global_theme()
 	tabs = [main_tab, talk_tab, grid_tab, shop_tab, agent_tab]
 	
-	# Top Nav Bar wiring
+	# Top Nav Bar & Bottom Dock wiring
 	top_nav_bar.tab_selected.connect(switch_tab)
 	top_nav_bar.help_requested.connect(_on_help_requested)
+	if top_nav_bar.has_signal("theme_drawer_requested"):
+		top_nav_bar.theme_drawer_requested.connect(func():
+			if theme_drawer:
+				theme_drawer.open()
+		)
+	if top_nav_bar.has_signal("settings_requested"):
+		top_nav_bar.settings_requested.connect(func():
+			if settings_overlay:
+				settings_overlay.open()
+		)
+	if bottom_dock:
+		bottom_dock.tab_selected.connect(switch_tab)
+		if bottom_dock.has_signal("settings_requested"):
+			bottom_dock.settings_requested.connect(func():
+				if settings_overlay:
+					settings_overlay.open()
+			)
+	if theme_drawer and theme_drawer.has_signal("settings_requested"):
+		theme_drawer.settings_requested.connect(func():
+			if settings_overlay:
+				settings_overlay.open()
+		)
 	
 	# Tab 1: Main Tab wiring
 	main_tab.open_grid_requested.connect(func(): switch_tab(int(Global.Tab.GRID)))
@@ -338,6 +408,8 @@ func switch_tab(tab_idx: int) -> void:
 		tabs[i].visible = (i == tab_idx)
 	
 	top_nav_bar.set_active_tab(tab_idx)
+	if bottom_dock:
+		bottom_dock.set_active_tab(tab_idx)
 	
 	# Refresh active tab content
 	match tab_idx:
@@ -443,6 +515,7 @@ func _launch_battle_direct(config: Dictionary) -> void:
 		port_in_overlay.play_port_in(config.get("name", "Task Sector"), func():
 			tab_views.visible = false
 			top_nav_bar.visible = false
+			if bottom_dock: bottom_dock.visible = false
 			battle_hud.start_battle(config)
 			if battle_hud and battle_hud.arena_3d:
 				battle_hud.arena_3d.set_paused(true)
@@ -453,6 +526,7 @@ func _launch_battle_direct(config: Dictionary) -> void:
 	else:
 		tab_views.visible = false
 		top_nav_bar.visible = false
+		if bottom_dock: bottom_dock.visible = false
 		battle_hud.start_battle(config)
 
 func _on_battle_finished(victory: bool, rewards: Dictionary) -> void:
@@ -535,6 +609,7 @@ func _on_victory_banner_closed() -> void:
 		SaveManager.save_game()
 	tab_views.visible = true
 	top_nav_bar.visible = true
+	if bottom_dock: bottom_dock.visible = true
 	switch_tab(int(Global.current_tab))
 
 func _on_open_order_drawer() -> void:
@@ -607,6 +682,7 @@ func _on_battle_retreat_requested() -> void:
 	SoundManager.play_port_out()
 	tab_views.visible = true
 	top_nav_bar.visible = true
+	if bottom_dock: bottom_dock.visible = true
 	switch_tab(int(Global.current_tab))
 
 func _on_virus_alert(virus_name: String, lvl: int) -> void:
@@ -650,6 +726,7 @@ func _on_customization_completed(look_dict: Dictionary, op_name: String = "", ag
 	SaveManager.save_game()
 	tab_views.visible = true
 	top_nav_bar.visible = true
+	if bottom_dock: bottom_dock.visible = true
 	top_nav_bar._update_all_stats()
 	switch_tab(int(Global.Tab.MAIN))
 

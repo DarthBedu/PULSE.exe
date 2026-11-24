@@ -18,14 +18,47 @@ var _players: Array[AudioStreamPlayer] = []
 const POOL_SIZE: int = 8
 var _current_player: int = 0
 
+var _sfx_bus: int = -1
+var _duck_until_ms: int = 0
+var _duck_cur_db: float = 0.0
+var _last_tick_us: int = 0
+
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	# Own "SFX" bus so the announcer (on Master) can stay loud while effects drop.
+	_sfx_bus = AudioServer.get_bus_index("SFX")
+	if _sfx_bus < 0:
+		AudioServer.add_bus()
+		_sfx_bus = AudioServer.bus_count - 1
+		AudioServer.set_bus_name(_sfx_bus, "SFX")
+		AudioServer.set_bus_send(_sfx_bus, "Master")
+	_last_tick_us = Time.get_ticks_usec()
 	for i in range(POOL_SIZE):
 		var p = AudioStreamPlayer.new()
 		p.name = "SfxPlayer_%d" % i
-		p.bus = "Master"
+		p.bus = "SFX"
 		add_child(p)
 		_players.append(p)
+
+## Drop all sound effects for a moment (used while the announcer talks).
+func duck(hold_sec: float = 1.0) -> void:
+	_duck_until_ms = maxi(_duck_until_ms, Time.get_ticks_msec() + int(hold_sec * 1000.0))
+
+## Runs on real time, so slow-mo does not stretch the fade.
+func _process(_delta: float) -> void:
+	if _sfx_bus < 0:
+		return
+	var now_us: int = Time.get_ticks_usec()
+	var dt: float = float(now_us - _last_tick_us) / 1000000.0
+	_last_tick_us = now_us
+	var target: float = BattleTuning.get_f("duck_db") if Time.get_ticks_msec() < _duck_until_ms else 0.0
+	# Fast drop, slower recovery.
+	var speed: float = 160.0 if target < _duck_cur_db else 40.0
+	_duck_cur_db = move_toward(_duck_cur_db, target, speed * dt)
+	var base_db: float = linear_to_db(maxf(0.0001, BattleTuning.get_f("sfx_volume")))
+	if BattleTuning.get_f("sfx_volume") <= 0.001:
+		base_db = -80.0
+	AudioServer.set_bus_volume_db(_sfx_bus, base_db + _duck_cur_db)
 
 func play_sfx(sfx_key: String, pitch_scale: float = 1.0, volume_db: float = 0.0) -> void:
 	if not sfx_enabled or not STREAMS.has(sfx_key):
@@ -88,6 +121,10 @@ func play_barrier() -> void:
 func play_parry() -> void:
 	play_sfx("victory", 1.6, 2.0)
 	play_sfx("charge_shot", 1.9, 1.0)
+
+func play_parry_cue() -> void:
+	play_sfx("chirp", 2.15, -3.0)
+	play_sfx("confirm", 1.85, -5.0)
 
 func play_charged() -> void:
 	play_charge_shot()

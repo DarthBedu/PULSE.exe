@@ -39,3 +39,7 @@ static func play(host: Node, key: String) -> void:
 	p.volume_db = linear_to_db(vol)
 	p.pitch_scale = 1.0
 	p.play()
+	# Make room for the voice: sound effects drop until the line is nearly done.
+	var sm: Node = host.get_node_or_null("/root/SoundManager")
+	if sm and sm.has_method("duck"):
+		sm.duck(s.get_length() + 0.2)

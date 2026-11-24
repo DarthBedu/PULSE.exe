@@ -2245,8 +2245,8 @@ func spawn_prompt_hit_3d(pos: Vector3, prompt_name: String, prompt_tag: String, 
 	dmg_lbl.no_depth_test = true
 	dmg_lbl.render_priority = 24
 	dmg_lbl.text = "-%d" % damage
-	dmg_lbl.font_size = 46
-	dmg_lbl.outline_size = 10
+	dmg_lbl.font_size = 72   # big damage number, readable during the slow-mo zoom
+	dmg_lbl.outline_size = 12
 	dmg_lbl.outline_modulate = Color(0.01, 0.03, 0.08, 1.0)
 	dmg_lbl.modulate = Color(1.0, 0.92, 0.20)
 	dmg_lbl.position = Vector3(0.0, -0.34, 0.0)
@@ -2263,7 +2263,7 @@ func spawn_prompt_hit_3d(pos: Vector3, prompt_name: String, prompt_tag: String, 
 	tw_pos.set_speed_scale(s_scale)
 	tw_pos.tween_property(root, "position:y", root.position.y + 0.95, 0.72).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	
-	_battle_timer(0.55, true).timeout.connect(func():
+	_battle_timer(0.55 + BattleTuning.get_f("impact_slow_sec"), true).timeout.connect(func():
 		if not is_instance_valid(root):
 			return
 		var tw_fade = create_tween().set_parallel(true)
@@ -4047,27 +4047,29 @@ func _trigger_impact_zoom_pause(e: Dictionary, heavy: bool = false) -> void:
 	
 	# 1. Target vector towards the hit enemy
 	var e_world = grid_to_world_3d(e["row"], e["col"])
+	var zoom_k: float = BattleTuning.get_f("impact_zoom")
 	var target_punch = Vector3(
-		(e_world.x - base_cam_pos.x) * 0.45,
-		-0.35,
-		-2.20
+		(e_world.x - base_cam_pos.x) * 0.60 * zoom_k,
+		-0.45 * zoom_k,
+		-2.60 * zoom_k
 	)
 	
-	# 2. Cinematic Slow Motion: slow animations down to 18% speed (~5.5x slow-mo!)
-	if BattleTuning.get_f("hit_stop_scale") <= 0.0:
+	# 2. Cinematic Slow Motion: the order lands, the world drops to 12% speed
+	var slow_base: float = BattleTuning.get_f("impact_slow_sec")
+	if BattleTuning.get_f("hit_stop_scale") <= 0.0 or slow_base <= 0.0:
 		is_hit_stop_active = false
 		return
-	Engine.time_scale = 0.18
+	Engine.time_scale = 0.12
 	
-	# 3. Smooth Dynamic Zoom-In during slow motion
+	# 3. Smooth Dynamic Zoom-In on the enemy during slow motion
 	var tw_zoom = create_tween().set_parallel(true)
 	tw_zoom.set_speed_scale(1.0 / Engine.time_scale) # 0.20s in real wall-clock time
 	tw_zoom.tween_property(self, "zoom_offset_pos", target_punch, 0.20).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tw_zoom.tween_property(self, "zoom_offset_fov", -18.0, 0.20).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw_zoom.tween_property(self, "zoom_offset_fov", -24.0 * zoom_k, 0.20).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	add_trauma(0.85 if heavy else 0.55)
 	
-	# 4. Stay in dramatic slow-motion for real unscaled wall-clock time
-	var slow_dur = (0.36 if heavy else 0.22) * BattleTuning.get_f("hit_stop_scale")
+	# 4. Stay in dramatic slow-motion for real unscaled wall-clock time (longer on big hits)
+	var slow_dur = slow_base * (1.4 if heavy else 1.0) * BattleTuning.get_f("hit_stop_scale")
 	_battle_timer(slow_dur, true).timeout.connect(func():
 		Engine.time_scale = base_time_scale()
 		is_hit_stop_active = false

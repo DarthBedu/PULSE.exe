@@ -18,6 +18,11 @@ signal retreat_battle_requested
 @onready var compute_status: Label = $RootVBox/TopBar/HBox/ComputeContainer/ComputeStatus
 @onready var debug_btn: Button = $RootVBox/TopBar/HBox/DebugBtn
 
+# Fonts
+const FONT_BAHN: Font = preload("res://assets/fonts/bahnschrift.ttf")
+const FONT_IMPACT: Font = preload("res://assets/fonts/impact.ttf")
+const FONT_MONO: Font = preload("res://assets/fonts/consolab.ttf")
+
 # Status Strip
 @onready var player_hp_bar: ProgressBar = $RootVBox/StatusStrip/HBox/PlayerHpContainer/HpBar
 @onready var player_hp_text: Label = $RootVBox/StatusStrip/HBox/PlayerHpContainer/HpText
@@ -25,11 +30,25 @@ signal retreat_battle_requested
 @onready var threat_label: Label = $RootVBox/StatusStrip/HBox/ThreatBadge/ThreatLabel
 @onready var threat_bar: ProgressBar = $RootVBox/StatusStrip/HBox/ThreatBadge/ThreatBar
 
-# Bottom Combat Deck Actions (D-Pad removed: direct tap & swipe on arena move hero)
-@onready var btn_cast_prompt: Button = $RootVBox/Controls/DeckVBox/PromptRow/CastPromptBtn
-@onready var btn_order: Button = $RootVBox/Controls/DeckVBox/PromptRow/OrderBtn
-@onready var btn_guard: Button = $RootVBox/Controls/DeckVBox/CombatRow/GuardBtn
-@onready var btn_shoot: Button = $RootVBox/Controls/DeckVBox/CombatRow/ShootBtn
+# Dual Top Status Bars (Enemy HP)
+@onready var enemy_hp_container: HBoxContainer = get_node_or_null("RootVBox/StatusStrip/HBox/EnemyHpContainer")
+@onready var enemy_name_lbl: Label = get_node_or_null("RootVBox/StatusStrip/HBox/EnemyHpContainer/EnemyNameLbl")
+@onready var enemy_hp_bar: ProgressBar = get_node_or_null("RootVBox/StatusStrip/HBox/EnemyHpContainer/EnemyHpBar")
+@onready var enemy_hp_text: Label = get_node_or_null("RootVBox/StatusStrip/HBox/EnemyHpContainer/EnemyHpText")
+
+# Bottom Combat Deck Actions (D-Pad removed: 3-column tactical ergonomic deck)
+@onready var btn_cast_prompt: Button = get_node_or_null("RootVBox/Controls/DeckHBox/RightWing/CastPromptBtn") if get_node_or_null("RootVBox/Controls/DeckHBox/RightWing/CastPromptBtn") else get_node_or_null("RootVBox/Controls/DeckVBox/PromptRow/CastPromptBtn")
+@onready var btn_order: Button = get_node_or_null("RootVBox/Controls/DeckHBox/RightWing/OrderBtn") if get_node_or_null("RootVBox/Controls/DeckHBox/RightWing/OrderBtn") else get_node_or_null("RootVBox/Controls/DeckVBox/PromptRow/OrderBtn")
+@onready var btn_guard: Button = get_node_or_null("RootVBox/Controls/DeckHBox/LeftWing/GuardBtn") if get_node_or_null("RootVBox/Controls/DeckHBox/LeftWing/GuardBtn") else get_node_or_null("RootVBox/Controls/DeckVBox/CombatRow/GuardBtn")
+@onready var btn_shoot: Button = get_node_or_null("RootVBox/Controls/DeckHBox/LeftWing/ShootBtn") if get_node_or_null("RootVBox/Controls/DeckHBox/LeftWing/ShootBtn") else get_node_or_null("RootVBox/Controls/DeckVBox/CombatRow/ShootBtn")
+
+# Holographic Active Chip Preview Card
+@onready var center_holo_card: PanelContainer = get_node_or_null("RootVBox/Controls/DeckHBox/CenterHoloCard")
+@onready var holo_tag_lbl: Label = get_node_or_null("RootVBox/Controls/DeckHBox/CenterHoloCard/CardVBox/HoloTag")
+@onready var holo_art_rect: TextureRect = get_node_or_null("RootVBox/Controls/DeckHBox/CenterHoloCard/CardVBox/HoloArt")
+@onready var holo_name_lbl: Label = get_node_or_null("RootVBox/Controls/DeckHBox/CenterHoloCard/CardVBox/HoloName")
+@onready var holo_dmg_lbl: Label = get_node_or_null("RootVBox/Controls/DeckHBox/CenterHoloCard/CardVBox/HoloDmg")
+@onready var holo_card_btn: Button = get_node_or_null("RootVBox/Controls/DeckHBox/CenterHoloCard/HoloCardBtn")
 
 # Viewport Parry Timing Overlay
 @onready var parry_overlay: Control = get_node_or_null("ParryOverlay")
@@ -71,6 +90,9 @@ var _current_threat_name: String = ""
 var _guard_cd_bar: ProgressBar = null
 var _guard_cd_fill: StyleBoxFlat = null
 var _guard_parry_ring: Panel = null
+var _guard_ring_sb: StyleBoxFlat = null
+var _threat_zone: Control = null        # green parry zone drawn on top of the threat bar
+var _threat_zone_fill: ColorRect = null
 var _shoot_charge_bar: ProgressBar = null
 var _shoot_charge_fill: StyleBoxFlat = null
 var _parry_flash_timer: float = 0.0
@@ -93,30 +115,56 @@ var _dbg_taps: Array = []
 func _apply_ux_layout() -> void:
 	var controls := get_node_or_null("RootVBox/Controls") as Control
 	if controls:
-		controls.custom_minimum_size = Vector2(0, 214)
-	var deck := get_node_or_null("RootVBox/Controls/DeckVBox") as VBoxContainer
-	if deck:
-		deck.add_theme_constant_override("separation", 12)
-	var row := get_node_or_null("RootVBox/Controls/DeckVBox/CombatRow") as HBoxContainer
-	if row:
-		row.custom_minimum_size = Vector2(0, 104)
-		row.add_theme_constant_override("separation", 18)
-		if btn_shoot and btn_guard and btn_shoot.get_parent() == row:
-			row.move_child(btn_shoot, 0)   # SHOOT on the left thumb, GUARD on the right
-	for b in [btn_shoot, btn_guard]:
-		if b:
-			b.custom_minimum_size = Vector2(140, 104)
-			b.add_theme_font_size_override("font_size", 18)
+		controls.custom_minimum_size = Vector2(0, 180)
+	
+	# Apply fonts to all action controls & labels
+	if btn_guard:
+		btn_guard.add_theme_font_override("font", FONT_IMPACT)
+		btn_guard.add_theme_font_size_override("font_size", 14)
+	if btn_shoot:
+		btn_shoot.add_theme_font_override("font", FONT_IMPACT)
+		btn_shoot.add_theme_font_size_override("font_size", 14)
+	if btn_cast_prompt:
+		btn_cast_prompt.add_theme_font_override("font", FONT_IMPACT)
+		btn_cast_prompt.add_theme_font_size_override("font_size", 14)
 	if btn_order:
-		btn_order.text = "ORDERS\ntap to think"
-		btn_order.custom_minimum_size = Vector2(124, 62)
+		btn_order.add_theme_font_override("font", FONT_IMPACT)
+		btn_order.add_theme_font_size_override("font_size", 13)
+	if btn_pause:
+		btn_pause.add_theme_font_override("font", FONT_IMPACT)
+	
+	if holo_name_lbl:
+		holo_name_lbl.add_theme_font_override("font", FONT_BAHN)
+	if holo_dmg_lbl:
+		holo_dmg_lbl.add_theme_font_override("font", FONT_IMPACT)
+	if holo_tag_lbl:
+		holo_tag_lbl.add_theme_font_override("font", FONT_MONO)
+	
+	if player_hp_text:
+		player_hp_text.add_theme_font_override("font", FONT_MONO)
+	if enemy_hp_text:
+		enemy_hp_text.add_theme_font_override("font", FONT_MONO)
+	if enemy_name_lbl:
+		enemy_name_lbl.add_theme_font_override("font", FONT_BAHN)
+	if compute_status:
+		compute_status.add_theme_font_override("font", FONT_MONO)
+	if threat_label:
+		threat_label.add_theme_font_override("font", FONT_IMPACT)
+	if parry_cue_label:
+		parry_cue_label.add_theme_font_override("font", FONT_IMPACT)
+	
+	if holo_card_btn:
+		holo_card_btn.pressed.connect(func():
+			if not is_pause_menu_open():
+				_on_slot_cast(0)
+		)
+	
 	var strip := get_node_or_null("RootVBox/StatusStrip") as Control
 	if strip:
-		strip.custom_minimum_size = Vector2(0, 48)
+		strip.custom_minimum_size = Vector2(0, 38)
 	if threat_badge:
-		threat_badge.custom_minimum_size = Vector2(230, 42)
-	if threat_label:
-		threat_label.add_theme_font_size_override("font_size", 14)
+		threat_badge.custom_minimum_size = Vector2(110, 28)
+	
 	# Hide DBG for players; 5 quick taps on the compute bar bring it back.
 	if debug_btn:
 		debug_btn.visible = false
@@ -143,6 +191,7 @@ func _ready() -> void:
 	_init_cast_prompt_btn()
 	_init_guard_cd_bar()
 	_init_guard_parry_ring()
+	_init_threat_zone()
 	_init_shoot_charge_bar()
 	_init_parry_overlay_styles()
 	Global.theme_changed.connect(_apply_hud_theme)
@@ -333,6 +382,7 @@ func _init_guard_parry_ring() -> void:
 	_guard_parry_ring.name = "GuardParryRing"
 	_guard_parry_ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_guard_parry_ring.visible = false
+	_guard_parry_ring.set_meta("tk_skip", true)   # keeps its own glow, not reshaped by ThemeKit
 	_guard_parry_ring.set_anchors_preset(Control.PRESET_FULL_RECT)
 	var r_sb := StyleBoxFlat.new()
 	r_sb.bg_color = Color(0.15, 0.95, 0.45, 0.16)
@@ -345,7 +395,48 @@ func _init_guard_parry_ring() -> void:
 	r_sb.shadow_color = Color(0.25, 1.0, 0.55, 0.78)
 	r_sb.shadow_size = 10
 	_guard_parry_ring.add_theme_stylebox_override("panel", r_sb)
+	_guard_ring_sb = r_sb
 	btn_guard.add_child(_guard_parry_ring)
+
+## Green = tap GUARD now (inside the parry window). Amber = get ready, window is coming.
+func _set_guard_ring_green(green: bool) -> void:
+	if _guard_ring_sb == null:
+		return
+	if green:
+		_guard_ring_sb.bg_color = Color(0.15, 0.95, 0.45, 0.16)
+		_guard_ring_sb.border_color = Color(0.45, 1.0, 0.58, 1.0)
+		_guard_ring_sb.shadow_color = Color(0.25, 1.0, 0.55, 0.78)
+	else:
+		_guard_ring_sb.bg_color = Color(1.0, 0.65, 0.15, 0.10)
+		_guard_ring_sb.border_color = Color(1.0, 0.72, 0.25, 1.0)
+		_guard_ring_sb.shadow_color = Color(1.0, 0.55, 0.15, 0.55)
+
+## Green parry zone on the threat bar. The bar drains to the left, so the last
+## PARRY_WINDOW_SEC of the countdown is the left slice. Tap GUARD when the bar edge is in the green.
+func _init_threat_zone() -> void:
+	if threat_bar == null or threat_badge == null:
+		return
+	_threat_zone = Control.new()
+	_threat_zone.name = "ThreatParryZone"
+	_threat_zone.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_threat_zone.anchor_left = threat_bar.anchor_left
+	_threat_zone.anchor_top = threat_bar.anchor_top
+	_threat_zone.anchor_right = threat_bar.anchor_right
+	_threat_zone.anchor_bottom = threat_bar.anchor_bottom
+	_threat_zone.offset_left = threat_bar.offset_left
+	_threat_zone.offset_top = threat_bar.offset_top
+	_threat_zone.offset_right = threat_bar.offset_right
+	_threat_zone.offset_bottom = threat_bar.offset_bottom
+	_threat_zone.visible = false
+	_threat_zone_fill = ColorRect.new()
+	_threat_zone_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_threat_zone_fill.color = Color(0.25, 1.0, 0.52, 0.55)
+	_threat_zone_fill.anchor_left = 0.0
+	_threat_zone_fill.anchor_top = 0.0
+	_threat_zone_fill.anchor_bottom = 1.0
+	_threat_zone_fill.anchor_right = 0.3
+	_threat_zone.add_child(_threat_zone_fill)
+	threat_badge.add_child(_threat_zone)
 
 func _init_shoot_charge_bar() -> void:
 	if not btn_shoot:
@@ -372,6 +463,8 @@ func _init_shoot_charge_bar() -> void:
 	btn_shoot.add_child(_shoot_charge_bar)
 
 func _init_parry_overlay_styles() -> void:
+	if parry_edge_flash:
+		parry_edge_flash.set_meta("tk_skip", true)   # full-screen border flash stays a plain rectangle
 	if parry_cue_banner:
 		var base_b: StyleBox = parry_cue_banner.get_theme_stylebox("panel")
 		if base_b is StyleBoxFlat:
@@ -426,13 +519,13 @@ func _apply_hud_theme(_theme_id: String = "") -> void:
 	for p_path in ["RootVBox/TopBar", "RootVBox/StatusStrip", "RootVBox/Controls"]:
 		var pnl := get_node_or_null(p_path) as Panel
 		if pnl:
-			var psb: StyleBox = pnl.get_theme_stylebox("panel")
+			var psb: StyleBox = ThemeKit.unwrap(pnl.get_theme_stylebox("panel"))
 			if psb is StyleBoxFlat:
 				var pdup := (psb as StyleBoxFlat).duplicate() as StyleBoxFlat
 				pdup.border_color = acc.lerp(pri, 0.45)
 				pnl.add_theme_stylebox_override("panel", pdup)
 	if pause_card:
-		var pcsb: StyleBox = pause_card.get_theme_stylebox("panel")
+		var pcsb: StyleBox = ThemeKit.unwrap(pause_card.get_theme_stylebox("panel"))
 		if pcsb is StyleBoxFlat:
 			var pcdup := (pcsb as StyleBoxFlat).duplicate() as StyleBoxFlat
 			pcdup.border_color = pri.lerp(acc, 0.25)
@@ -441,7 +534,7 @@ func _apply_hud_theme(_theme_id: String = "") -> void:
 		var btn := b_node as Button
 		if not btn:
 			continue
-		var nsb: StyleBox = btn.get_theme_stylebox("normal")
+		var nsb: StyleBox = ThemeKit.unwrap(btn.get_theme_stylebox("normal"))
 		if nsb is StyleBoxFlat:
 			var hsb := (nsb as StyleBoxFlat).duplicate() as StyleBoxFlat
 			hsb.bg_color = hsb.bg_color.lerp(pri, 0.18)
@@ -670,6 +763,26 @@ func _process(delta: float) -> void:
 	if is_ready != _last_cast_ready or is_locked:
 		_update_cast_btn_ready_state(is_ready, is_locked and not allow_restore, not pa_head.is_empty())
 	
+	# Update Enemy HP in StatusStrip
+	if enemy_hp_container:
+		var has_alive_enemy: bool = false
+		if arena_3d and arena_3d.enemies.size() > 0:
+			for en in arena_3d.enemies:
+				if en.get("alive", true):
+					has_alive_enemy = true
+					var ehp: int = int(en.get("hp", 0))
+					var emax: int = int(en.get("max_hp", 100))
+					var ename: String = str(en.get("name", "VIRUS")).to_upper()
+					if enemy_name_lbl:
+						enemy_name_lbl.text = ":" + ename
+					if enemy_hp_bar:
+						enemy_hp_bar.max_value = emax
+						enemy_hp_bar.value = ehp
+					if enemy_hp_text:
+						enemy_hp_text.text = "%d/%d" % [ehp, emax]
+					break
+		enemy_hp_container.visible = has_alive_enemy
+	
 	# Query live arena telegraph state relative to hero tile, with fallback to synthetic countdown
 	var hts: Dictionary = arena_3d.get_hero_threat_state() if arena_3d.has_method("get_hero_threat_state") else {}
 	var active_threat: bool = bool(hts.get("active", false))
@@ -703,6 +816,11 @@ func _process(delta: float) -> void:
 			if threat_bar:
 				threat_bar.max_value = t_max
 				threat_bar.value = t_left
+			if _threat_zone and _threat_zone_fill:
+				_threat_zone.visible = true
+				_threat_zone_fill.anchor_right = clampf(arena_3d.PARRY_WINDOW_SEC / t_max, 0.1, 0.9)
+				var zp: float = sin(Time.get_ticks_msec() * 0.012) * 0.5 + 0.5
+				_threat_zone_fill.color = Color(0.25, 1.0, 0.52, (0.80 + zp * 0.20) if in_parry_window else 0.45)
 			if on_hero_tile and in_parry_window:
 				if threat_label:
 					threat_label.text = "★ PARRY! %.1fs" % t_left
@@ -823,13 +941,19 @@ func _process(delta: float) -> void:
 				var flash: float = sin(ticks_ms * 0.03) * 0.3 + 1.2
 				btn_guard.modulate = Color(0.25, flash * 1.4, 0.52)
 				if _guard_parry_ring:
+					_set_guard_ring_green(true)
 					_guard_parry_ring.visible = true
 					_guard_parry_ring.modulate.a = 0.65 + parry_pulse * 0.35
 			elif on_hero_tile and active_threat:
-				btn_guard.text = "WAIT...\n%.1fs" % t_left
-				btn_guard.modulate = Color(1.25, 0.55, 0.38)
+				btn_guard.text = "GET READY\n%.1fs" % t_left
+				btn_guard.modulate = Color(1.25, 0.8, 0.45)
 				if _guard_parry_ring:
-					_guard_parry_ring.visible = false
+					# Amber pulse that speeds up as the green window gets close.
+					_set_guard_ring_green(false)
+					_guard_parry_ring.visible = true
+					var near: float = clampf(1.0 - (t_left - arena_3d.PARRY_WINDOW_SEC) / maxf(0.2, t_max), 0.0, 1.0)
+					var amber_pulse: float = sin(Time.get_ticks_msec() * (0.008 + near * 0.02)) * 0.5 + 0.5
+					_guard_parry_ring.modulate.a = 0.30 + amber_pulse * 0.50
 			else:
 				btn_guard.text = "PARRY\nSHIELD"
 				btn_guard.modulate = Color.WHITE
@@ -924,6 +1048,32 @@ func _refresh_hand_ui() -> void:
 	if _cast_dmg_lbl:
 		_cast_dmg_lbl.text = dmg_str
 		_cast_dmg_lbl.add_theme_color_override("font_color", p_color.lerp(Color(1.0, 0.92, 0.35), 0.5))
+	
+	if holo_tag_lbl:
+		holo_tag_lbl.text = "[%s]" % p_tag.to_upper()
+		holo_tag_lbl.add_theme_color_override("font_color", p_color)
+	if holo_art_rect:
+		holo_art_rect.texture = BnAtlas.get_chip_texture(pid)
+	if holo_name_lbl:
+		holo_name_lbl.text = p_name.to_upper()
+		holo_name_lbl.add_theme_color_override("font_color", Color(1.0, 0.95, 0.45) if is_pa else Color.WHITE)
+	if holo_dmg_lbl:
+		holo_dmg_lbl.text = dmg_str
+		holo_dmg_lbl.add_theme_color_override("font_color", p_color.lerp(Color(1.0, 0.92, 0.35), 0.5))
+	if center_holo_card:
+		var hsb = StyleBoxFlat.new()
+		hsb.bg_color = Color(0.08, 0.06, 0.02, 0.96) if is_pa else Color(0.03, 0.07, 0.14, 0.96)
+		hsb.border_width_left = 2
+		hsb.border_width_top = 2
+		hsb.border_width_right = 2
+		hsb.border_width_bottom = 2
+		hsb.border_color = p_color
+		hsb.set_corner_radius_all(8)
+		hsb.shadow_color = Color(p_color.r, p_color.g, p_color.b, 0.4)
+		hsb.shadow_size = 6
+		center_holo_card.add_theme_stylebox_override("panel", hsb)
+	if btn_order:
+		btn_order.text = "◀ QUEUE\n(%d CHIPS)" % current_hand.size()
 	
 	var sb = StyleBoxFlat.new()
 	sb.bg_color = Color(0.10, 0.08, 0.03, 0.96) if is_pa else Color(0.04, 0.09, 0.19, 0.96)

@@ -37,7 +37,7 @@ func _apply_theme(_theme_id: String = "") -> void:
 	var pri: Color = th.get("primary", Color(0.2, 0.85, 1.0))
 	var bg: Color = th.get("bg", Color(0.04, 0.08, 0.16))
 	if panel_container:
-		var sb := panel_container.get_theme_stylebox("panel")
+		var sb := ThemeKit.unwrap(panel_container.get_theme_stylebox("panel"))
 		if sb is StyleBoxFlat:
 			var dup := sb.duplicate() as StyleBoxFlat
 			dup.bg_color = bg.lerp(Color(0.01, 0.02, 0.05), 0.3)
