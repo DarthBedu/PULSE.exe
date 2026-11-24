@@ -11,7 +11,9 @@ const STREAMS = {
 	"explode": preload("res://assets/audio/sfx_explode.wav"),
 	"chirp": preload("res://assets/audio/sfx_chirp.wav"),
 	"confirm": preload("res://assets/audio/sfx_confirm.wav"),
-	"victory": preload("res://assets/audio/sfx_victory.wav")
+	"victory": preload("res://assets/audio/sfx_victory.wav"),
+	"impact_heavy": preload("res://assets/audio/sfx_impact_heavy.wav"),
+	"impact_light": preload("res://assets/audio/sfx_impact_light.wav")
 }
 
 var _players: Array[AudioStreamPlayer] = []
@@ -53,7 +55,7 @@ func _process(_delta: float) -> void:
 	_last_tick_us = now_us
 	var target: float = BattleTuning.get_f("duck_db") if Time.get_ticks_msec() < _duck_until_ms else 0.0
 	# Fast drop, slower recovery.
-	var speed: float = 160.0 if target < _duck_cur_db else 40.0
+	var speed: float = 200.0 if target < _duck_cur_db else 90.0   # quick drop, quick recovery
 	_duck_cur_db = move_toward(_duck_cur_db, target, speed * dt)
 	var base_db: float = linear_to_db(maxf(0.0001, BattleTuning.get_f("sfx_volume")))
 	if BattleTuning.get_f("sfx_volume") <= 0.001:
@@ -80,6 +82,14 @@ func play_charge_shot() -> void:
 
 func play_sword() -> void:
 	play_sfx("sword", randf_range(0.95, 1.1))
+
+## Big layered thump for an order landing (plays with the slow-mo zoom).
+func play_impact_heavy() -> void:
+	play_sfx("impact_heavy", randf_range(0.96, 1.04), 5.0)
+
+## Short punch layered under every normal hit.
+func play_impact_light() -> void:
+	play_sfx("impact_light", randf_range(0.92, 1.08), 2.0)
 
 func play_hit() -> void:
 	play_sfx("hit", randf_range(0.9, 1.1))

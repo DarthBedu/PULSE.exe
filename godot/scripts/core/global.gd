@@ -64,36 +64,139 @@ var buster_power_count: int = 0
 var compute_boost_count: int = 0
 
 # Settings & Theme Configuration
-var theme_id: String = "cyan"
+var theme_id: String = "neo_pet"
 var encounters_enabled: bool = true
 var battery_saver: bool = false
 var sfx_volume: float = 1.0
 var chirp_enabled: bool = true
 
+# App Version & Updater Configuration
+const APP_VERSION_CODE: int = 6
+const APP_VERSION_NAME: String = "1.5"
+var update_server_url: String = "http://100.93.198.40:8090"
+
+# Fonts
+var font_tech: Font = preload("res://assets/fonts/bahnschrift.ttf")
+var font_display: Font = preload("res://assets/fonts/impact.ttf")
+var font_mono: Font = preload("res://assets/fonts/consolab.ttf")
+
 const THEMES: Dictionary = {
+	"hyper_pop": {
+		"name": "HYPER-POP",
+		"desc": "Electric Yellow & Toxic Pink",
+		"primary": Color(1.0, 0.90, 0.0),       # #FFE600
+		"accent": Color(1.0, 0.0, 0.33),        # #FF0055
+		"tertiary": Color(0.0, 0.96, 1.0),      # #00F5FF
+		"bg": Color(0.047, 0.051, 0.078),       # #0C0D14
+		"corner_radius": 4,
+		"border_width": 2
+	},
+	"acid_rave": {
+		"name": "ACID RAVE",
+		"desc": "Toxic Green & Ultraviolet",
+		"primary": Color(0.0, 1.0, 0.4),        # #00FF66
+		"accent": Color(0.83, 0.0, 1.0),        # #D400FF
+		"tertiary": Color(0.0, 0.94, 1.0),      # #00F0FF
+		"bg": Color(0.024, 0.031, 0.055),       # #06080E
+		"corner_radius": 14,
+		"border_width": 2
+	},
+	"synthwave": {
+		"name": "SYNTHWAVE",
+		"desc": "Hot Magenta & Outrun Cyan",
+		"primary": Color(1.0, 0.0, 0.5),        # #FF007F
+		"accent": Color(0.0, 0.94, 1.0),        # #00F0FF
+		"tertiary": Color(1.0, 0.9, 0.0),       # #FFE600
+		"bg": Color(0.039, 0.024, 0.071),       # #0A0612
+		"corner_radius": 8,
+		"border_width": 2
+	},
+	"neo_pet": {
+		"name": "NEO-PET",
+		"desc": "Cyber Cyan & Electric Indigo",
+		"primary": Color(0.0, 0.9, 1.0),        # #00E5FF
+		"accent": Color(0.486, 0.302, 1.0),     # #7C4DFF
+		"tertiary": Color(0.463, 1.0, 0.012),   # #76FF03
+		"bg": Color(0.024, 0.043, 0.078),       # #060B14
+		"corner_radius": 10,
+		"border_width": 2
+	},
+	"tactical_rig": {
+		"name": "TACTICAL RIG",
+		"desc": "Amber Warning HUD & Radar Green",
+		"primary": Color(1.0, 0.624, 0.039),    # #FF9F0A
+		"accent": Color(0.188, 0.82, 0.345),    # #30D158
+		"tertiary": Color(0.0, 0.9, 1.0),       # #00E5FF
+		"bg": Color(0.035, 0.043, 0.055),       # #090B0E
+		"corner_radius": 0,
+		"border_width": 2
+	},
+	"eva_mecha": {
+		"name": "EVA MECHA",
+		"desc": "Emergency Orange & Hazard Yellow",
+		"primary": Color(1.0, 0.231, 0.0),      # #FF3B00
+		"accent": Color(1.0, 0.839, 0.0),       # #FFD600
+		"tertiary": Color(0.0, 0.9, 1.0),       # #00E5FF
+		"bg": Color(0.031, 0.027, 0.024),       # #080706
+		"corner_radius": 3,
+		"border_width": 2
+	},
+	"one_bit": {
+		"name": "1-BIT PUNK",
+		"desc": "Phosphor Bone & Matrix Olive",
+		"primary": Color(0.878, 0.922, 0.835),  # #E0EBD5
+		"accent": Color(0.58, 0.659, 0.525),    # #94A886
+		"tertiary": Color(0.36, 0.43, 0.32),    # #5C6E52
+		"bg": Color(0.047, 0.063, 0.043),       # #0C100B
+		"corner_radius": 0,
+		"border_width": 2
+	},
+	"void_archive": {
+		"name": "VOID ARCHIVE",
+		"desc": "Amber Monolith & Crimson Relic",
+		"primary": Color(1.0, 0.702, 0.0),      # #FFB300
+		"accent": Color(0.647, 0.114, 0.278),   # #A51D47
+		"tertiary": Color(0.302, 0.816, 0.882), # #4DD0E1
+		"bg": Color(0.02, 0.027, 0.067),        # #050711
+		"corner_radius": 2,
+		"border_width": 2
+	},
+	# Aliases for backwards compatibility with legacy saves
 	"cyan": {
-		"name": "Cyan Cyber",
-		"primary": Color(0.2, 0.85, 1.0),
+		"name": "NEO-PET (Cyan)",
+		"desc": "Cyber Cyan & Electric Indigo",
+		"primary": Color(0.0, 0.9, 1.0),
 		"accent": Color(0.1, 0.5, 0.9),
-		"bg": Color(0.04, 0.08, 0.16)
+		"bg": Color(0.024, 0.043, 0.078),
+		"corner_radius": 10,
+		"border_width": 2
 	},
 	"crimson": {
-		"name": "Crimson Blaze",
-		"primary": Color(1.0, 0.28, 0.35),
+		"name": "EVA MECHA (Crimson)",
+		"desc": "Emergency Orange & Hazard Yellow",
+		"primary": Color(1.0, 0.231, 0.0),
 		"accent": Color(0.9, 0.1, 0.2),
-		"bg": Color(0.14, 0.04, 0.06)
+		"bg": Color(0.031, 0.027, 0.024),
+		"corner_radius": 3,
+		"border_width": 2
 	},
 	"undernet": {
-		"name": "Undernet Void",
-		"primary": Color(0.7, 0.35, 1.0),
+		"name": "SYNTHWAVE (Undernet)",
+		"desc": "Hot Magenta & Outrun Cyan",
+		"primary": Color(1.0, 0.0, 0.5),
 		"accent": Color(0.45, 0.15, 0.8),
-		"bg": Color(0.08, 0.03, 0.12)
+		"bg": Color(0.039, 0.024, 0.071),
+		"corner_radius": 8,
+		"border_width": 2
 	},
 	"gold": {
-		"name": "Solar Gold",
-		"primary": Color(1.0, 0.82, 0.15),
+		"name": "HYPER-POP (Gold)",
+		"desc": "Electric Yellow & Toxic Pink",
+		"primary": Color(1.0, 0.90, 0.0),
 		"accent": Color(0.9, 0.6, 0.1),
-		"bg": Color(0.14, 0.11, 0.04)
+		"bg": Color(0.047, 0.051, 0.078),
+		"corner_radius": 4,
+		"border_width": 2
 	}
 }
 
@@ -442,7 +545,10 @@ func set_theme(new_id: String) -> void:
 		SaveManager.save_game()
 
 func get_current_theme() -> Dictionary:
-	return THEMES.get(theme_id, THEMES["cyan"])
+	return THEMES.get(theme_id, THEMES.get("neo_pet", THEMES["cyan"]))
+
+func get_update_server_url() -> String:
+	return update_server_url
 
 func take_damage(amount: int) -> void:
 	if god_mode:

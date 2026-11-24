@@ -42,4 +42,4 @@ static func play(host: Node, key: String) -> void:
 	# Make room for the voice: sound effects drop until the line is nearly done.
 	var sm: Node = host.get_node_or_null("/root/SoundManager")
 	if sm and sm.has_method("duck"):
-		sm.duck(s.get_length() + 0.2)
+		sm.duck(maxf(0.3, s.get_length() - 0.05))

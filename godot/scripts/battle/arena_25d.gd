@@ -232,14 +232,14 @@ var think_mode: bool = false
 var think_left: float = 0.0
 
 func base_time_scale() -> float:
-	if not is_battle_active:
+	if not is_battle_active or intro_active:
 		return 1.0
 	if think_mode:
 		return BattleTuning.get_f("think_slow")
 	return BattleTuning.time_scale()
 
 func begin_think() -> void:
-	if not is_battle_active:
+	if not is_battle_active or intro_active:
 		return
 	think_mode = true
 	think_left = BattleTuning.get_f("think_seconds")
@@ -276,6 +276,13 @@ func set_paused(val: bool) -> void:
 func abort_battle() -> void:
 	_battle_gen += 1
 	is_battle_active = false
+	intro_active = false
+	_intro_hide_card()
+	if is_instance_valid(_intro_layer):
+		for ch in _intro_layer.get_children():
+			if not ch.has_meta("intro_catcher"):
+				ch.queue_free()
+		_intro_layer.visible = false
 	is_paused = false
 	is_charging_buster = false
 	buster_charge_timer = 0.0
@@ -303,6 +310,7 @@ func setup_battle(config: Dictionary) -> void:
 	is_battle_active = true
 	is_paused = false
 	think_mode = false
+	intro_active = BattleTuning.get_f("intro_on") >= 0.5 and not bool(config.get("skip_intro", false)) and DisplayServer.get_name() != "headless"
 	apply_tuning()
 	BattleTuning.log_event("START", "battle '%s'  speed x%.2f" % [str(config.get("name", "?")), BattleTuning.time_scale()])
 	compute_pct = 50.0 # start at 50% ready
@@ -399,8 +407,262 @@ func setup_battle(config: Dictionary) -> void:
 		update_camera_framing()
 	if hero_sprite:
 		hero_sprite.play("idle")
+	if intro_active:
+		play_intro()
+
+# ---------------------------------------------------------------- battle intro fly-over
+signal intro_finished
+
+var intro_active: bool = false
+var _intro_pos: Vector3 = Vector3.ZERO
+var _intro_rot: Vector3 = Vector3.ZERO
+var _intro_fov: float = 62.0
+var _intro_tween: Tween = null
+var _intro_layer: CanvasLayer = null
+var _intro_card: PanelContainer = null
+var _intro_skip_requested: bool = false
+
+func _cam_look_rot(from: Vector3, target: Vector3) -> Vector3:
+	var d: Vector3 = target - from
+	var pitch: float = rad_to_deg(atan2(d.y, sqrt(d.x * d.x + d.z * d.z)))
+	var yaw: float = rad_to_deg(atan2(-d.x, -d.z))
+	return Vector3(pitch, yaw, 0.0)
+
+func _apply_intro_camera() -> void:
+	if not is_instance_valid(camera):
+		return
+	camera.position = _intro_pos
+	camera.rotation_degrees = _intro_rot
+	camera.fov = _intro_fov
+
+func _intro_fly(to_pos: Vector3, look_at_pt: Vector3, fov_to: float, dur: float) -> void:
+	_intro_tween = create_tween().set_parallel(true).set_ignore_time_scale(true)
+	_intro_tween.tween_property(self, "_intro_pos", to_pos, dur).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_intro_tween.tween_property(self, "_intro_rot", _cam_look_rot(to_pos, look_at_pt), dur).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_intro_tween.tween_property(self, "_intro_fov", fov_to, dur).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+func _intro_wait(sec: float) -> void:
+	var t: float = 0.0
+	while t < sec and intro_active and not _intro_skip_requested:
+		await get_tree().process_frame
+		t += get_process_delta_time() / maxf(Engine.time_scale, 0.05)
+
+func _intro_label(txt: String, size: int, col: Color) -> Label:
+	var l := Label.new()
+	l.text = txt
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", col)
+	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	l.add_theme_constant_override("outline_size", maxi(2, size / 6))
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return l
+
+func _intro_show_card(title: String, accent: Color, rows_arr: Array) -> void:
+	_intro_hide_card()
+	var card := PanelContainer.new()
+	card.set_meta("tk_skip", true)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.03, 0.05, 0.10, 0.88)
+	sb.border_color = accent
+	sb.set_border_width_all(3)
+	sb.set_corner_radius_all(6)
+	sb.content_margin_left = 14
+	sb.content_margin_right = 14
+	sb.content_margin_top = 10
+	sb.content_margin_bottom = 12
+	card.add_theme_stylebox_override("panel", sb)
+	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.anchor_left = 0.05
+	card.anchor_right = 0.95
+	card.anchor_top = 0.50
+	card.anchor_bottom = 0.50
+	card.grow_vertical = Control.GROW_DIRECTION_END
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 4)
+	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_child(vb)
+	vb.add_child(_intro_label(title, 38, accent))
+	for r in rows_arr:
+		var row := HBoxContainer.new()
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var k := _intro_label(str(r[0]), 22, Color(0.62, 0.72, 0.85))
+		k.custom_minimum_size = Vector2(130, 0)
+		var v := _intro_label(str(r[1]), 24, Color(1, 1, 1))
+		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(k)
+		row.add_child(v)
+		vb.add_child(row)
+	_intro_layer.add_child(card)
+	_intro_card = card
+	card.modulate.a = 0.0
+	card.scale = Vector2.ONE
+	var tw := create_tween().set_ignore_time_scale(true)
+	tw.tween_property(card, "modulate:a", 1.0, 0.25)
+
+func _intro_hide_card() -> void:
+	if is_instance_valid(_intro_card):
+		_intro_card.queue_free()
+	_intro_card = null
+
+func _enemy_ability_lines(e: Dictionary) -> String:
+	var a: Array[String] = []
+	var tt: String = str(e.get("tele_type", "STRIKE")).to_upper()
+	a.append("%s attack" % tt.capitalize())
+	if bool(e.get("boss", false)): a.append("Boss sweep")
+	if bool(e.get("ram", false)): a.append("Ram dash")
+	if float(e.get("echo", 0.0)) > 0.0: a.append("Echo repeat")
+	if float(e.get("dark_every", 0.0)) > 0.0: a.append("Goes dark")
+	if float(e.get("fade_for", 0.0)) > 0.0: a.append("Cloaks")
+	if float(e.get("greys", 0.0)) > 0.0: a.append("Greys tiles")
+	if float(e.get("mark_every", 0.0)) > 0.0: a.append("Marks you")
+	if float(e.get("revive", 0.0)) > 0.0: a.append("Revives once")
+	if int(e.get("sleep_every", 0)) > 0: a.append("Sleep strike")
+	return ", ".join(a)
+
+func skip_intro() -> void:
+	if intro_active:
+		_intro_skip_requested = true
+
+func play_intro() -> void:
+	var gen: int = _battle_gen
+	_intro_skip_requested = false
+	Engine.time_scale = 1.0
+	if not is_instance_valid(_intro_layer):
+		_intro_layer = CanvasLayer.new()
+		_intro_layer.layer = 5
+		add_child(_intro_layer)
+		var catcher := Control.new()
+		catcher.set_anchors_preset(Control.PRESET_FULL_RECT)
+		catcher.mouse_filter = Control.MOUSE_FILTER_STOP
+		catcher.gui_input.connect(func(ev: InputEvent):
+			if (ev is InputEventScreenTouch and ev.pressed) or (ev is InputEventMouseButton and ev.pressed):
+				skip_intro())
+		_intro_layer.add_child(catcher)
+		catcher.set_meta("intro_catcher", true)
+	_intro_layer.visible = true
+	var hint := _intro_label("TAP TO SKIP", 18, Color(1, 1, 1, 0.55))
+	hint.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	hint.position = Vector2(190, 18)
+	_intro_layer.add_child(hint)
+	# 1) top view of the whole battlefield
+	_intro_pos = Vector3(0.0, 15.0, 1.5)
+	_intro_rot = _cam_look_rot(_intro_pos, Vector3(0.0, 0.0, -0.4))
+	_intro_fov = 62.0
+	_apply_intro_camera()
+	var intro_banner := _intro_label("BATTLEFIELD", 44, Color(0.3, 0.9, 1.0))
+	intro_banner.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	intro_banner.position = Vector2(110, 70)
+	_intro_layer.add_child(intro_banner)
+	await _intro_wait(1.0)
+	if gen != _battle_gen: return
+	intro_banner.queue_free()
+	# 2) pan down to the hero
+	var hero_w: Vector3 = grid_to_world_3d(hero_row, hero_col)
+	var hero_cam: Vector3 = hero_w + Vector3(1.5, 1.7, 3.6)
+	_intro_fly(hero_cam, hero_w + Vector3(0, 0.1, 0), 55.0, 1.7)
+	await _intro_wait(1.5)
+	if gen != _battle_gen: return
+	var buster_dmg: int = 6 + Global.buster_power_count * 2
+	var charged_dmg: int = 45 + Global.buster_power_count * 5
+	_intro_show_card(str(Global.agent_name), Color(0.3, 0.9, 1.0), [
+		["HEALTH", "%d / %d" % [Global.hp, Global.max_hp]],
+		["ATTACK", "%d  (charged %d)" % [buster_dmg, charged_dmg]],
+		["ARMOR", "0  (use GUARD to block)"],
+	])
+	await _intro_wait(2.6)
+	if gen != _battle_gen: return
+	_intro_hide_card()
+	# 3) pan to each enemy
+	var seen: Dictionary = {}
+	var shown: int = 0
+	for e in enemies:
+		if not intro_active or _intro_skip_requested or gen != _battle_gen: break
+		if shown >= 3: break
+		var eid: String = str(e.get("id", ""))
+		if seen.has(eid): continue
+		seen[eid] = true
+		shown += 1
+		var spr: Node3D = e.get("sprite", null) as Node3D
+		var ep: Vector3 = spr.position if is_instance_valid(spr) else grid_to_world_3d(int(e["row"]), int(e["col"]))
+		var ecam: Vector3 = ep + Vector3(-1.2, 1.9, 4.2)
+		_intro_fly(ecam, ep + Vector3(0, 0.0, 0), 55.0, 1.3)
+		await _intro_wait(1.1)
+		if gen != _battle_gen: return
+		var armor_txt: String = "ARMORED (takes half damage until broken)" if bool(e.get("armor", false)) else "0"
+		var weak_txt: String = str(e.get("weak_badge", ""))
+		if weak_txt.strip_edges() == "":
+			weak_txt = "none"
+		_intro_show_card(str(e.get("name", "Virus")).to_upper(), Color(1.0, 0.35, 0.45), [
+			["HEALTH", "%d" % int(e["max_hp"])],
+			["ARMOR", armor_txt],
+			["ATTACK", "%d" % int(e.get("dmg", 10))],
+			["ABILITIES", _enemy_ability_lines(e)],
+			["WEAKNESS", weak_txt],
+		])
+		await _intro_wait(3.2)
+		if gen != _battle_gen: return
+		_intro_hide_card()
+	# 4) move behind the hero, normal gameplay view
+	_intro_hide_card()
+	hint.queue_free()
+	var end_target: Vector3 = _get_hero_camera_target()
+	var end_rot: Vector3 = initial_cam_rot
+	_intro_tween = create_tween().set_parallel(true).set_ignore_time_scale(true)
+	var fly_t: float = 0.5 if _intro_skip_requested else 1.4
+	_intro_tween.tween_property(self, "_intro_pos", end_target, fly_t).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_intro_tween.tween_property(self, "_intro_rot", end_rot, fly_t).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_intro_tween.tween_property(self, "_intro_fov", camera_fov, fly_t).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	await get_tree().create_timer(fly_t + 0.05, true, false, true).timeout
+	if gen != _battle_gen: return
+	# 5) READY! START!
+	await _intro_callout("READY!", Color(1.0, 0.85, 0.2), 0.9)
+	if gen != _battle_gen: return
+	await _intro_callout("START!", Color(0.3, 1.0, 0.5), 0.6)
+	if gen != _battle_gen: return
+	_end_intro()
+
+func _intro_callout(txt: String, col: Color, hold: float) -> void:
+	var l := _intro_label(txt, 110, col)
+	l.add_theme_font_override("font", Global.font_display)
+	l.set_anchors_preset(Control.PRESET_CENTER)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.custom_minimum_size = Vector2(480, 140)
+	l.position = Vector2(0, 260)
+	l.pivot_offset = Vector2(240, 70)
+	l.scale = Vector2(2.2, 2.2)
+	l.modulate.a = 0.0
+	_intro_layer.add_child(l)
+	SoundManager.play_confirm()
+	var tw := create_tween().set_parallel(true).set_ignore_time_scale(true)
+	tw.tween_property(l, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(l, "modulate:a", 1.0, 0.15)
+	await get_tree().create_timer(hold, true, false, true).timeout
+	if is_instance_valid(l):
+		l.queue_free()
+
+func _end_intro() -> void:
+	if not intro_active:
+		return
+	intro_active = false
+	_intro_hide_card()
+	if is_instance_valid(_intro_layer):
+		for ch in _intro_layer.get_children():
+			if not ch.has_meta("intro_catcher"):
+				ch.queue_free()
+		_intro_layer.visible = false
+	base_cam_pos = _get_hero_camera_target()
+	base_cam_rot = initial_cam_rot
+	if is_instance_valid(camera):
+		camera.fov = camera_fov
+	Engine.time_scale = base_time_scale()
+	intro_finished.emit()
 
 func _process(delta: float) -> void:
+	if intro_active:
+		_apply_intro_camera()
+		return
 	if not is_battle_active and not is_hit_stop_active and not is_equal_approx(Engine.time_scale, 1.0):
 		Engine.time_scale = 1.0   # leave the battle speed setting behind when the fight is over
 	if think_mode and is_battle_active and not is_paused:
@@ -1865,6 +2127,8 @@ func move_hero_to(target_r: int, target_c: int) -> void:
 ## d_col = -1: move left lane
 ## d_col = +1: move right lane
 func step_hero(d_row: int, d_col: int) -> void:
+	if intro_active:
+		return
 	if is_paused:
 		return
 	if is_hero_moving or is_warp_slashing:
@@ -1950,6 +2214,8 @@ func step_hero(d_row: int, d_col: int) -> void:
 
 # --- BUSTER ATTACKS ---
 func start_charging_buster() -> void:
+	if intro_active:
+		return
 	if is_paused:
 		return
 	is_charging_buster = true
@@ -1982,6 +2248,8 @@ func start_charging_buster() -> void:
 		hero_sprite.add_child(hero_charge_aura)
 
 func release_buster() -> void:
+	if intro_active:
+		return
 	if not is_battle_active or not is_charging_buster:
 		return
 	is_charging_buster = false
@@ -2315,6 +2583,8 @@ func spawn_prompt_miss_3d(pos: Vector3, prompt_name: String) -> void:
 
 # --- PROMPT CHIP CASTING ---
 func cast_prompt(prompt_id: String) -> bool:
+	if intro_active:
+		return false
 	if not is_battle_active or is_paused or compute_pct < 50.0:
 		return false
 	var p_lower = prompt_id.to_lower()
@@ -2472,6 +2742,8 @@ func cast_prompt(prompt_id: String) -> bool:
 	return true
 
 func cast_program_advance(pa_data: Dictionary) -> bool:
+	if intro_active:
+		return false
 	if not is_battle_active or is_paused or compute_pct < 50.0 or pa_data.is_empty():
 		return false
 	if prompt_lock_timer > 0.0:
@@ -2966,6 +3238,8 @@ func get_hero_threat_state() -> Dictionary:
 	}
 
 func trigger_guard() -> void:
+	if intro_active:
+		return
 	if is_paused or guard_cooldown_timer > 0.0:
 		return
 	guard_cooldown_timer = GUARD_COOLDOWN
@@ -4193,6 +4467,11 @@ func _damage_enemy(idx: int, amount: int, prompt_name: String = "", prompt_tag: 
 	e["hp"] -= amount
 	add_trauma(0.2)
 	SoundManager.play_hit()
+	# Juice: layered thump under every hit, a big one when an order lands.
+	if prompt_name != "":
+		SoundManager.play_impact_heavy()
+	else:
+		SoundManager.play_impact_light()
 	
 	if prompt_name != "":
 		prompt_hit_triggered.emit(e["name"], maxi(0, e["hp"]), amount, prompt_name)

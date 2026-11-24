@@ -559,6 +559,9 @@ func _on_viewport_gui_input(event: InputEvent) -> void:
 		return
 
 	if (event is InputEventScreenTouch and event.pressed) or (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed):
+		if is_instance_valid(arena_3d) and arena_3d.intro_active:
+			arena_3d.skip_intro()
+			return
 		if not touch_active:
 			touch_start = event.position
 			touch_active = true

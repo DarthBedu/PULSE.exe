@@ -3,6 +3,50 @@
 (For editors: the newest section below is what the app shows in its update dialog.
 Keep each entry short and plain: what changed, and what to look at.)
 
+## 1.5 (Godot Tensor Grid Build 6)
+- Announcer voice: "SLOW DOWN" in Think mode, the order name when you cast, a happy voice for support orders and parries. Volume slider in DBG > TUNING.
+- Think mode: tap ORDERS and the game slows down so you have time to pick. No auto-fire.
+- Order hits: slow-mo, camera zoom on the enemy, big damage number, heavy impact sound.
+- Sound mix: effects drop while the announcer talks. Punchier hit sounds.
+- GUARD: green parry zone on the threat bar, amber GET READY pulse then green PARRY NOW.
+- New battle layout: SHOOT left, GUARD right, bigger buttons, bigger threat badge. Enemy health shown as a number.
+- All 8 UI styles now change the shapes (slanted, cut corners, hard shadows, glow), not just colours.
+- Fixes: dead enemies stop shooting, free left swipe, 2-move buffer, no rank penalty for moving.
+- DBG > TUNING: speed, damage, enemy values, sound and slow-mo sliders, copy settings, hit log, fight replay.
+
+## 1.4 (Godot Tensor Grid Build 5)
+- Dedicated Settings Navigation Restored:
+  - Added dedicated [⚙ SETTINGS] 5th tab to the thumb-friendly Bottom Dock: instant one-tap access to Firmware Updates, Audio & SFX, Encounters, and System Settings.
+  - Added quick [⚙] Settings button to the Top Navigation Bar right next to the Style Dial pill.
+  - Added "Open Full System Settings & Firmware Update" action button inside the Slide-Down Theme Drawer.
+  - Restored full multi-tab workflow across PET, BATTLE, TALK, CHIPS, and SETTINGS.
+
+## 1.3 (Godot Tensor Grid Build 4)
+- Exact HTML Preview Fidelity Overhaul: Complete 1:1 match to the stylized mobile mockup (layout, fonts, shapes, badges, and controls).
+- Mobile-First Navigation Shell:
+  - Slim 48px Game Top Bar: Mini Iris portrait avatar, Operator/Kernel info, tokens badge, and floating top-right Theme Dial pill.
+  - Thumb-Friendly 4-Tab Bottom Dock: [⌂ PET], [⚔ BATTLE], [💬 TALK], [☷ CHIPS] placed where mobile thumbs naturally rest.
+- Slide-Down 8-Style Theme Workbench Drawer: Tap the top-right style pill to open an interactive slide-down drawer with live preview and switching for all 8 stylized themes (Hyper-Pop, Acid Rave, Synthwave, Neo-Pet, Tactical Rig, Eva Mecha, 1-Bit Punk, Void Archive) with audio toggle.
+- Cozy Cyber-PET Hub Redesign:
+  - Hero Companion Stage: Iris character cut-in with bounce animation & reactive dialogue on poke.
+  - 4 Tactile Chunky Keys: [☺ POKE], [✉ TALK], [♥ SNACK], [⚙ SCAN].
+  - Hardware Segmented Status Dossier: Dual integrity and synapse progress gauges.
+  - Daily Protocol Task Scrap Card: Active protocol with interactive completion checkmark.
+  - Massive Kinetic Combat CTA: "PORT IN // TENSOR ARENA →" direct launch slab.
+- Tactical 3-Column Battle Deck & Dual Health Bars: Real-time enemy/boss HP, timed parry countdown shield, buster charge, holographic chip preview card, and queue drawer.
+- Bundled Cyberpunk Typography: Bahnschrift DIN Tech, Impact Display, and Consolas Bold monospace bundled directly into APK for authentic stylized fonts on mobile devices.
+- Tactical 3-Column Ergonomic Deck Layout:
+  - Left Wing: Timed Parry Shield (with dynamic parry window countdown ring) & Buster Shot (with charge fill).
+  - Center: Holographic Active Chip Preview Card showing active prompt icon, tag ([STRIKE]/[PATCH]), name, and damage value.
+  - Right Wing: High-impact Cast Chip Execution and Deck Queue counter.
+- Dual Top Health Bars: IRIS player health and real-time Enemy boss/virus health bars side-by-side with animated tracks.
+- Dynamic Theme Styling: Corner radii, borders, and color schemes dynamically adapted for all 8 stylized themes.
+
+## 1.1 (Godot Tensor Grid Build 2)
+- Added 8 High-Impact Stylized Themes: HYPER-POP, ACID RAVE, SYNTHWAVE, NEO-PET, TACTICAL RIG, EVA MECHA, 1-BIT PUNK, and VOID ARCHIVE.
+- Added In-App Firmware & APK Update checker directly inside Settings with instant APK download & install over Tailscale / WiFi.
+- Tactile Battle Controls Redesign: Dynamic Parry Shield with 3D shrinking timing rings, Buster Cannon charging, Prompt Order drawer, and full D-pad retirement in favor of direct grid touch & tactile control ergonomics.
+
 ## 0.9.21 (standalone)
 - Agent Tab: Added dedicated **Model** tab to customize and preview your active Agent's 2D pixel model, outfit, portrait, and battle sprite.
 - Quick Look Editor: Direct "Edit Character Model" and "Randomize Look" actions with live preview canvases.
