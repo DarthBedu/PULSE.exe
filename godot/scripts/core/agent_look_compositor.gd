@@ -8,7 +8,7 @@ class_name AgentLookCompositor
 ## 4. Dynamically Builds the 26-Frame (149x133) Articulated Cybernetic / Tron Combat SpriteFrames
 
 const MANIFEST_PATH = "res://assets/sprites/creator/parts.json"
-const IRIS_BATTLE_SHEET = "res://assets/sprites/agent/iris/iris_tensorgrid.png"
+const IRIS_BATTLE_SHEET = "res://assets/sprites/agent/iris/iris_battle.png"
 const IRIS_SOUTH_PATH = "res://assets/sprites/agent/iris/iris_px_south.png"
 
 const B_FW: int = 149
@@ -164,7 +164,7 @@ static func normalize(raw_look: Dictionary) -> Dictionary:
 	var col_keys = [
 		["skin", "skin", "light"],
 		["hairColor", "hair_color", "midnight"],
-		["eyes", "eyes", "teal"],
+		["eyes", "eyes", "green"],
 		["outfitColor", "outfit_color", "navy"]
 	]
 	for ck in col_keys:
