@@ -90,6 +90,19 @@ theme_override_font_sizes/font_size = 11
 text = "Task Sector Anomaly: Stray Trojan feeding on system logs."
 autowrap_mode = 2
 
+[node name="StoryReqs" type="Label" parent="Scroll/Content/StoryBanner/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.8, 0.85, 0.95, 1)
+theme_override_font_sizes/font_size = 11
+text = "✓ Level >= 2 (1)   ○ Complete >= 3 To-dos (0/3)"
+autowrap_mode = 3
+
+[node name="StoryBtn" type="Button" parent="Scroll/Content/StoryBanner/VBox"]
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "INSPECT STORY LOG & SCRAPS >>"
+
 [node name="PortInBtn" type="Button" parent="Scroll/Content"]
 custom_minimum_size = Vector2(0, 48)
 layout_mode = 2

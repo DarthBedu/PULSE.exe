@@ -31,7 +31,7 @@ var selected_item_id: String = ""
 # Subroutines catalog
 const UPGRADE_ITEMS = [
 	{"id": "hp_memory", "name": "HP Memory +20", "price": 100, "desc": "Permanently increases maximum HP by 20."},
-	{"id": "buster_up", "name": "Buster Power +2", "price": 120, "desc": "Increases Pulse Shot damage by +2."},
+	{"id": "buster_up", "name": "Pulse Shot +2", "price": 120, "desc": "Increases Pulse Shot damage by +2."},
 	{"id": "charge_up", "name": "Compute Booster", "price": 150, "desc": "Fills Compute Dial 15% faster in battle."}
 ]
 

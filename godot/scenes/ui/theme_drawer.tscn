@@ -1,0 +1,133 @@
+[gd_scene format=3 uid="uid://c6xk4e7d8wq5l"]
+
+[ext_resource type="Script" uid="uid://dmj6n4gfvbr0x" path="res://scripts/ui/theme_drawer.gd" id="1_drawer"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
+content_margin_left = 14.0
+content_margin_top = 14.0
+content_margin_right = 14.0
+content_margin_bottom = 14.0
+bg_color = Color(0.04, 0.055, 0.09, 0.98)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.2, 0.85, 1, 0.9)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+shadow_color = Color(0, 0, 0, 0.85)
+shadow_size = 12
+
+[node name="ThemeDrawer" type="Control"]
+z_index = 100
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_drawer")
+
+[node name="Backdrop" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.02, 0.03, 0.06, 0.88)
+
+[node name="Center" type="ScrollContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 12.0
+offset_top = 16.0
+offset_right = -12.0
+offset_bottom = -16.0
+grow_horizontal = 2
+grow_vertical = 2
+horizontal_scroll_mode = 0
+
+[node name="PanelContainer" type="PanelContainer" parent="Center"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+
+[node name="VBox" type="VBoxContainer" parent="Center/PanelContainer"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="TitleRow" type="HBoxContainer" parent="Center/PanelContainer/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="TitleLbl" type="Label" parent="Center/PanelContainer/VBox/TitleRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.2, 0.85, 1, 1)
+theme_override_font_sizes/font_size = 15
+text = "THEME WORKBENCH (8 STYLES)"
+
+[node name="CloseBtn" type="Button" parent="Center/PanelContainer/VBox/TitleRow"]
+custom_minimum_size = Vector2(70, 32)
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "CLOSE ✕"
+
+[node name="ActionSectionLbl" type="Label" parent="Center/PanelContainer/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.9, 0.2, 1)
+theme_override_font_sizes/font_size = 10
+text = "KINETIC & ACTION // POP • STREET • RETRO"
+
+[node name="GridAction" type="GridContainer" parent="Center/PanelContainer/VBox"]
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+columns = 2
+
+[node name="TacticalSectionLbl" type="Label" parent="Center/PanelContainer/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.62, 0.05, 1)
+theme_override_font_sizes/font_size = 10
+text = "TACTICAL & HARDWARE // MECHA • TERMINAL • SCI-FI"
+
+[node name="GridTactical" type="GridContainer" parent="Center/PanelContainer/VBox"]
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+columns = 2
+
+[node name="SoundRow" type="HBoxContainer" parent="Center/PanelContainer/VBox"]
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="SoundLbl" type="Label" parent="Center/PanelContainer/VBox/SoundRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.7, 0.8, 0.9, 1)
+theme_override_font_sizes/font_size = 11
+text = "Interactive Sound FX"
+
+[node name="SoundBtn" type="Button" parent="Center/PanelContainer/VBox/SoundRow"]
+custom_minimum_size = Vector2(130, 34)
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "AUDIO: ON 🔊"
+
+[node name="SettingsRow" type="HBoxContainer" parent="Center/PanelContainer/VBox"]
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+
+[node name="OpenSettingsBtn" type="Button" parent="Center/PanelContainer/VBox/SettingsRow"]
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.2, 0.85, 1, 1)
+theme_override_font_sizes/font_size = 12
+text = "⚙ SYSTEM SETTINGS & FIRMWARE UPDATE >>"

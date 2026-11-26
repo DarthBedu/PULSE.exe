@@ -3,9 +3,12 @@ extends Control
 signal start_battle_requested(fight_config: Dictionary)
 signal open_sector_nav_requested
 signal open_loadout_requested
+signal open_story_requested
 
 @onready var banner_title: Label = $Scroll/Content/StoryBanner/VBox/Title
 @onready var banner_desc: Label = $Scroll/Content/StoryBanner/VBox/Desc
+@onready var banner_reqs: Label = $Scroll/Content/StoryBanner/VBox/StoryReqs
+@onready var story_btn: Button = $Scroll/Content/StoryBanner/VBox/StoryBtn
 @onready var port_in_btn: Button = $Scroll/Content/PortInBtn
 @onready var daily_btn: Button = $Scroll/Content/ModeGrid/DailyBtn
 @onready var sandbox_btn: Button = $Scroll/Content/ModeGrid/SandboxBtn
@@ -24,8 +27,42 @@ func _ready() -> void:
 	sandbox_btn.pressed.connect(_on_sandbox_pressed)
 	tutorial_btn.pressed.connect(_on_tutorial_pressed)
 	edit_loadout_btn.pressed.connect(func(): open_loadout_requested.emit())
+	story_btn.pressed.connect(func():
+		SoundManager.play_confirm()
+		open_story_requested.emit()
+	)
 	
+	_arrange_for_thumb()
 	refresh_hub()
+	if OS.is_debug_build():
+		_start_autotest_poll()
+
+## Info on top (story, loadout), actions at the bottom next to the dock where the thumb is:
+## sandbox/daily/tutorial, then the big PORT IN button last. The spare height goes in between.
+func _arrange_for_thumb() -> void:
+	var content: Control = $Scroll/Content
+	content.add_theme_constant_override("separation", 16)
+	
+	var spacer := Control.new()
+	spacer.name = "Spacer"
+	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	content.add_child(spacer)
+	content.move_child(spacer, $Scroll/Content/ModesHeader.get_index())
+	
+	# Tutorial replay is rare: it gets its own full-width row under the two main modes.
+	var grid: Node = tutorial_btn.get_parent()
+	grid.remove_child(tutorial_btn)
+	content.add_child(tutorial_btn)
+	content.move_child(tutorial_btn, $Scroll/Content/ModeGrid.get_index() + 1)
+	
+	for b: Button in [daily_btn, sandbox_btn, tutorial_btn]:
+		b.custom_minimum_size.y = 56.0
+	port_in_btn.custom_minimum_size.y = 64.0
+	content.move_child(port_in_btn, content.get_child_count() - 1)
+	
+	# A scroll box stretches a child that has "expand" set to the full box height,
+	# so the spacer gets all the spare room (and nothing scrolls when it fits).
+	content.size_flags_vertical = Control.SIZE_EXPAND_FILL
 
 func refresh_hub() -> void:
 	var ch := int(Global.p2.get("story_chapter", 1))
@@ -38,11 +75,20 @@ func refresh_hub() -> void:
 		3:
 			banner_desc.text = "Memory Archive Breach: Void Singularity LACUNA detected."
 		4:
-			banner_desc.text = "Undernet Night Shift: Cloaked predator NIGHTJAR prowling."
+			banner_desc.text = "Deep Net Night Shift: Cloaked predator NIGHTJAR prowling."
 		5:
-			banner_desc.text = "Undernet Descent: Tracing L.'s lost reminders toward the Core."
+			banner_desc.text = "Deep Net Descent: Tracing L.'s lost reminders toward the Core."
 		_:
 			banner_desc.text = "Deep Core Finale: Confront UNDONE and stabilize the network."
+	
+	# What it takes to unlock the next story scene (this used to sit on the Pet screen).
+	var todos_ticked: int = int(Global.totals.get("todo", 0))
+	var lvl_ok: bool = Global.level >= 2
+	var todo_ok: bool = todos_ticked >= 3
+	banner_reqs.text = "%s Level >= 2 (%d)   %s Complete >= 3 To-dos (%d/3)" % [
+		"✓" if lvl_ok else "○", Global.level,
+		"✓" if todo_ok else "○", todos_ticked
+	]
 	
 	_refresh_loadout_display()
 
@@ -51,7 +97,7 @@ func _refresh_loadout_display() -> void:
 		child.queue_free()
 	
 	var lo = Global.get_active_loadout()
-	loadout_name_lbl.text = "ACTIVE LOADOUT: %s" % lo.get("name", "Standard")
+	loadout_name_lbl.text = "ACTIVE LOADOUT: %s" % Global.shown_loadout_name(str(lo.get("name", "Standard")))
 	var prompts = lo.get("prompts", ["Cannon", "Cannon", "Spread", "Sword", "Heal"])
 	
 	for pid in prompts:
@@ -61,7 +107,7 @@ func _refresh_loadout_display() -> void:
 		
 		var card = PanelContainer.new()
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		card.custom_minimum_size = Vector2(0, 78)
+		card.custom_minimum_size = Vector2(0, 96)
 		var style = StyleBoxFlat.new()
 		style.bg_color = Color(0.08, 0.12, 0.2, 0.95)
 		style.border_width_left = 1
@@ -80,7 +126,7 @@ func _refresh_loadout_display() -> void:
 		if chip_tex:
 			var tr = TextureRect.new()
 			tr.texture = chip_tex
-			tr.custom_minimum_size = Vector2(28, 24)
+			tr.custom_minimum_size = Vector2(36, 32)
 			tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			vbox.add_child(tr)
@@ -128,11 +174,30 @@ func _on_daily_pressed() -> void:
 		"tokens": 50,
 		"exp": 100
 	}
+	# The patrol pays once per calendar day. Later runs the same day are practice (no rewards).
+	if daily_claimed_today():
+		config["name"] = "DAILY PATROL // PRACTICE"
+		config["reward"] = ""
+		config["tokens"] = 0
+		config["exp"] = 0
 	start_battle_requested.emit(config)
 
+## True when today's DAILY PATROL reward was already won. A save without the key = not claimed.
+static func daily_claimed_today() -> bool:
+	return str(Global.p2.get("daily_patrol_day", "")) == Global.today_key()
+
+## True when the tutorial already paid its reward once (or was finished in an older build).
+static func tutorial_reward_done() -> bool:
+	if bool(Global.p2.get("tutorial_reward_paid", false)):
+		return true
+	for td in Global.todos:
+		if td is Dictionary and str(td.get("id", "")) == "t2" and bool(td.get("done", false)):
+			return true   # older saves: the tutorial to-do is ticked when the tutorial is won
+	return false
+
 const SB_DIFFS: Array = [
-	["EASY", {"hp": 0.6, "dmg": 0.6, "fire": 1.3}],
-	["NORMAL", {"hp": 1.0, "dmg": 1.0, "fire": 1.0}],
+	["EASY", {"hp": 0.5, "dmg": 0.6, "fire": 1.3}],
+	["NORMAL", {"hp": 1.0, "dmg": 0.75, "fire": 1.0}],
 	["HARD", {"hp": 1.6, "dmg": 1.4, "fire": 0.8}],
 	["BRUTAL", {"hp": 2.5, "dmg": 2.0, "fire": 0.65}],
 ]
@@ -158,7 +223,7 @@ func _sb_option(label_text: String, items: Array, selected: int, parent: Control
 	row.add_child(l)
 	var ob := OptionButton.new()
 	ob.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	ob.custom_minimum_size = Vector2(0, 46)
+	ob.custom_minimum_size = Vector2(0, 56)   # 56 units is about 48 dp (was 46)
 	ob.add_theme_font_size_override("font_size", 16)
 	for it in items:
 		ob.add_item(str(it))
@@ -250,6 +315,29 @@ func _open_sandbox_setup() -> void:
 	add_child(overlay)
 	_sb_overlay = overlay
 
+## DEBUG TEST HOOK: a test script drops user://sandbox_cmd.json and this starts that sandbox fight.
+func _start_autotest_poll() -> void:
+	var t := Timer.new()
+	t.wait_time = 1.0
+	t.autostart = true
+	t.timeout.connect(func():
+		if not visible or not is_visible_in_tree():
+			return
+		var path := "user://sandbox_cmd.json"
+		if not FileAccess.file_exists(path):
+			return
+		var txt := FileAccess.get_file_as_string(path)
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+		var d = JSON.parse_string(txt)
+		if d is Dictionary:
+			_sb_enemies = d.get("enemies", ["dummy", "", ""])
+			_sb_lanes_i = clampi(int(d.get("lanes_i", 0)), 0, SB_LANES.size() - 1)
+			_sb_rows_i = clampi(int(d.get("rows_i", 0)), 0, SB_ROWS.size() - 1)
+			_sb_diff_i = clampi(int(d.get("diff_i", 1)), 0, SB_DIFFS.size() - 1)
+			print("[AUTOTEST] START enemies=%s lanes=%d rows=%d diff=%s" % [str(_sb_enemies), int(SB_LANES[_sb_lanes_i]), int(SB_ROWS[_sb_rows_i]), str(SB_DIFFS[_sb_diff_i][0])])
+			_start_sandbox())
+	add_child(t)
+
 func _start_sandbox() -> void:
 	SoundManager.play_confirm()
 	var lanes: int = int(SB_LANES[_sb_lanes_i])
@@ -294,4 +382,9 @@ func _on_tutorial_pressed() -> void:
 		"exp": 50,
 		"is_tutorial": true
 	}
+	# Replays are for practice: the tutorial reward is paid only once.
+	if tutorial_reward_done():
+		config["reward"] = ""
+		config["tokens"] = 0
+		config["exp"] = 0
 	start_battle_requested.emit(config)

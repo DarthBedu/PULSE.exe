@@ -110,19 +110,18 @@ horizontal_alignment = 1
 
 [node name="CustomizationCard" type="PanelContainer" parent="."]
 visible = false
-custom_minimum_size = Vector2(360, 220)
+custom_minimum_size = Vector2(0, 248)
 layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -180.0
-offset_top = -60.0
-offset_right = 180.0
-offset_bottom = 160.0
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 8.0
+offset_top = -532.0
+offset_right = -8.0
+offset_bottom = -284.0
 grow_horizontal = 2
-grow_vertical = 2
+grow_vertical = 0
 
 [node name="Margin" type="MarginContainer" parent="CustomizationCard"]
 layout_mode = 2
@@ -136,6 +135,7 @@ layout_mode = 2
 theme_override_constants/separation = 8
 
 [node name="CategoryTabs" type="HBoxContainer" parent="CustomizationCard/Margin/VBox"]
+visible = false
 custom_minimum_size = Vector2(0, 30)
 layout_mode = 2
 theme_override_constants/separation = 4
@@ -170,31 +170,33 @@ size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 10
 text = "OUTFIT"
 
-[node name="OptionsContainer" type="HBoxContainer" parent="CustomizationCard/Margin/VBox"]
+[node name="OptionsContainer" type="HFlowContainer" parent="CustomizationCard/Margin/VBox"]
 custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
+size_flags_horizontal = 3
 size_flags_vertical = 3
-theme_override_constants/separation = 6
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
 alignment = 1
 
 [node name="ConfirmLookBtn" type="Button" parent="CustomizationCard/Margin/VBox"]
-custom_minimum_size = Vector2(0, 36)
+custom_minimum_size = Vector2(0, 56)
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 14
 text = "CONFIRM LOOK & WAKE AGENT >>"
 
 [node name="DialogueBox" type="PanelContainer" parent="."]
-custom_minimum_size = Vector2(0, 240)
+custom_minimum_size = Vector2(0, 300)
 layout_mode = 1
 anchors_preset = 12
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_left = 20.0
-offset_top = -280.0
+offset_top = -336.0
 offset_right = -20.0
-offset_bottom = -40.0
+offset_bottom = -36.0
 grow_horizontal = 2
 grow_vertical = 0
 
@@ -241,7 +243,7 @@ text = "IRIS"
 [node name="SpeakerRole" type="Label" parent="DialogueBox/Margin/VBox/SpeakerRow/SpeakerInfo"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.45, 0.75, 0.9, 1)
-theme_override_font_sizes/font_size = 10
+theme_override_font_sizes/font_size = 12
 text = "[1ST PULSE PERSONA]"
 
 [node name="HSeparator" type="HSeparator" parent="DialogueBox/Margin/VBox"]
@@ -261,21 +263,21 @@ scroll_active = false
 
 [node name="InputHBox" type="HBoxContainer" parent="DialogueBox/Margin/VBox"]
 visible = false
-custom_minimum_size = Vector2(0, 36)
+custom_minimum_size = Vector2(0, 52)
 layout_mode = 2
 theme_override_constants/separation = 8
 
 [node name="NameInput" type="LineEdit" parent="DialogueBox/Margin/VBox/InputHBox"]
-custom_minimum_size = Vector2(0, 36)
+custom_minimum_size = Vector2(0, 52)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 14
 placeholder_text = "Type name..."
 
 [node name="InputConfirmBtn" type="Button" parent="DialogueBox/Margin/VBox/InputHBox"]
-custom_minimum_size = Vector2(70, 36)
+custom_minimum_size = Vector2(96, 52)
 layout_mode = 2
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 14
 text = "CONFIRM"
 
 [node name="ChoiceContainer" type="HFlowContainer" parent="DialogueBox/Margin/VBox"]
@@ -286,18 +288,18 @@ theme_override_constants/v_separation = 6
 
 [node name="ActionPromptBtn" type="Button" parent="DialogueBox/Margin/VBox"]
 visible = false
-custom_minimum_size = Vector2(0, 38)
+custom_minimum_size = Vector2(0, 52)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.2, 0.9, 1, 1)
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 13
 text = "ASK AGENT"
 
 [node name="PortInActionBtn" type="Button" parent="DialogueBox/Margin/VBox"]
 visible = false
-custom_minimum_size = Vector2(0, 42)
+custom_minimum_size = Vector2(0, 56)
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.85, 0.25, 1)
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 14
 text = "ENTER TENSOR GRID TUTORIAL >>"
 
 [node name="FooterHBox" type="HBoxContainer" parent="DialogueBox/Margin/VBox"]
@@ -306,8 +308,8 @@ layout_mode = 2
 [node name="TapHint" type="Label" parent="DialogueBox/Margin/VBox/FooterHBox"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.4, 0.7, 0.9, 0.85)
-theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.55, 0.85, 1, 1)
+theme_override_font_sizes/font_size = 13
 text = "Tap anywhere to continue..."
 horizontal_alignment = 2
 
@@ -363,16 +365,16 @@ theme_override_font_sizes/font_size = 11
 text = "Malware cluster is intercepting outside signals!"
 
 [node name="SkipButton" type="Button" parent="."]
-custom_minimum_size = Vector2(80, 32)
+custom_minimum_size = Vector2(112, 52)
 layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -96.0
-offset_top = 14.0
+offset_left = -128.0
+offset_top = 10.0
 offset_right = -16.0
-offset_bottom = 46.0
+offset_bottom = 62.0
 grow_horizontal = 0
-theme_override_colors/font_color = Color(0.6, 0.8, 0.9, 0.85)
-theme_override_font_sizes/font_size = 11
-text = "SKIP >>"
+theme_override_colors/font_color = Color(0.85, 0.95, 1, 1)
+theme_override_font_sizes/font_size = 14
+text = "SKIP SETUP"

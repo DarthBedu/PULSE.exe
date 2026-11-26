@@ -16,17 +16,43 @@ signal todo_list_updated
 signal setup_completed
 
 enum AppMode { TALK, BATTLE, SHOP, MEMORY }
-enum Tab { MAIN = 0, TALK = 1, GRID = 2, SHOP = 3, AGENT = 4 }
+enum Tab { MAIN = 0, TALK = 1, GRID = 2, SHOP = 3, AGENT = 4, SETTINGS = 5 }
 
 var current_mode: AppMode = AppMode.TALK
 var current_tab: Tab = Tab.MAIN
 
 # Player & Hero Identity
-var player_name: String = "Lan"
-var persona_name: String = "IRIS.EXE"
-var operator_name: String = "Lan"
-var agent_name: String = "IRIS.EXE"
+var player_name: String = "Player"
+var persona_name: String = "Nova"
+var operator_name: String = "Player"
+var agent_name: String = "Nova"
 var setup_done: bool = false
+
+## Old placeholder names from early builds. A save may still hold them. They are only
+## swapped when shown on screen (the save file itself is never changed by this).
+const OLD_DEFAULT_NAMES: Array = ["", "Lan", "Mega", "IRIS.EXE"]
+const OLD_LOADOUT_NAMES: Dictionary = {"Buster Strike": "Quick Strike"}
+
+## Agent name for the screen: old placeholder names show as "Nova".
+func shown_agent_name() -> String:
+	var n: String = agent_name if agent_name != "" else persona_name
+	if n in OLD_DEFAULT_NAMES:
+		return "Nova"
+	return n
+
+## Operator (player) name for the screen: old placeholder names show as "Player".
+func shown_operator_name() -> String:
+	if operator_name in OLD_DEFAULT_NAMES:
+		return "Player"
+	return operator_name
+
+## Loadout name for the screen (old saves may still hold an old default name).
+func shown_loadout_name(n: String) -> String:
+	return str(OLD_LOADOUT_NAMES.get(n, n))
+
+## Today's local calendar date, e.g. "2026-11-26". Used for once-a-day rewards.
+func today_key() -> String:
+	return Time.get_date_string_from_system()
 
 var hero_look: Dictionary = {
 	"body": "base",
@@ -69,10 +95,11 @@ var encounters_enabled: bool = true
 var battery_saver: bool = false
 var sfx_volume: float = 1.0
 var chirp_enabled: bool = true
+var battle_tips_enabled: bool = true   # short how-to-counter tips near the agent during battle
 
 # App Version & Updater Configuration
-const APP_VERSION_CODE: int = 10
-const APP_VERSION_NAME: String = "1.9"
+const APP_VERSION_CODE: int = 12
+const APP_VERSION_NAME: String = "1.11"
 var update_server_url: String = "http://100.93.198.40:8090"
 
 # Fonts
@@ -181,7 +208,7 @@ const THEMES: Dictionary = {
 		"border_width": 2
 	},
 	"undernet": {
-		"name": "SYNTHWAVE (Undernet)",
+		"name": "SYNTHWAVE (Deep Net)",
 		"desc": "Hot Magenta & Outrun Cyan",
 		"primary": Color(1.0, 0.0, 0.5),
 		"accent": Color(0.45, 0.15, 0.8),
@@ -217,7 +244,7 @@ var collection: Dictionary = {
 # 6 Named Custom Loadouts (each holding 5 prompt IDs)
 var loadouts: Array = [
 	{"name": "Standard", "prompts": ["Cannon", "Cannon", "Spread", "Sword", "Heal"]},
-	{"name": "Buster Strike", "prompts": ["Cannon", "QuickShot", "Spread", "Sword", "Barrier"]},
+	{"name": "Quick Strike", "prompts": ["Cannon", "QuickShot", "Spread", "Sword", "Barrier"]},
 	{"name": "Defense Core", "prompts": ["Barrier", "Snooze", "Sword", "Heal", "Cannon"]},
 	{"name": "Slot 4", "prompts": ["Cannon", "Spread", "Heal", "Barrier", "QuickShot"]},
 	{"name": "Slot 5", "prompts": ["Cannon", "Cannon", "Spread", "Spread", "Heal"]},

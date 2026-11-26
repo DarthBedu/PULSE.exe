@@ -1,4 +1,4 @@
-extends Control
+﻿extends Control
 class_name SettingsController
 
 signal settings_closed
@@ -17,6 +17,9 @@ const SECTION_ORDER: Array[String] = [
 ]
 
 var theme_row_btn: Button = null
+
+## Set by the host. When valid, the settings screen is a page: open() calls this instead of sliding a sheet up.
+var open_as_page: Callable = Callable()
 
 @onready var panel_container: PanelContainer = $CenterContainer/PanelContainer
 @onready var close_btn: Button = $CenterContainer/PanelContainer/Margin/VBox/HeaderHBox/CloseBtn
@@ -152,6 +155,18 @@ func _ready() -> void:
 			close()
 			replay_setup_requested.emit()
 		)
+		var _rst := Button.new()
+		_rst.text = "RESET GAME"
+		_rst.custom_minimum_size = Vector2(0, 72)
+		_rst.add_theme_color_override("font_color", Color(1.0, 0.55, 0.55))
+		var _rsb := StyleBoxFlat.new()
+		_rsb.bg_color = Color(0.18, 0.04, 0.06, 1.0)
+		_rsb.border_color = Color(1.0, 0.3, 0.35, 1.0)
+		_rsb.set_border_width_all(2)
+		_rsb.set_corner_radius_all(8)
+		_rst.add_theme_stylebox_override("normal", _rsb)
+		_rst.pressed.connect(_ask_reset_game)
+		replay_setup_btn.get_parent().add_child(_rst)
 
 	# Setup Update HTTP Client and Actions
 	if update_http_req:
@@ -200,6 +215,107 @@ func _build_theme_row_and_order() -> void:
 		if n:
 			content.move_child(n, i)
 			i += 1
+	_build_subtabs(content)
+
+# ---- Sub-tabs: GENERAL, BATTLE, AUDIO, STYLE ----
+const SUBTAB_GROUPS: Dictionary = {
+	"GENERAL": ["UpdateHdr", "UpdateInfoVBox", "HSepUpdate", "LifeHdr", "BatterySaverToggle", "DebugOverlayToggle", "HSep3", "SetupHdr", "ReplaySetupBtn"],
+	"BATTLE": ["BattleHdr", "TipsToggle", "TipsNote", "EncountersToggle"],
+	"AUDIO": ["AudioHdr", "SfxToggle", "VolHBox", "ChirpToggle", "HSep1"],
+	"STYLE": ["ThemeHdr", "ThemeRow", "HSep2"],
+}
+var _subtab_btns: Dictionary = {}
+var _subtab_content: Control = null
+var tips_toggle: CheckBox = null
+
+func _build_subtabs(content: Control) -> void:
+	_subtab_content = content
+	# New BATTLE section: tips on/off.
+	var hdr_src: Label = content.get_node_or_null("AudioHdr") as Label
+	var battle_hdr := Label.new()
+	battle_hdr.name = "BattleHdr"
+	battle_hdr.text = "BATTLE"
+	if hdr_src:
+		battle_hdr.label_settings = hdr_src.label_settings
+		for k in ["font_size", "font_color"]:
+			if hdr_src.has_theme_font_size_override("font_size") and k == "font_size":
+				battle_hdr.add_theme_font_size_override("font_size", hdr_src.get_theme_font_size("font_size"))
+			if hdr_src.has_theme_color_override("font_color") and k == "font_color":
+				battle_hdr.add_theme_color_override("font_color", hdr_src.get_theme_color("font_color"))
+		if hdr_src.has_theme_font_override("font"):
+			battle_hdr.add_theme_font_override("font", hdr_src.get_theme_font("font"))
+	content.add_child(battle_hdr)
+	tips_toggle = CheckBox.new()
+	tips_toggle.name = "TipsToggle"
+	tips_toggle.text = "Battle tips near the agent"
+	tips_toggle.custom_minimum_size = Vector2(0.0, 56.0)
+	if sfx_toggle:
+		tips_toggle.theme_type_variation = sfx_toggle.theme_type_variation
+		if sfx_toggle.has_theme_font_size_override("font_size"):
+			tips_toggle.add_theme_font_size_override("font_size", sfx_toggle.get_theme_font_size("font_size"))
+		if sfx_toggle.has_theme_font_override("font"):
+			tips_toggle.add_theme_font_override("font", sfx_toggle.get_theme_font("font"))
+	tips_toggle.button_pressed = Global.battle_tips_enabled
+	tips_toggle.toggled.connect(func(val):
+		Global.battle_tips_enabled = val
+		SoundManager.play_confirm()
+		SaveManager.save_game()
+	)
+	content.add_child(tips_toggle)
+	var note := Label.new()
+	note.name = "TipsNote"
+	note.text = "Shows a short hint (like PARRY IT) beside the agent while an attack is coming. The parry ring always shows."
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note.add_theme_font_size_override("font_size", 13)
+	note.modulate = Color(1, 1, 1, 0.65)
+	content.add_child(note)
+	content.move_child(battle_hdr, 0)
+	content.move_child(tips_toggle, 1)
+	content.move_child(note, 2)
+	# Tab row above the scroll area.
+	var vbox: Control = content.get_parent().get_parent() as Control   # Scroll -> VBox
+	var scroll: Node = content.get_parent()
+	var row := HBoxContainer.new()
+	row.name = "SubTabRow"
+	row.add_theme_constant_override("separation", 6)
+	var grp := ButtonGroup.new()
+	for nm in ["GENERAL", "BATTLE", "AUDIO", "STYLE"]:
+		var b := Button.new()
+		b.text = nm
+		b.toggle_mode = true
+		b.button_group = grp
+		b.custom_minimum_size = Vector2(0.0, 52.0)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.add_theme_font_size_override("font_size", 15)
+		if Global.font_tech:
+			b.add_theme_font_override("font", Global.font_tech)
+		b.pressed.connect(func():
+			SoundManager.play_confirm()
+			_show_subtab(nm)
+		)
+		row.add_child(b)
+		_subtab_btns[nm] = b
+	vbox.add_child(row)
+	vbox.move_child(row, scroll.get_index())
+	_show_subtab("GENERAL")
+
+func _show_subtab(name_: String) -> void:
+	if _subtab_content == null:
+		return
+	var wanted: Array = SUBTAB_GROUPS.get(name_, [])
+	for c in _subtab_content.get_children():
+		if c.name == "ThemeGrid":
+			continue
+		if c is CanvasItem:
+			(c as CanvasItem).visible = wanted.has(str(c.name))
+			# Developer switch: only in debug builds, never for normal players.
+			if str(c.name) == "DebugOverlayToggle" and not OS.is_debug_build():
+				(c as CanvasItem).visible = false
+	if _subtab_btns.has(name_):
+		(_subtab_btns[name_] as Button).set_pressed_no_signal(true)
+	var sc := _subtab_content.get_parent() as ScrollContainer
+	if sc:
+		sc.scroll_vertical = 0
 
 func _refresh_theme_row() -> void:
 	if theme_row_btn == null:
@@ -213,6 +329,8 @@ func _refresh_version_display() -> void:
 	if server_host_label:
 		var clean_host = Global.get_update_server_url().replace("http://", "").replace("https://", "")
 		server_host_label.text = clean_host
+		# The private server address is for the developer only.
+		server_host_label.visible = OS.is_debug_build()
 
 func _on_check_update_pressed() -> void:
 	SoundManager.play_confirm()
@@ -222,7 +340,7 @@ func _on_check_update_pressed() -> void:
 		check_update_btn.disabled = true
 		check_update_btn.text = "⏳ CHECKING SERVER..."
 	if update_status_label:
-		update_status_label.text = "Querying %s/appversion.json..." % Global.get_update_server_url()
+		update_status_label.text = ("Querying %s/appversion.json..." % Global.get_update_server_url()) if OS.is_debug_build() else "Checking for a new version..."
 	if update_notes_label:
 		update_notes_label.visible = false
 	if update_action_btn:
@@ -244,7 +362,10 @@ func _on_update_request_completed(result: int, response_code: int, _headers: Pac
 
 	if result != HTTPRequest.RESULT_SUCCESS or response_code != 200:
 		if update_status_label:
-			update_status_label.text = "⚠️ Server unreachable (%d / HTTP %d).\nCheck Tailscale connection to 100.93.198.40." % [result, response_code]
+			if OS.is_debug_build():
+				update_status_label.text = "⚠️ Server unreachable (%d / HTTP %d).\nCheck Tailscale connection to 100.93.198.40." % [result, response_code]
+			else:
+				update_status_label.text = "⚠️ Could not reach the update server. Please try again later."
 		return
 
 	var json = JSON.new()
@@ -296,9 +417,10 @@ func _on_update_action_pressed() -> void:
 
 func _select_theme(theme_id: String) -> void:
 	SoundManager.play_confirm()
-	Global.set_theme(theme_id)
-	_update_theme_buttons()
-	_update_modal_border()
+	LoadingOverlay.run(self, "APPLYING THEME", func():
+		Global.set_theme(theme_id)
+		_update_theme_buttons()
+		_update_modal_border())
 
 func _update_modal_border() -> void:
 	var th = Global.get_current_theme()
@@ -353,6 +475,9 @@ func _update_theme_buttons() -> void:
 		btn.add_theme_stylebox_override("normal", sb)
 
 func open() -> void:
+	if open_as_page.is_valid():
+		open_as_page.call()
+		return
 	SoundManager.play_confirm()
 	if sfx_toggle:
 		sfx_toggle.set_pressed_no_signal(SoundManager.sfx_enabled)
@@ -386,9 +511,119 @@ func set_debug_toggle_state(enabled: bool) -> void:
 		debug_overlay_toggle.set_pressed_no_signal(enabled)
 
 func close() -> void:
+	if open_as_page.is_valid():
+		return   # a page has no close: switch tabs instead
 	SoundManager.play_confirm()
 	var tween = create_tween()
 	tween.tween_property(self, "modulate:a", 0.0, 0.15)
 	await tween.finished
 	visible = false
 	settings_closed.emit()
+
+## Turns the settings sheet into a full page: no close button, no dark backdrop, the panel fills the tab area.
+func make_page() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var bd := get_node_or_null("Backdrop")
+	if bd:
+		bd.visible = false
+	if close_btn:
+		close_btn.visible = false
+	var center := get_node_or_null("CenterContainer") as Control
+	if panel_container and center:
+		center.remove_child(panel_container)
+		add_child(panel_container)
+		move_child(panel_container, 0)
+		panel_container.custom_minimum_size = Vector2.ZERO
+		panel_container.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		panel_container.offset_left = 0.0
+		panel_container.offset_top = 0.0
+		panel_container.offset_right = 0.0
+		panel_container.offset_bottom = 0.0
+		panel_container.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	if center:
+		center.visible = false
+
+## ---- Reset game (with confirmation) ----
+var _reset_layer: CanvasLayer = null
+
+func _ask_reset_game() -> void:
+	SoundManager.play_select()
+	if _reset_layer and is_instance_valid(_reset_layer):
+		_reset_layer.queue_free()
+	_reset_layer = CanvasLayer.new()
+	_reset_layer.layer = 120
+	add_child(_reset_layer)
+
+	var dim := ColorRect.new()
+	dim.color = Color(0, 0, 0, 0.72)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.mouse_filter = Control.MOUSE_FILTER_STOP
+	_reset_layer.add_child(dim)
+
+	var cc := CenterContainer.new()
+	cc.set_anchors_preset(Control.PRESET_FULL_RECT)
+	cc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_reset_layer.add_child(cc)
+
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(900, 0)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.1, 0.03, 0.05, 0.98)
+	sb.border_color = Color(1.0, 0.3, 0.35)
+	sb.set_border_width_all(3)
+	sb.set_corner_radius_all(12)
+	sb.set_content_margin_all(28)
+	panel.add_theme_stylebox_override("panel", sb)
+	cc.add_child(panel)
+
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 18)
+	panel.add_child(vb)
+
+	var title := Label.new()
+	title.text = "RESET GAME?"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 40)
+	title.add_theme_color_override("font_color", Color(1.0, 0.45, 0.45))
+	vb.add_child(title)
+
+	var msg := Label.new()
+	msg.text = "This erases your level, tokens, chips, names and look. You will start again from the intro.\nThe AI model stays.\n\nThis cannot be undone."
+	msg.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	msg.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	msg.add_theme_font_size_override("font_size", 30)
+	vb.add_child(msg)
+
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 20)
+	vb.add_child(row)
+
+	var cancel := Button.new()
+	cancel.text = "CANCEL"
+	cancel.custom_minimum_size = Vector2(0, 90)
+	cancel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cancel.add_theme_font_size_override("font_size", 32)
+	cancel.pressed.connect(func():
+		SoundManager.play_cancel()
+		_reset_layer.queue_free()
+		_reset_layer = null
+	)
+	row.add_child(cancel)
+
+	var ok := Button.new()
+	ok.text = "YES, RESET"
+	ok.custom_minimum_size = Vector2(0, 90)
+	ok.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ok.add_theme_font_size_override("font_size", 32)
+	ok.add_theme_color_override("font_color", Color(1.0, 0.55, 0.55))
+	ok.pressed.connect(_do_reset_game.bind(msg, row, title))
+	row.add_child(ok)
+
+func _do_reset_game(msg: Label, row: HBoxContainer, title: Label) -> void:
+	SoundManager.play_confirm()
+	row.visible = false
+	title.text = "GAME RESET"
+	msg.text = "Done. The app will close now.\nOpen it again to start fresh."
+	SaveManager.wipe_progress()
+	await get_tree().create_timer(2.2).timeout
+	get_tree().quit()

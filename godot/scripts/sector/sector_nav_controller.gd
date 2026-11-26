@@ -38,7 +38,7 @@ const SECTORS = [
 	},
 	{
 		"id": "undernet",
-		"name": "SECTOR 4: UNDERNET SECTOR",
+		"name": "SECTOR 4: DEEP NET",
 		"subtitle": "Shadow Depths beyond Firewall",
 		"enemies": "Boss NIGHTJAR (380 HP)",
 		"primary_virus": "nightjar",

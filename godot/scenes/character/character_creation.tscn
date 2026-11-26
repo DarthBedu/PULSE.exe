@@ -98,32 +98,31 @@ text = "CYBER-PET // AGENT MATRIX CUSTOMIZATION"
 horizontal_alignment = 1
 
 [node name="CloseBtn" type="Button" parent="."]
-custom_minimum_size = Vector2(38, 38)
+custom_minimum_size = Vector2(52, 52)
 layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -50.0
-offset_top = 18.0
-offset_right = -12.0
-offset_bottom = 56.0
+offset_left = -60.0
+offset_top = 10.0
+offset_right = -8.0
+offset_bottom = 62.0
 grow_horizontal = 0
 theme_override_colors/font_color = Color(0.8, 0.9, 1, 1)
 theme_override_font_sizes/font_size = 14
 text = "✕"
 
 [node name="CustomizationCard" type="PanelContainer" parent="."]
-custom_minimum_size = Vector2(400, 240)
+custom_minimum_size = Vector2(0, 258)
 layout_mode = 1
-anchors_preset = 7
-anchor_left = 0.5
+anchors_preset = 12
 anchor_top = 1.0
-anchor_right = 0.5
+anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -200.0
-offset_top = -280.0
-offset_right = 200.0
-offset_bottom = -30.0
+offset_left = 8.0
+offset_top = -266.0
+offset_right = -8.0
+offset_bottom = -8.0
 grow_horizontal = 2
 grow_vertical = 0
 
@@ -136,53 +135,16 @@ theme_override_constants/margin_bottom = 10
 
 [node name="VBox" type="VBoxContainer" parent="CustomizationCard/Margin"]
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 8
 
-[node name="CategoryTabs" type="HBoxContainer" parent="CustomizationCard/Margin/VBox"]
-custom_minimum_size = Vector2(0, 32)
-layout_mode = 2
-theme_override_constants/separation = 4
-
-[node name="TabGender" type="Button" parent="CustomizationCard/Margin/VBox/CategoryTabs"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 10
-text = "BODY"
-
-[node name="TabFace" type="Button" parent="CustomizationCard/Margin/VBox/CategoryTabs"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 10
-text = "FACE"
-
-[node name="TabHair" type="Button" parent="CustomizationCard/Margin/VBox/CategoryTabs"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 10
-text = "HAIR"
-
-[node name="TabColor" type="Button" parent="CustomizationCard/Margin/VBox/CategoryTabs"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 10
-text = "COLOR"
-
-[node name="TabOutfit" type="Button" parent="CustomizationCard/Margin/VBox/CategoryTabs"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 10
-text = "OUTFIT"
-
-[node name="OptionsContainer" type="HBoxContainer" parent="CustomizationCard/Margin/VBox"]
-custom_minimum_size = Vector2(0, 52)
+[node name="OptionsContainer" type="VBoxContainer" parent="CustomizationCard/Margin/VBox"]
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_constants/separation = 6
-alignment = 1
+theme_override_constants/separation = 8
 
 [node name="ConfirmLookBtn" type="Button" parent="CustomizationCard/Margin/VBox"]
-custom_minimum_size = Vector2(0, 42)
+custom_minimum_size = Vector2(0, 56)
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 14
 text = "SAVE & APPLY APPEARANCE >>"

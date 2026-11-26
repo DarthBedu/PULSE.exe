@@ -20,6 +20,8 @@
 [ext_resource type="PackedScene" path="res://scenes/battle/port_in_overlay.tscn" id="19_port_in"]
 [ext_resource type="PackedScene" path="res://scenes/core/debug_overlay.tscn" id="20_dbg"]
 [ext_resource type="PackedScene" path="res://scenes/character/character_creation.tscn" id="21_agent_creator"]
+[ext_resource type="PackedScene" uid="uid://d1gph7x5v0e4n" path="res://scenes/ui/bottom_dock.tscn" id="22_dock"]
+[ext_resource type="PackedScene" uid="uid://c6xk4e7d8wq5l" path="res://scenes/ui/theme_drawer.tscn" id="23_drawer"]
 
 [node name="Main" type="Control" unique_id=1535741534]
 layout_mode = 3
@@ -78,6 +80,9 @@ layout_mode = 1
 visible = false
 layout_mode = 1
 
+[node name="BottomDock" parent="ShellVBox" unique_id=1982736451 instance=ExtResource("22_dock")]
+layout_mode = 2
+
 [node name="BattleHUD" parent="." unique_id=1889916340 instance=ExtResource("8_battle_hud")]
 visible = false
 layout_mode = 1
@@ -124,3 +129,7 @@ layout_mode = 1
 
 [node name="DebugOverlay" parent="." unique_id=1159716341 instance=ExtResource("20_dbg")]
 visible = false
+
+[node name="ThemeDrawer" parent="." unique_id=2081726354 instance=ExtResource("23_drawer")]
+visible = false
+layout_mode = 1

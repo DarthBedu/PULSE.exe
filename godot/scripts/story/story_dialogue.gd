@@ -38,7 +38,7 @@ const CHAPTER_DATA = {
 			{"who": "IRIS.EXE", "face": "neutral", "text": "I am IRIS, your Cyber-PET personal assistant program."},
 			{"who": "IRIS.EXE", "face": "sad", "text": "Something is wrong. Parts of my save file are torn—and viruses are corrupting the Tensor Grid."},
 			{"who": "IRIS.EXE", "face": "surprised", "text": "Warning! A rogue TROJAN signature is blocking external network sync!"},
-			{"who": "IRIS.EXE", "face": "smug", "text": "Switch to ⚔️ GRID tab and execute Port In. Let's delete this bug together!"}
+			{"who": "IRIS.EXE", "face": "smug", "text": "Tap the ⚔ BATTLE tab and choose PORT IN. Let's delete this bug together!"}
 		]
 	},
 	2: {
@@ -67,13 +67,13 @@ const CHAPTER_DATA = {
 			{"who": "IRIS.EXE", "face": "sad", "text": "I traced that alert. It's coming from an old forgotten PET in a desk drawer... still plugged into power."},
 			{"who": "IRIS.EXE", "face": "neutral", "text": "Nobody has opened it in years. The reminders keep firing into an empty room."},
 			{"who": "IRIS.EXE", "face": "angry", "text": "A predator process guards the line: NIGHTJAR! It hunts in the dark and cloaks its position!"},
-			{"who": "IRIS.EXE", "face": "smug", "text": "Port In! Wait for its cloak to drop, then blast it with charged buster shots!"}
+			{"who": "IRIS.EXE", "face": "smug", "text": "Port In! Wait for its cloak to drop, then hit it with charged Pulse Shots!"}
 		]
 	},
 	5: {
-		"title": "CHAPTER 5: THE UNDERNET DESCENT",
+		"title": "CHAPTER 5: THE DEEP NET DESCENT",
 		"lines": [
-			{"who": "PET SYSTEM", "face": "surprised", "text": "Message from the Undernet. Sender unknown. Signed: L."},
+			{"who": "PET SYSTEM", "face": "surprised", "text": "Message from the Deep Net. Sender unknown. Signed: L."},
 			{"who": "LACUNA", "face": "lacuna", "text": "'You found my drawer. You turned off my night shift. Why do you keep meddling?'"},
 			{"who": "IRIS.EXE", "face": "neutral", "text": "Because you've been planting scraps in my save file. We're descending to your depth."},
 			{"who": "LACUNA", "face": "lacuna", "text": "Thousands of dormant assistants lie down here. Calcified by operators who stopped showing up."},
@@ -190,9 +190,9 @@ func _show_current_line() -> void:
 	var raw_who := str(line_info["who"])
 	var speaker := raw_who
 	if raw_who == "IRIS.EXE":
-		speaker = Global.agent_name if Global.agent_name != "" else Global.persona_name
+		speaker = Global.shown_agent_name()
 	elif raw_who == "OPERATOR":
-		speaker = Global.operator_name.to_upper() if Global.operator_name != "" else "OPERATOR"
+		speaker = Global.shown_operator_name().to_upper() if Global.operator_name != "" else "OPERATOR"
 	var face = line_info.get("face", "neutral")
 	var text = line_info["text"]
 

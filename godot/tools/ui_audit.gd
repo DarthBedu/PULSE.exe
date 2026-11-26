@@ -75,6 +75,9 @@ func _audit(path: String) -> void:
 		(inst as Control).visible = true
 		if (inst as Control).size.x < 10.0:
 			(inst as Control).set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	# Screens that stay hidden until opened: open them so the render shows what the player sees.
+	if inst.has_method("open_creator"):
+		inst.call("open_creator", false)
 	if OS.get_cmdline_user_args().has("--floor"):
 		for i in range(4):
 			await get_tree().process_frame
@@ -106,6 +109,15 @@ func _label_of(c: Control) -> String:
 func _measure(root: Node, nm: String) -> void:
 	var ctrls: Array = []
 	_walk(root, ctrls)
+	for c: Control in ctrls:
+		if c is ScrollContainer:
+			var sc := c as ScrollContainer
+			var ch: Control = null
+			for k in sc.get_children():
+				if k is Control and not (k is ScrollBar):
+					ch = k
+			if ch != null:
+				report.append("scroll %s: size %s, content min %s, content size %s, v-bar %s" % [sc.name, sc.size, ch.get_combined_minimum_size(), ch.size, sc.get_v_scroll_bar().visible])
 	var vr := Rect2(Vector2.ZERO, Vector2(VIEW))
 	var small: PackedStringArray = PackedStringArray()
 	var tiny: PackedStringArray = PackedStringArray()

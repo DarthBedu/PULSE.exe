@@ -1,7 +1,7 @@
 extends GridEnemyBase
 class_name MettaurEnemy
 
-## Mettaur: Classic hard-hat virus with guard state and ground shockwaves
+## Helmet Bug: hard-hat virus with guard state and ground shockwaves
 var action_timer: float = 0.0
 var action_interval: float = 1.6
 
@@ -9,7 +9,7 @@ const RECT_GUARD: Rect2 = Rect2(196, 130, 97, 79)
 const RECT_ATTACK: Rect2 = Rect2(295, 130, 97, 79)
 
 func _ready() -> void:
-	enemy_name = "Mettaur"
+	enemy_name = "Helmet Bug"
 	hp = 60
 	max_hp = 60
 	reward_tokens = 25

@@ -102,7 +102,7 @@ func play_port_out(on_midpoint: Callable = Callable(), on_complete: Callable = C
 	modulate.a = 1.0
 
 	title_label.text = "⚡ TENSOR GRID DISCONNECTED"
-	sector_label.text = "RETURNING TO PET SHELL"
+	sector_label.text = "RETURNING TO HUB"
 	status_label.text = "DEMATERIALIZING COMBAT AVATAR..."
 	status_label.modulate = Color(0.3, 1.2, 0.8)
 

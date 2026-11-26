@@ -135,7 +135,7 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.8, 0.9, 1, 1)
 theme_override_font_sizes/font_size = 11
-text = "ACTIVE FOLDER: FOLDER 1 (30/30 PROMPTS)"
+text = "LOADOUT: STANDARD (5 CHIPS)"
 
 [node name="EditFolderBtn" type="Button" parent="CenterContainer/PanelContainer/Margin/VBox/FolderCard/VBox/HBox"]
 custom_minimum_size = Vector2(88, 40)

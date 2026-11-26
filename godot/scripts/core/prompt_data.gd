@@ -38,7 +38,7 @@ const PROMPTS: Dictionary = {
 	},
 	"QuickShot": {
 		"name": "QuickShot", "kind": "Attack", "effect": "3 x 15 dmg, lane",
-		"what": "Fires three rapid buster bursts down your lane.",
+		"what": "Fires three quick shots down your lane.",
 		"color": Color("#ffe066"), "tag": "Strike", "rarity": "common", "price": 10, "dmg": 45, "max_owned": 30
 	},
 	"Bomb": {
@@ -89,7 +89,7 @@ const PROMPTS: Dictionary = {
 	},
 	"Token Stream": {
 		"name": "QuickShot", "kind": "Attack", "effect": "3 x 15 dmg, lane",
-		"what": "Fires three rapid buster bursts down your lane.",
+		"what": "Fires three quick shots down your lane.",
 		"color": Color("#ffe066"), "tag": "Strike", "rarity": "common", "price": 10, "dmg": 45, "max_owned": 30
 	},
 	"Adversarial": {

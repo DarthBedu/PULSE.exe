@@ -42,7 +42,7 @@ func _ready() -> void:
 	
 	# Initial welcome message if chat is empty
 	if chat_container.get_child_count() == 0:
-		add_agent_message("Hello, %s. Systems are synchronized. What would you like to work on?" % Global.operator_name)
+		add_agent_message("Hello, %s. Systems are synchronized. What would you like to work on?" % Global.shown_operator_name())
 
 func _process(delta: float) -> void:
 	if not visible:
@@ -83,7 +83,7 @@ func _refresh_portrait(pose: String) -> void:
 		portrait_rect.texture = tex
 
 func _update_header() -> void:
-	var agent_txt = Global.agent_name if Global.agent_name != "" else Global.persona_name
+	var agent_txt = Global.shown_agent_name()
 	name_label.text = agent_txt
 	var bridge_txt := ("AI: " + _ai_model) if _ai_online else "LOCAL"
 	status_label.text = "SYNC: %.1f%% // %s" % [Global.sync_rate, bridge_txt]
@@ -109,7 +109,7 @@ func _on_bridge_chat_completed(full_text: String) -> void:
 	_awaiting_bridge_reply = false
 	var clean_text := _strip_emotion_tag(full_text)
 	if clean_text == "":
-		clean_text = "Systems nominal, %s." % Global.operator_name
+		clean_text = "Systems nominal, %s." % Global.shown_operator_name()
 	add_agent_message(clean_text)
 
 func _toggle_collapse() -> void:
@@ -128,8 +128,8 @@ func _setup_quick_chips() -> void:
 	for c in chips:
 		var btn = Button.new()
 		btn.text = c["label"]
-		btn.custom_minimum_size = Vector2(0, 38)
-		btn.add_theme_font_size_override("font_size", 11)
+		btn.custom_minimum_size = Vector2(72, 56)   # 56 units is about 48 dp (was 38 tall)
+		btn.add_theme_font_size_override("font_size", 13)
 		var p = c["prompt"]
 		btn.pressed.connect(func():
 			input_edit.text = p
@@ -137,6 +137,10 @@ func _setup_quick_chips() -> void:
 			input_edit.caret_column = p.length()
 		)
 		chips_container.add_child(btn)
+	# The row's scroll box must be tall enough for the bigger chips (it was 44).
+	var chips_scroll := chips_container.get_parent() as Control
+	if chips_scroll:
+		chips_scroll.custom_minimum_size.y = maxf(chips_scroll.custom_minimum_size.y, 62.0)
 
 func _on_send_pressed() -> void:
 	var text = input_edit.text.strip_edges()
@@ -151,12 +155,12 @@ func _on_send_pressed() -> void:
 	_handle_assistant_command(text)
 
 func add_user_message(text: String) -> void:
-	var bubble = _create_bubble(Global.operator_name, text, Color(0.12, 0.22, 0.38, 0.95), Color(0.3, 0.85, 1.0))
+	var bubble = _create_bubble(Global.shown_operator_name(), text, Color(0.12, 0.22, 0.38, 0.95), Color(0.3, 0.85, 1.0))
 	chat_container.add_child(bubble)
 	_scroll_to_bottom()
 
 func add_agent_message(text: String) -> void:
-	var agent_txt = Global.agent_name if Global.agent_name != "" else Global.persona_name
+	var agent_txt = Global.shown_agent_name()
 	var bubble = _create_bubble(agent_txt, text, Color(0.08, 0.14, 0.24, 0.95), Color(1.0, 0.85, 0.25))
 	chat_container.add_child(bubble)
 	_scroll_to_bottom()
@@ -211,26 +215,31 @@ func _handle_assistant_command(msg: String) -> void:
 			var task = msg.substr(msg.find(":") + 1).strip_edges()
 			if task != "":
 				Global.add_todo(task, 2)
-				add_agent_message("Noted! Added to your to-do list: '%s'. Complete it in Main to earn Tokens!" % task)
+				add_agent_message("Noted! Added to your to-do list: '%s'. Tick it off on the PET tab to earn Tokens!" % task)
 			else:
-				add_agent_message("What task should I add, %s?" % Global.operator_name)
+				add_agent_message("What task should I add, %s?" % Global.shown_operator_name())
 		elif lower.begins_with("remind me to:") or lower.begins_with("remind:"):
 			var rem = msg.substr(msg.find(":") + 1).strip_edges()
 			if rem != "":
 				Global.add_reminder(rem, "18:00")
 				add_agent_message("Reminder set for '%s'. (+5 Tokens)" % rem)
 			else:
-				add_agent_message("What should I remind you about, %s?" % Global.operator_name)
+				add_agent_message("What should I remind you about, %s?" % Global.shown_operator_name())
 		elif lower.begins_with("note:"):
 			var note = msg.substr(5).strip_edges()
 			if note != "":
 				Global.add_note(note)
 				add_agent_message("Memory fact recorded into your Case File: '%s'" % note)
 			else:
-				add_agent_message("What note should I save, %s?" % Global.operator_name)
-		elif lower.contains("brief news") or lower.contains("news"):
-			add_agent_message("Wait, I can't reach the internet. We have signal, but something is blocking my connection...\n[ALERT] A Trojan is sitting in the Task Sector!")
-			Global.virus_alert.emit("trojan", 1)
+				add_agent_message("What note should I save, %s?" % Global.shown_operator_name())
+		elif _is_news_request(lower):
+			# The news Trojan fight can be won (and pays) once per day. Before it is beaten
+			# the alert can come back; after that, "news" just says news is offline today.
+			if str(Global.p2.get("news_trojan_beaten_day", "")) == Global.today_key():
+				add_agent_message("News is still offline in this version. You already cleared today's Trojan. Check again tomorrow!")
+			else:
+				add_agent_message("Wait, I can't reach the internet. We have signal, but something is blocking my connection...\n[ALERT] A Trojan is sitting in the Task Sector!")
+				Global.virus_alert.emit("trojan", 1)
 		elif lower.contains("status"):
 			add_agent_message("Current status:\n• Level: %d (EXP: %d)\n• Tokens: %d Tk\n• Sync Rate: %.1f%%\n• Fuel: %d%%" % [
 				Global.level, Global.exp_points, Global.tokens, Global.sync_rate, int(Global.get_fuel())
@@ -239,6 +248,14 @@ func _handle_assistant_command(msg: String) -> void:
 			_awaiting_bridge_reply = true
 			PulseBridge.send_chat_message(msg)
 	)
+
+## "news" as a whole word only (so "newspaper" or "renews" do not start a Trojan fight).
+func _is_news_request(lower: String) -> bool:
+	if lower.contains("brief news"):
+		return true
+	var re := RegEx.new()
+	re.compile("\\bnews\\b")
+	return re.search(lower) != null
 
 func _scroll_to_bottom() -> void:
 	await get_tree().process_frame

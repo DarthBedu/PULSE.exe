@@ -7,7 +7,7 @@ var arena = null
 var current_row: int = 1
 var current_col: int = 4
 
-var enemy_name: String = "Mettaur"
+var enemy_name: String = "Virus"
 var hp: int = 60
 var max_hp: int = 60
 
@@ -17,7 +17,7 @@ var max_hp: int = 60
 var ai_timer: float = 0.0
 var move_interval: float = 1.2
 
-func setup(p_arena, row: int, col: int, p_name: String = "Mettaur", p_hp: int = 60) -> void:
+func setup(p_arena, row: int, col: int, p_name: String = "Virus", p_hp: int = 60) -> void:
 	arena = p_arena
 	current_row = row
 	current_col = col

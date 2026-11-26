@@ -21,7 +21,7 @@ var _last_prompt: String = ""
 var _local_todos: Array = [
 	"Calibrate Tensor Grid 3x6 arena",
 	"Defeat Boss LACUNA at 50% HP",
-	"Configure 30-card Folder in Shop"
+	"Set up your chip loadout in CHIPS"
 ]
 
 func _ready() -> void:
@@ -190,13 +190,13 @@ func _on_offline_chat_reply(prompt: String) -> void:
 	var reply = ""
 
 	if p.contains("hello") or p.contains("hi") or p.contains("hey"):
-		reply = "[happy] Greetings, %s! Net Core is fully active. All battle systems and local to-dos are ready!" % Global.operator_name
+		reply = "[happy] Greetings, %s! Net Core is fully active. All battle systems and local to-dos are ready!" % Global.shown_operator_name()
 	elif p.contains("status") or p.contains("health") or p.contains("pet"):
 		reply = "[smug] PET Status: 100%% nominal. Level %d, %d/%d HP, %d Tokens. Ready for Tensor Grid combat!" % [Global.level, Global.hp, Global.max_hp, Global.tokens]
 	elif p.contains("who are you") or p.contains("iris"):
-		reply = "[happy] I am %s, your Personal Assistant and Cyber-PET navigator! I help organize your day and fight viruses on the Net." % Global.agent_name
+		reply = "[happy] I am %s, your Personal Assistant and Cyber-PET navigator! I help organize your day and fight viruses on the Net." % Global.shown_agent_name()
 	elif p.contains("battle") or p.contains("fight") or p.contains("virus"):
-		reply = "[think] Switch to the ⚔️ GRID tab to fight Trojans, MOTHBALL, and Boss LACUNA in the 3x6 Tensor Grid!"
+		reply = "[think] Tap the ⚔ BATTLE tab to fight Trojans, MOTHBALL, and Boss LACUNA in the 3x6 Tensor Grid!"
 	elif p.contains("brief"):
 		var pending_count := 0
 		for td in Global.todos:

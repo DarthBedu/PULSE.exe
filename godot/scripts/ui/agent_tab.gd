@@ -1,4 +1,4 @@
-extends Control
+﻿extends Control
 
 signal open_creator_requested
 
@@ -48,6 +48,11 @@ var pages: Array[VBoxContainer] = []
 var _editing_slot_idx: int = -1
 var _current_page_idx: int = 0
 
+## Index of the CHIPS page (the shop). It uses the SETTINGS sub-tab button slot.
+const CHIPS_PAGE := 4
+var shop_tab: Control
+var _chips_host: Control
+
 func _get_accent_color() -> Color:
 	if Global.theme_id == "cyan":
 		return Color(0.2, 0.9, 1.0)
@@ -60,7 +65,13 @@ func _ready() -> void:
 	if vb and sub_nav:
 		vb.move_child(sub_nav, vb.get_child_count() - 1)
 	subnav_buttons = [subnav_persona, subnav_look, subnav_loadouts, subnav_case, subnav_settings]
-	pages = [page_persona, page_look, page_loadouts, page_case, page_settings]
+	pages = [page_persona, page_look, page_loadouts, page_case]
+	# The old SETTINGS page moved to the system settings sheet (dock SETTINGS). This slot is CHIPS now.
+	page_settings.visible = false
+	subnav_settings.text = "CHIPS"
+	var sub_nav_box := get_node_or_null("VBox/SubNav") as Control
+	if sub_nav_box:
+		sub_nav_box.move_child(subnav_settings, 0)
 	
 	for i in range(subnav_buttons.size()):
 		var idx = i
@@ -96,22 +107,127 @@ func _ready() -> void:
 		for i in range(subnav_buttons.size()):
 			subnav_buttons[i].modulate = accent if i == _current_page_idx else Color(0.7, 0.7, 0.7)
 		_update_theme_buttons()
+		_refresh_persona_card()
 		if _current_page_idx == 2:
 			_refresh_loadouts_page()
 	)
 	
+	_build_persona_card()
+	# The scroll content is at least as tall as the screen, so pages can pin their main button to the bottom.
+	var scroll := get_node_or_null("VBox/Scroll") as ScrollContainer
+	var content := get_node_or_null("VBox/Scroll/Content") as Control
+	if scroll and content:
+		# A scroll box stretches a child that has "expand" set to the full box height (no size hacks needed).
+		content.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	
 	_switch_page(0)
 	refresh_agent_tab()
+
+var _persona_portrait: TextureRect
+var _persona_name_lbl: Label
+var _persona_info_lbl: Label
+
+## Persona page: an agent card on top (who you are editing), the two inputs in the middle,
+## SAVE IDENTITY pinned to the bottom of the screen, where the thumb is.
+func _build_persona_card() -> void:
+	var page: VBoxContainer = page_persona
+	if page == null:
+		return
+	var card := PanelContainer.new()
+	card.name = "AgentCard"
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.06, 0.09, 0.18, 0.95)
+	sb.border_color = Color(0.2, 0.5, 0.9, 0.8)
+	sb.set_border_width_all(1)
+	sb.border_width_bottom = 2
+	sb.set_corner_radius_all(6)
+	sb.set_content_margin_all(12)
+	card.add_theme_stylebox_override("panel", sb)
+	
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	card.add_child(row)
+	
+	_persona_portrait = TextureRect.new()
+	_persona_portrait.custom_minimum_size = Vector2(140, 170)
+	_persona_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_persona_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_persona_portrait.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	row.add_child(_persona_portrait)
+	
+	var col := VBoxContainer.new()
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.add_theme_constant_override("separation", 8)
+	row.add_child(col)
+	
+	_persona_name_lbl = Label.new()
+	_persona_name_lbl.add_theme_font_size_override("font_size", 20)
+	_persona_name_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	col.add_child(_persona_name_lbl)
+	
+	_persona_info_lbl = Label.new()
+	_persona_info_lbl.add_theme_font_size_override("font_size", 14)
+	_persona_info_lbl.add_theme_color_override("font_color", Color(0.8, 0.9, 1.0))
+	_persona_info_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	col.add_child(_persona_info_lbl)
+	
+	page.add_child(card)
+	page.move_child(card, 0)
+	
+	var spacer := Control.new()
+	spacer.name = "Spacer"
+	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	page.add_child(spacer)
+	page.move_child(spacer, save_persona_btn.get_index())
+	save_persona_btn.custom_minimum_size.y = 56.0
+	page.size_flags_vertical = Control.SIZE_EXPAND_FILL
+
+func _refresh_persona_card() -> void:
+	if _persona_name_lbl == null:
+		return
+	var ag: String = Global.shown_agent_name()
+	_persona_name_lbl.text = ag
+	_persona_name_lbl.add_theme_color_override("font_color", _get_accent_color())
+	_persona_info_lbl.text = "OPERATOR: %s\nINTEGRITY: %d / %d\nTOKENS: %d" % [Global.shown_operator_name(), Global.hp, Global.max_hp, Global.tokens]
+	var tex = AgentLookCompositor.compose_bust_portrait(Global.hero_look, "normal")   # always the look the player created
+	if tex:
+		_persona_portrait.texture = tex
+
+## The shop (CHIPS) is hosted in this tab: it takes the place of the page scroll while CHIPS is open.
+func attach_shop(shop: Control) -> void:
+	shop_tab = shop
+	var vb := get_node_or_null("VBox") as VBoxContainer
+	var scroll_node := get_node_or_null("VBox/Scroll") as Control
+	if vb == null or scroll_node == null:
+		return
+	_chips_host = Control.new()
+	_chips_host.name = "ChipsHost"
+	_chips_host.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_chips_host.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_chips_host.visible = false
+	vb.add_child(_chips_host)
+	vb.move_child(_chips_host, scroll_node.get_index())
+	shop.get_parent().remove_child(shop)
+	_chips_host.add_child(shop)
+	shop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	shop.visible = true
 
 func _switch_page(idx: int) -> void:
 	_current_page_idx = idx
 	var accent := _get_accent_color()
+	var chips_on := idx == CHIPS_PAGE
 	for i in range(pages.size()):
 		pages[i].visible = (i == idx)
-		if i == idx:
-			subnav_buttons[i].modulate = accent
-		else:
-			subnav_buttons[i].modulate = Color(0.7, 0.7, 0.7)
+	for i in range(subnav_buttons.size()):
+		subnav_buttons[i].modulate = accent if i == idx else Color(0.7, 0.7, 0.7)
+	if _chips_host:
+		_chips_host.visible = chips_on
+	var scroll_box := get_node_or_null("VBox/Scroll") as Control
+	if scroll_box:
+		scroll_box.visible = not chips_on
+	if chips_on and shop_tab:
+		shop_tab.refresh_shop()
 	_editing_slot_idx = -1
 	if picker_panel:
 		picker_panel.visible = false
@@ -142,15 +258,17 @@ func _update_theme_buttons() -> void:
 		if btn:
 			btn.modulate = accent if Global.theme_id == tid else Color.WHITE
 
+
 func refresh_agent_tab() -> void:
-	op_input.text = Global.operator_name
-	agent_input.text = Global.agent_name if Global.agent_name != "" else Global.persona_name
+	op_input.text = Global.shown_operator_name()
+	agent_input.text = Global.shown_agent_name()
 	
 	# Refresh look portrait
-	var tex = AgentLookCompositor.compose_bust_portrait(Global.hero_look, "normal")
+	var tex = AgentLookCompositor.compose_bust_portrait(Global.hero_look, "normal")   # always the look the player created
 	if tex:
 		look_portrait.texture = tex
 	
+	_refresh_persona_card()
 	_sync_settings_controls()
 	_refresh_loadouts_page()
 	_refresh_case_page()
@@ -166,6 +284,7 @@ func _on_save_persona() -> void:
 		Global.persona_name = ag
 	SaveManager.save_game()
 	Global.stats_changed.emit(Global.hp, Global.max_hp, Global.tokens, Global.exp_points)
+	_refresh_persona_card()
 	SoundManager.play_confirm()
 	save_persona_btn.text = "✓ SAVED!"
 	get_tree().create_timer(1.2).timeout.connect(func():
@@ -198,7 +317,7 @@ func _refresh_loadouts_page() -> void:
 	if synergy_label:
 		var pa := ProgramAdvanceEngine.check_head_stack(prompts)
 		if not pa.is_empty():
-			synergy_label.text = "★ P.A. READY: %s (%d DMG) — %s" % [str(pa["title"]), int(pa["dmg"]), str(pa["description"])]
+			synergy_label.text = "★ SUPER COMBO READY: %s (%d DMG) — %s" % [str(pa["title"]), int(pa["dmg"]), str(pa["description"])]
 			synergy_label.modulate = Color(1.0, 0.85, 0.2)
 		else:
 			var hint := PromptData.pair_hint(str(prompts[0]), str(prompts[1]))
@@ -206,7 +325,7 @@ func _refresh_loadouts_page() -> void:
 				synergy_label.text = "⚡ %s" % hint
 				synergy_label.modulate = Color(0.3, 0.9, 1.0)
 			else:
-				synergy_label.text = "Tip: Stack 3x Cannon/Sword/Spread or Barrier+Heal+Jump in slots 1-3 for a P.A.!"
+				synergy_label.text = "Tip: put 3 Cannons, 3 Swords or 3 Spreads (or Barrier, Heal, Jump) in slots 1-3 for a SUPER COMBO!"
 				synergy_label.modulate = Color(0.7, 0.82, 0.92)
 	
 	if slot_editor:
@@ -355,7 +474,7 @@ func _refresh_loadouts_page() -> void:
 		hbox.add_child(select_btn)
 		
 		var name_lbl = Label.new()
-		name_lbl.text = "%d. %s" % [idx + 1, cur_lo.get("name", "Slot %d" % (idx + 1))]
+		name_lbl.text = "%d. %s" % [idx + 1, Global.shown_loadout_name(str(cur_lo.get("name", "Slot %d" % (idx + 1))))]
 		name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		name_lbl.add_theme_font_size_override("font_size", 12)
 		hbox.add_child(name_lbl)

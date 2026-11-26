@@ -108,7 +108,7 @@ func open_staging(sector_idx: int, wave_idx: int, sector_name: String, enemies_d
 	target_sector_name = sector_name
 
 	if sector_title_label:
-		sector_title_label.text = "⚡ READY FOR PORT IN // %s" % sector_name.to_upper()
+		sector_title_label.text = "READY TO PORT IN // %s" % sector_name.to_upper()   # the header Icon already shows ⚡ (was shown twice)
 	if threat_label:
 		threat_label.text = "THREAT: %s" % threat_level
 		threat_label.modulate = Color(1.0, 0.4, 0.4) if threat_level == "BOSS" else Color(0.3, 1.2, 0.8)
@@ -142,7 +142,7 @@ func _render_deck_preview() -> void:
 		hand_preview = ["Cannon", "QuickShot", "Spread", "Sword", "Barrier"]
 
 	if folder_name_label:
-		folder_name_label.text = "LOADOUT: %s (%d PROMPTS)" % [lo_name.to_upper(), hand_preview.size()]
+		folder_name_label.text = "LOADOUT: %s (%d CHIPS)" % [Global.shown_loadout_name(lo_name).to_upper(), hand_preview.size()]
 
 	if chips_container:
 		for c in chips_container.get_children():
@@ -200,7 +200,7 @@ func _render_deck_preview() -> void:
 		if combo_label:
 			var pa: Dictionary = ProgramAdvanceEngine.check_head_stack(norm_names)
 			if not pa.is_empty():
-				combo_label.text = "★ PROGRAM ADVANCE READY: %s!" % str(pa.get("title", "ADVANCE"))
+				combo_label.text = "★ SUPER COMBO READY: %s!" % str(pa.get("title", "COMBO"))
 				combo_label.modulate = Color(1.0, 0.90, 0.25)
 			else:
 				var combo_text := ""
@@ -220,7 +220,7 @@ func _render_deck_preview() -> void:
 					combo_label.text = combo_text
 					combo_label.modulate = Color(0.4, 1.3, 0.8)
 				else:
-					combo_label.text = "PROMPT COMBOS: Reorder in battle via ORDER."
+					combo_label.text = "TIP: Some chips are stronger in a row. In battle, tap MY CHIPS to change the order."
 					combo_label.modulate = Color(0.7, 0.8, 0.9)
 
 func close() -> void:

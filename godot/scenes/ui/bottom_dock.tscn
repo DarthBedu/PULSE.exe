@@ -1,0 +1,61 @@
+[gd_scene format=3 uid="uid://d1gph7x5v0e4n"]
+
+[ext_resource type="Script" uid="uid://c3m7r5v0q1k9w" path="res://scripts/ui/bottom_dock.gd" id="1_dock"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bg"]
+bg_color = Color(0.04, 0.055, 0.09, 0.98)
+border_width_top = 2
+border_color = Color(0.18, 0.35, 0.65, 0.8)
+shadow_color = Color(0, 0, 0, 0.6)
+shadow_size = 4
+
+[node name="BottomDock" type="Panel"]
+custom_minimum_size = Vector2(0, 56)
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -56.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_styles/panel = SubResource("StyleBoxFlat_bg")
+script = ExtResource("1_dock")
+
+[node name="HBox" type="HBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 0
+
+[node name="TabPet" type="Button" parent="HBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 11
+text = "⌂ PET"
+
+[node name="TabBattle" type="Button" parent="HBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 11
+text = "⚔ BATTLE"
+
+[node name="TabTalk" type="Button" parent="HBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 11
+text = "💬 TALK"
+
+[node name="TabChips" type="Button" parent="HBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 11
+text = "☷ CHIPS"
+
+[node name="TabSettings" type="Button" parent="HBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 11
+text = "⚙ SETTINGS"

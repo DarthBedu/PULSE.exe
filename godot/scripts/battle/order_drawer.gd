@@ -174,7 +174,7 @@ func _calculate_combos() -> void:
 	var combos_found = []
 	var pa = ProgramAdvanceEngine.check_head_stack(current_hand)
 	if not pa.is_empty():
-		combos_found.append("★ PROGRAM ADVANCE READY: %s (%d DMG)!" % [str(pa["title"]), int(pa["dmg"])])
+		combos_found.append("★ SUPER COMBO READY: %s (%d DMG)!" % [str(pa["title"]), int(pa["dmg"])])
 
 	for i in range(current_hand.size() - 1):
 		var p1 = PromptData.get_prompt(current_hand[i])

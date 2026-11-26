@@ -3,6 +3,20 @@
 (For editors: the newest section below is what the app shows in its update dialog.
 Keep each entry short and plain: what changed, and what to look at.)
 
+## 1.11 (Godot Tensor Grid Build 12)
+- Buttons at the bottom are no longer in the phone's swipe-up strip. The dock, the battle buttons and the pop-up sheets now sit higher, so a tap does not trigger the home swipe.
+- Pet screen is less crowded. Removed: the gear and style button in the top bar (use the SETTINGS tab, then STYLE), the TALK button (use the TALK tab), the Active Protocol card and the Chapter card.
+- The first to-do that is not done now has an arrow and a bright colour, so you know what is next.
+- The story log button and the story unlock info (Level and to-dos) moved to the Battle tab, inside the story mission card.
+
+## 1.10 (Godot Tensor Grid Build 11)
+- Hub (Battle tab): story and loadout stay on top. The mode buttons and the big PORT IN button now sit at the bottom, right above the dock. Chip cards are bigger.
+- Persona page: new agent card on top (portrait, name, operator, integrity, tokens). SAVE IDENTITY is a big button at the bottom.
+- Character creation: the character is bigger and stands right above the panel. The panel is full width, with bigger buttons (52 tall) and a 56 tall SAVE button. No empty strip under SAVE.
+- Bottom dock: plain labels (PET, BATTLE, TALK, CHIPS, SETTINGS) so they line up. The active tab has a tinted block and a thick bar on top.
+- Battle: the card name in the middle of the order deck can use two lines, so long names are not cut off.
+- Done to-dos are easier to read (less dim).
+
 ## 1.9 (Godot Tensor Grid Build 10)
 - Easier one-hand use: the Agent tab buttons (Persona, Look, Loadouts, Case File, Settings) and the Shop buttons and filters are now at the bottom, right above the dock.
 - Pop-ups now slide up from the bottom: Settings, Ready to Port In, Cyber Breach alert, Wave Complete and the order drawer. Their buttons are under your thumb. In Settings you can also tap the dark area at the top to close.

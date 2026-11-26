@@ -35,7 +35,7 @@ func trigger_alert(sector_idx: int = 0, wave_idx: int = 0, sector_name: String =
 	if sector_label:
 		sector_label.text = "LOCATION: %s (WAVE %d)" % [sector_name.to_upper(), wave_idx + 1]
 	if desc_label:
-		var ag_name := Global.agent_name if Global.agent_name != "" else Global.persona_name
+		var ag_name := Global.shown_agent_name()
 		desc_label.text = "Rogue viruses have infiltrated the sector nodes! %s requests an emergency Port In to purge the intrusion." % ag_name
 
 	visible = true

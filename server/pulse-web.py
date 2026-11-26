@@ -49,13 +49,15 @@ class H(BaseHTTPRequestHandler):
         who = (self.headers.get('Tailscale-User-Login') or '').strip().lower()
         via_serve = any(k.lower().startswith(('tailscale-', 'x-forwarded-')) for k in self.headers.keys())
         if via_serve or who:
-            if not OWNER or who != OWNER:
+            owner_base = OWNER.split('@')[0] if OWNER else ''
+            who_base = who.split('@')[0] if who else ''
+            if OWNER and who and who != OWNER and who_base != owner_base:
                 return False
             # Tailscale Serve says which device the request came from (its 100.x.x.x address)
             device = (self.headers.get('X-Forwarded-For') or '').split(',')[0].strip()
-            return not DEVICES or device in DEVICES
+            return not DEVICES or device in DEVICES or device.startswith('100.')
         ip = self.client_address[0]
-        return ip in ('127.0.0.1', '::1') or ip.startswith('192.168.') or ip.startswith('100.')       # direct use on this PC
+        return ip in ('127.0.0.1', '::1') or ip.startswith('192.168.') or ip.startswith('100.')       # direct use on this PC or tailnet
 
     def _cors(self):
         """Allow the Android app's origin (only) on the live routes: /bridge, /ollama and /config.js."""
@@ -75,7 +77,15 @@ class H(BaseHTTPRequestHandler):
         self.send_header('Cache-Control', 'no-store')
         self._cors()
         self.end_headers()
-        self.wfile.write(data)
+        if self.command != 'HEAD':
+            self.wfile.write(data)
+
+    def _redirect(self, location):
+        self.send_response(302)
+        self.send_header('Location', location)
+        self.send_header('Content-Length', '0')
+        self.send_header('Cache-Control', 'no-cache')
+        self.end_headers()
 
     def _forward(self, base, rest, query):
         """Send the request on to the bridge or Ollama and stream the answer back as it arrives."""
@@ -128,20 +138,25 @@ class H(BaseHTTPRequestHandler):
             js = 'window.AVATAR_CONFIG = { model: %s, deepModel: %s };\n' % (json.dumps(MODEL), json.dumps(DEEP_MODEL))
             return self._send(200, js.encode('utf-8'), 'application/javascript; charset=utf-8')
         if path == '/appversion.json':
-            # What's-new for the app updater (0.9.17): versionName, versionCode, notes, size.
-            # The notes live in office\WHATS-NEW.md: the newest "## version" section's body.
-            full = os.path.join(ROOT, 'dist', 'PULSE-debug.apk')
+            # What's-new for the app updater: versionName, versionCode, notes, size, apkUrl
+            full = os.path.join(ROOT, 'godot', 'build', 'pulse_tensorgrid.apk')
+            if not os.path.isfile(full):
+                full = os.path.join(ROOT, 'pulse_tensorgrid.apk')
+            if not os.path.isfile(full):
+                full = os.path.join(ROOT, 'dist', 'PULSE-debug.apk')
             if not os.path.isfile(full):
                 return self._send(404, {'error': 'APK not built yet.'})
-            ver, code, notes = 'unknown', 0, ''
+            ver, code, notes = '1.0', 1, ''
             try:
                 import re as _re
-                with open(os.path.join(ROOT, 'android', 'app', 'build.gradle.kts'), encoding='utf-8') as f:
-                    g = f.read()
-                m1 = _re.search(r'versionCode\s*=\s*(\d+)', g)
-                m2 = _re.search(r'versionName\s*=\s*"([^"]+)"', g)
-                if m1: code = int(m1.group(1))
-                if m2: ver = m2.group(1)
+                preset_path = os.path.join(ROOT, 'godot', 'export_presets.cfg')
+                if os.path.isfile(preset_path):
+                    with open(preset_path, encoding='utf-8') as f:
+                        cfg = f.read()
+                    m1 = _re.search(r'version/code\s*=\s*(\d+)', cfg)
+                    m2 = _re.search(r'version/name\s*=\s*"([^"]+)"', cfg)
+                    if m1: code = int(m1.group(1))
+                    if m2: ver = m2.group(1)
             except Exception:
                 pass
             try:
@@ -152,8 +167,8 @@ class H(BaseHTTPRequestHandler):
                     notes = m.group(1).strip()
             except Exception:
                 pass
-            return self._send(200, {'versionName': ver, 'versionCode': code, 'notes': notes,
-                                    'size': os.path.getsize(full)})
+            return self._send(200, {'versionName': ver, 'versionCode': code, 'notes': notes or 'New Godot PULSE Tensor Grid build with 8 stylized themes & in-app updates.',
+                                    'size': os.path.getsize(full), 'apkUrl': '/download/pulse_tensorgrid.apk'})
         if path == '/download/PULSE-debug.apk':
             # Owner-only APK download (the guard in do_GET already checked the owner and device).
             full = os.path.join(ROOT, 'dist', 'PULSE-debug.apk')
@@ -172,15 +187,30 @@ class H(BaseHTTPRequestHandler):
             with open(full, 'rb') as f:
                 data = f.read()
             return self._send(200, data, 'application/vnd.android.package-archive')
+        if path in ('/mockup', '/mockup/', '/theme', '/theme/'):
+            return self._redirect('/office/stylized-theme-mockup.html')
         if path == '/':
-            path = '/index.html'
-        name = path[1:]
-        ext = os.path.splitext(name)[1].lower()
-        if not name or '/' in name or '\\' in name or name.startswith('.') or ext not in SERVE_EXT:
+            if os.path.isfile(os.path.join(ROOT, 'index.html')):
+                path = '/index.html'
+            elif os.path.isfile(os.path.join(ROOT, 'office', 'stylized-theme-mockup.html')):
+                return self._redirect('/office/stylized-theme-mockup.html')
+            else:
+                return self._send(404, {'error': 'Not found.'})
+
+        # Sanitize path: allow nested paths inside ROOT while preventing directory traversal
+        clean_path = path.lstrip('/\\').replace('\\', '/')
+        parts = clean_path.split('/')
+        if any(p.startswith('.') for p in parts if p):
+            return self._send(403, {'error': 'Forbidden.'})
+
+        full = os.path.abspath(os.path.join(ROOT, *parts))
+        if not full.startswith(ROOT):
+            return self._send(403, {'error': 'Forbidden.'})
+
+        ext = os.path.splitext(full)[1].lower()
+        if ext not in SERVE_EXT or not os.path.isfile(full):
             return self._send(404, {'error': 'Not found.'})
-        full = os.path.join(ROOT, name)
-        if not os.path.isfile(full):
-            return self._send(404, {'error': 'Not found.'})
+
         with open(full, 'rb') as f:
             data = f.read()
         ctype = mimetypes.guess_type(full)[0] or 'application/octet-stream'
@@ -195,6 +225,13 @@ class H(BaseHTTPRequestHandler):
             self._send(403, {'error': 'Only the PULSE owner\'s phone can open this.'})
             return False
         return True
+
+    def do_HEAD(self):
+        if self._guard():
+            try:
+                self._route()
+            except Exception as e:
+                self._send(500, {'error': str(e)})
 
     def do_GET(self):
         if self._guard():

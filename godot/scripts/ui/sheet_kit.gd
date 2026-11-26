@@ -10,6 +10,17 @@ class_name SheetKit
 
 const GAP: float = 8.0
 
+## Android gesture navigation lets you swipe up from the bottom edge (home / app switch). Android does not
+## report that strip as a "safe area", so buttons placed there get swallowed by the gesture.
+## Keep every tap target above this height (screen units; 32 is about 27 dp).
+const GESTURE_MIN: float = 32.0
+
+## Bottom inset to use everywhere: the real safe-area inset, but never less than GESTURE_MIN on Android.
+static func bottom_inset(real_bottom: float) -> float:
+	if OS.get_name() == "Android":
+		return maxf(real_bottom, GESTURE_MIN)
+	return real_bottom
+
 ## left, top, right, bottom safe-area insets in viewport units (zero on desktop and headless).
 static func safe_insets(ctrl: Control) -> Vector4:
 	var out: Vector4 = Vector4.ZERO
@@ -25,6 +36,7 @@ static func safe_insets(ctrl: Control) -> Vector4:
 		out.y = maxf(0.0, float(safe.position.y) * sy)
 		out.z = maxf(0.0, float(win.x - (safe.position.x + safe.size.x)) * sx)
 		out.w = maxf(0.0, float(win.y - (safe.position.y + safe.size.y)) * sy)
+	out.w = bottom_inset(out.w)
 	return out
 
 static func dock_bottom(root: Control, full_height: bool = false, top_gap: float = 56.0, backdrop_tap: Callable = Callable()) -> void:

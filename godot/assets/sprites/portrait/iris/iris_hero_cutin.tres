@@ -1,0 +1,7 @@
+[gd_resource type="AtlasTexture" format=3 uid="uid://df7hx8j2p4km1"]
+
+[ext_resource type="Texture2D" uid="uid://br7vfc6nd3i4h" path="res://assets/sprites/portrait/iris/pulse_portrait_artist.png" id="1_tex"]
+
+[resource]
+atlas = ExtResource("1_tex")
+region = Rect2(0, 0, 490, 836)

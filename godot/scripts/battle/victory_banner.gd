@@ -22,6 +22,7 @@ var is_defeat_mode: bool = false
 var pulse_tween: Tween = null
 var _fade_tween: Tween = null
 var _is_closing: bool = false
+var _next_steps_label: Label = null   # short "what to do next" guide, shown only after the tutorial win
 
 func _ready() -> void:
 	visible = false
@@ -55,6 +56,7 @@ func show_victory(wave_index: int, total_waves: int, tokens_earned: int, chip_dr
 	var is_tut := bool(stats.get("is_tutorial", false))
 
 	if title_label:
+		title_label.remove_theme_color_override("font_color")
 		if is_final:
 			title_label.text = "⚡ BOSS ROUTED: SECTOR SECURED! ⚡"
 			title_label.modulate = Color(1.5, 1.3, 0.4)
@@ -131,7 +133,7 @@ func show_victory(wave_index: int, total_waves: int, tokens_earned: int, chip_dr
 
 	if tokens_label:
 		if tokens_earned <= 0 and earned_exp <= 0:
-			tokens_label.text = "🧪 SANDBOX COMPLETE"
+			tokens_label.text = "🧪 PRACTICE: NO REWARDS"   # sandbox, or a replay that already paid
 		else:
 			tokens_label.text = "🪙 REWARD: +%d Tokens" % tokens_earned
 
@@ -143,8 +145,8 @@ func show_victory(wave_index: int, total_waves: int, tokens_earned: int, chip_dr
 	if level_up_label:
 		if lvl_res.get("leveled_up", false):
 			level_up_label.visible = true
-			var op_disp := Global.operator_name.to_upper()
-			var ag_disp := (Global.agent_name if Global.agent_name != "" else Global.persona_name).to_upper()
+			var op_disp := Global.shown_operator_name().to_upper()
+			var ag_disp := Global.shown_agent_name().to_upper()
 			level_up_label.text = "🎉 LEVEL UP! %s & %s LV. %d! (+%d HP)" % [op_disp, ag_disp, lvl_res["new_level"], lvl_res["hp_gained"]]
 		else:
 			level_up_label.visible = false
@@ -155,14 +157,17 @@ func show_victory(wave_index: int, total_waves: int, tokens_earned: int, chip_dr
 
 	if action_button:
 		if is_tut:
-			action_button.text = "CONTINUE TO PET SHELL ➔"
+			action_button.text = "BACK TO BATTLE HUB ➔"
 		else:
 			action_button.text = "BATTLE AGAIN ➔"
 		_style_action_button(action_button, Color(0.25, 0.85, 1.0))
 
 	if exit_button:
-		exit_button.visible = true
+		# After the tutorial both buttons went to the Battle hub. Keep only the main one.
+		exit_button.visible = not is_tut
 		_style_secondary_button(exit_button)
+
+	_show_next_steps(is_tut)
 
 	_fade_tween = create_tween().set_parallel(true)
 	_fade_tween.tween_property(self, "modulate:a", 1.0, 0.25)
@@ -170,6 +175,110 @@ func show_victory(wave_index: int, total_waves: int, tokens_earned: int, chip_dr
 		_center_pivot(panel_container)
 		panel_container.scale = Vector2(0.9, 0.9)
 		_fade_tween.tween_property(panel_container, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+	# Celebration: bigger for the tutorial, boss wins and S rank
+	_celebrate(is_final or is_tut or buster_rank == "S", lvl_res.get("leveled_up", false))
+
+# ---------- Celebration (confetti, side bursts, flash, title pop) ----------
+var _fx_nodes: Array = []
+var _rain: CPUParticles2D = null
+
+func _stop_rain() -> void:
+	if _rain != null and is_instance_valid(_rain):
+		_rain.emitting = false
+
+func _clear_fx() -> void:
+	_rain = null
+	for n in _fx_nodes:
+		if is_instance_valid(n):
+			n.queue_free()
+	_fx_nodes.clear()
+
+func _make_confetti(pos: Vector2, amount: int, one_shot: bool) -> CPUParticles2D:
+	var p := CPUParticles2D.new()
+	p.position = pos
+	p.amount = amount
+	p.one_shot = one_shot
+	p.local_coords = false
+	p.z_index = 20
+	var g := Gradient.new()
+	g.offsets = PackedFloat32Array([0.0, 0.2, 0.4, 0.6, 0.8, 1.0])
+	g.colors = PackedColorArray([
+		Color(0.2, 0.9, 1.0), Color(1.0, 0.85, 0.2), Color(1.0, 0.35, 0.7),
+		Color(0.5, 1.0, 0.5), Color(1.0, 1.0, 1.0), Color(0.6, 0.5, 1.0)])
+	p.color_initial_ramp = g
+	p.scale_amount_min = 5.0
+	p.scale_amount_max = 11.0
+	p.angular_velocity_min = -360.0
+	p.angular_velocity_max = 360.0
+	p.angle_min = 0.0
+	p.angle_max = 360.0
+	add_child(p)
+	_fx_nodes.append(p)
+	return p
+
+func _celebrate(strong: bool, leveled_up: bool) -> void:
+	_clear_fx()
+	var vs := get_viewport_rect().size
+	var w := vs.x
+	var h := vs.y
+
+	# 1. Confetti rain from the top edge
+	var rain := _make_confetti(Vector2(w * 0.5, -24.0), 140 if strong else 70, false)
+	rain.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	rain.emission_rect_extents = Vector2(w * 0.5, 4.0)
+	rain.direction = Vector2(0, 1)
+	rain.spread = 22.0
+	rain.gravity = Vector2(0, 260)
+	rain.initial_velocity_min = 140.0
+	rain.initial_velocity_max = 320.0
+	rain.lifetime = 4.5
+	rain.emitting = true
+	# stop the rain after a few seconds so it does not run forever
+	_rain = rain
+	get_tree().create_timer(3.5 if strong else 2.2).timeout.connect(_stop_rain)
+
+	# 2. Two confetti cannons from the bottom corners
+	for side in [-1.0, 1.0]:
+		var bx: float = 40.0 if side < 0.0 else w - 40.0
+		var burst := _make_confetti(Vector2(bx, h * 0.78), 60 if strong else 30, true)
+		burst.direction = Vector2(-side * 0.55, -1.0).normalized()
+		burst.spread = 28.0
+		burst.gravity = Vector2(0, 900)
+		burst.initial_velocity_min = 520.0
+		burst.initial_velocity_max = 900.0
+		burst.lifetime = 2.6
+		burst.explosiveness = 0.95
+		burst.emitting = true
+
+	# 3. Quick white flash
+	var flash := ColorRect.new()
+	flash.color = Color(1, 1, 1, 0.55 if strong else 0.3)
+	flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	flash.set_anchors_preset(Control.PRESET_FULL_RECT)
+	flash.z_index = 19
+	add_child(flash)
+	_fx_nodes.append(flash)
+	var ft := create_tween()
+	ft.tween_property(flash, "color:a", 0.0, 0.45)
+
+	# 4. Title pop (and rank badge pop)
+	if title_label:
+		_center_pivot(title_label)
+		title_label.scale = Vector2(0.4, 0.4)
+		var tt := create_tween()
+		tt.tween_property(title_label, "scale", Vector2(1.18, 1.18), 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tt.tween_property(title_label, "scale", Vector2.ONE, 0.18)
+	if leveled_up and level_up_label:
+		_center_pivot(level_up_label)
+		level_up_label.scale = Vector2(0.6, 0.6)
+		var lt := create_tween()
+		lt.tween_interval(0.35)
+		lt.tween_property(level_up_label, "scale", Vector2(1.15, 1.15), 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		lt.tween_property(level_up_label, "scale", Vector2.ONE, 0.15)
+
+	# 5. Cleanup the particle nodes after they finish
+	get_tree().create_timer(6.0).timeout.connect(_clear_fx)
 
 func show_defeat() -> void:
 	is_defeat_mode = true
@@ -181,6 +290,7 @@ func show_defeat() -> void:
 		action_button.disabled = false
 	if exit_button:
 		exit_button.disabled = false
+	_clear_fx()
 	visible = true
 	modulate.a = 0.0
 	SoundManager.play_hit()
@@ -193,13 +303,15 @@ func show_defeat() -> void:
 
 	if title_label:
 		title_label.text = "⚠️ EMERGENCY PORT-OUT ⚠️"
-		title_label.modulate = Color(1.8, 0.3, 0.3)
+		title_label.modulate = Color.WHITE
+		title_label.add_theme_color_override("font_color", Color(1.0, 0.45, 0.45))   # bright enough to read on the dark red sheet
 	if subtitle_label:
 		subtitle_label.text = "PET HP Reached 0 - Auto Eject Initiated"
 	if rank_hbox:
 		rank_hbox.visible = false
 	if stats_label:
-		stats_label.visible = false
+		stats_label.visible = true
+		stats_label.text = "TIP: tap PARRY when the ring turns green, and keep your CAST ready."
 	if tokens_label:
 		tokens_label.text = "Core memory intact. No tokens lost."
 	if exp_label:
@@ -208,6 +320,7 @@ func show_defeat() -> void:
 		level_up_label.visible = false
 	if chip_label:
 		chip_label.visible = false
+	_show_next_steps(false)
 
 	if action_button:
 		action_button.text = "REPAIR & RETRY SECTOR ➔"
@@ -222,6 +335,22 @@ func show_defeat() -> void:
 		_center_pivot(panel_container)
 		panel_container.scale = Vector2(0.9, 0.9)
 		_fade_tween.tween_property(panel_container, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+## Short guide after the first (tutorial) win, so a new player knows where to go next.
+func _show_next_steps(show_it: bool) -> void:
+	if _next_steps_label == null and show_it and action_button:
+		_next_steps_label = Label.new()
+		_next_steps_label.name = "NextStepsLabel"
+		_next_steps_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_next_steps_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		_next_steps_label.add_theme_font_size_override("font_size", 14)
+		_next_steps_label.add_theme_color_override("font_color", Color(0.85, 0.95, 1.0))
+		_next_steps_label.text = "WHAT NEXT?\n1. PET tab: tick your to-dos to earn EXP.\n2. BATTLE tab: practise in SANDBOX, or PORT IN for the story.\n3. TALK tab: chat with your Agent."
+		var box := action_button.get_parent()
+		box.add_child(_next_steps_label)
+		box.move_child(_next_steps_label, action_button.get_index())
+	if _next_steps_label:
+		_next_steps_label.visible = show_it
 
 func _center_pivot(ctrl: Control) -> void:
 	if not ctrl:
@@ -293,6 +422,7 @@ func _style_secondary_button(btn: Button) -> void:
 	btn.add_theme_color_override("font_color", Color(0.62, 0.68, 0.75))
 
 func hide_banner() -> void:
+	_clear_fx()
 	if pulse_tween:
 		pulse_tween.kill()
 		pulse_tween = null

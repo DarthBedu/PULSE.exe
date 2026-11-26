@@ -10,7 +10,7 @@ const RECT_IDLE: Rect2 = Rect2(394, 130, 103, 70)
 const RECT_FIRE: Rect2 = Rect2(499, 130, 103, 70)
 
 func _ready() -> void:
-	enemy_name = "Canodumb"
+	enemy_name = "Turret Pod"
 	hp = 70
 	max_hp = 70
 	reward_tokens = 30

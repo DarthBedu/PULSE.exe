@@ -269,24 +269,24 @@ const SECTORS: Array[Dictionary] = [
 		]
 	},
 	{
-		"id": "undernet", "name": "UNDERNET", "color": Color("#7f6bff"),
+		"id": "undernet", "name": "DEEP NET", "color": Color("#7f6bff"),
 		"desc": "Unregistered deep sector of dormant PULSEs. Opens after Night Shift.",
 		"opens_chapter": 4,
 		"nets": [
 			{
-				"name": "UNDERNET 1",
+				"name": "DEEP NET 1",
 				"enemies": [["klaxon", 4, 0], ["klaxon", 4, 2], ["tank", 5, 1]],
 				"traps": {"1,1": "spike", "0,0": "heal"},
 				"reward": "Lullaby"
 			},
 			{
-				"name": "UNDERNET 2",
+				"name": "DEEP NET 2",
 				"enemies": [["klaxon", 3, 1], ["tank", 4, 0], ["tank", 5, 2], ["blotch", 5, 0]],
 				"traps": {"2,0": "spike", "2,2": "spike", "0,1": "heal"},
 				"reward": "Sword"
 			},
 			{
-				"name": "UNDERNET 3",
+				"name": "DEEP NET 3",
 				"enemies": [["klaxon", 3, 0], ["backlog", 4, 1], ["blotch", 5, 2], ["snoozle", 5, 0], ["klaxon", 3, 2]],
 				"traps": {"1,0": "spike", "1,2": "spike", "0,1": "heal"},
 				"reward": "Dawn"
@@ -351,13 +351,13 @@ const STORY_FIGHTS: Dictionary = {
 		"reward_tokens": 90, "reward_chip": "Dawn", "scrap": "s18"
 	},
 	"c5_f1": {
-		"id": "c5_f1", "chapter": 5, "name": "UNDERNET: THE DRAWERS",
+		"id": "c5_f1", "chapter": 5, "name": "DEEP NET: THE DRAWERS",
 		"sector_color": Color("#7f6bff"),
 		"enemies": [["husk", 3, 0], ["husk", 3, 2], ["blotch", 5, 1]], "traps": {"1,0": "spike", "1,2": "spike"},
 		"reward_tokens": 60, "reward_chip": "Breaker", "scrap": "s19"
 	},
 	"c5_f2": {
-		"id": "c5_f2", "chapter": 5, "name": "UNDERNET: LACUNA REMATCH (BOSS)",
+		"id": "c5_f2", "chapter": 5, "name": "DEEP NET: LACUNA REMATCH (BOSS)",
 		"sector_color": Color("#7f6bff"), "boss": true,
 		"enemies": [["lacuna", 4, 1], ["husk", 3, 2]], "traps": {"0,1": "heal"},
 		"reward_tokens": 120, "reward_chip": "Keepsake", "scrap": "s21"

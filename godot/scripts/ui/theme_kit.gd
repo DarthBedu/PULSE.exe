@@ -88,13 +88,21 @@ static func _wrap(c: Control, state: String, shape: Dictionary) -> void:
 		return
 	var tb := Themed.new()
 	tb.setup(src, shape)
+	tb.see_through = (state == "panel")
 	c.add_theme_stylebox_override(state, tb)
 
 
 class Themed extends StyleBox:
 	var src: StyleBoxFlat
 	var shape: Dictionary = {}
+	var see_through: bool = false
 	var _flat: StyleBoxFlat = StyleBoxFlat.new()
+
+	func _bg() -> Color:
+		var c: Color = src.bg_color
+		if see_through and c.a > 0.62:
+			c.a = 0.62  # let the animated menu background show
+		return c
 
 	func setup(source: StyleBoxFlat, sh: Dictionary) -> void:
 		src = source
@@ -152,7 +160,7 @@ class Themed extends StyleBox:
 			for i in range(3):
 				gc.a = 0.16 - float(i) * 0.04
 				RenderingServer.canvas_item_add_polyline(ci, closed_g, PackedColorArray([gc]), bw + 3.0 + float(i) * 3.0, true)
-		RenderingServer.canvas_item_add_polygon(ci, pts, PackedColorArray([src.bg_color]))
+		RenderingServer.canvas_item_add_polygon(ci, pts, PackedColorArray([_bg()]))
 		if bw > 0.0:
 			var closed: PackedVector2Array = pts.duplicate()
 			closed.append(pts[0])
@@ -160,7 +168,7 @@ class Themed extends StyleBox:
 
 	func _draw_flat(ci: RID, rect: Rect2, bw: float, shadow_col: Color, off: Vector2) -> void:
 		var f := _flat
-		f.bg_color = src.bg_color
+		f.bg_color = _bg()
 		var wi: int = int(round(bw))
 		f.set_border_width_all(wi)
 		f.border_color = _border_col()

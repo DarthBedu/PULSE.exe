@@ -1,7 +1,7 @@
 extends RefCounted
 class_name ProgramAdvanceEngine
 
-## Capcom Mega Man Battle Network Program Advance (P.A.) Engine
+## Super combo engine (code names still say program advance / pa_)
 ## Detects secret chip combinations that fuse into devastating legendary attacks.
 
 const ADVANCE_RECIPES: Array = [
@@ -18,12 +18,12 @@ const ADVANCE_RECIPES: Array = [
 	},
 	{
 		"id": "pa_life_sword",
-		"name": "Life Sword",
+		"name": "Grand Blade",
 		"recipe": ["Sword", "Sword", "Sword"],
 		"dmg": 400,
 		"type": "pa_life_sword",
 		"tag": "Strike",
-		"title": "LIFE SWORD",
+		"title": "GRAND BLADE",
 		"color": Color(0.2, 0.95, 0.95), # Cyber Cyan
 		"description": "3 Swords merge into a gigantic 2x3 plasma blade cleaving all frontline enemy tiles for 400 DMG!"
 	},
@@ -40,12 +40,12 @@ const ADVANCE_RECIPES: Array = [
 	},
 	{
 		"id": "pa_body_guard",
-		"name": "Body Guard",
+		"name": "Full Reboot",
 		"recipe": ["Barrier", "Heal", "Jump"],
 		"dmg": 240,
 		"type": "pa_body_guard",
 		"tag": "Guard",
-		"title": "BODY GUARD",
+		"title": "FULL REBOOT",
 		"color": Color(0.4, 1.0, 0.6), # Emerald Defense
 		"description": "Barrier + Heal + Jump: Strikes all viruses for 240 DMG, fully restores HP, and grants a 5s barrier!"
 	}

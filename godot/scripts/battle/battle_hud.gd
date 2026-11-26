@@ -53,6 +53,8 @@ const FONT_MONO: Font = preload("res://assets/fonts/consolab.ttf")
 # Viewport Parry Timing Overlay
 @onready var parry_overlay: Control = get_node_or_null("ParryOverlay")
 @onready var parry_edge_flash: Panel = get_node_or_null("ParryOverlay/ParryEdgeFlash")
+var _reticle: ParryReticle = null
+var _prev_threat_mode: int = 0
 @onready var parry_cue_banner: Panel = get_node_or_null("ParryOverlay/ParryCueBanner")
 @onready var parry_cue_label: Label = get_node_or_null("ParryOverlay/ParryCueBanner/ParryCueLabel")
 @onready var parry_zone_rect: ColorRect = get_node_or_null("ParryOverlay/ParryCueBanner/ParryTimingBar/ParryZoneRect")
@@ -132,14 +134,18 @@ func _apply_ux_layout() -> void:
 		btn_order.add_theme_font_size_override("font_size", 13)
 	if btn_pause:
 		btn_pause.add_theme_font_override("font", FONT_IMPACT)
-		# Pause is the most used button in a fight: give it a full 52 unit touch size (the bar grows by 6).
-		btn_pause.custom_minimum_size = Vector2(96.0, 52.0)
+		# Pause is the most used button in a fight: give it a 56 unit (about 48 dp) touch size.
+		btn_pause.custom_minimum_size = Vector2(96.0, 56.0)
 		var top_bar: Control = get_node_or_null("RootVBox/TopBar") as Control
 		if top_bar:
-			top_bar.custom_minimum_size.y = maxf(top_bar.custom_minimum_size.y, 56.0)
+			top_bar.custom_minimum_size.y = maxf(top_bar.custom_minimum_size.y, 60.0)
 	
 	if holo_name_lbl:
 		holo_name_lbl.add_theme_font_override("font", FONT_BAHN)
+		# Long names (e.g. a Program Advance title) use two lines instead of being cut off.
+		holo_name_lbl.clip_text = false
+		holo_name_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		holo_name_lbl.max_lines_visible = 2
 	if holo_dmg_lbl:
 		holo_dmg_lbl.add_theme_font_override("font", FONT_IMPACT)
 	if holo_tag_lbl:
@@ -170,10 +176,10 @@ func _apply_ux_layout() -> void:
 	if threat_badge:
 		threat_badge.custom_minimum_size = Vector2(110, 28)
 	
-	# Hide DBG for players; 5 quick taps on the compute bar bring it back.
+	# Hide DBG for players; 5 quick taps on the compute bar bring it back (debug builds only).
 	if debug_btn:
 		debug_btn.visible = false
-	if compute_bar:
+	if compute_bar and OS.is_debug_build():
 		compute_bar.mouse_filter = Control.MOUSE_FILTER_STOP
 		compute_bar.gui_input.connect(func(ev: InputEvent):
 			var is_press: bool = false
@@ -273,6 +279,11 @@ func _ready() -> void:
 		arena_3d.prompts_locked_changed.connect(_on_prompts_locked_changed)
 		arena_3d.battle_won.connect(_on_battle_won)
 		arena_3d.battle_lost.connect(_on_battle_lost)
+		if arena_3d.has_signal("battle_tip"):
+			arena_3d.battle_tip.connect(func(t: String): if _reticle: _reticle.show_tip(t))
+	_reticle = ParryReticle.new()
+	_reticle.name = "ParryReticle"
+	add_child(_reticle)
 	
 	if threat_badge:
 		threat_badge.visible = false
@@ -299,8 +310,8 @@ func apply_safe_area(top_px: float, bottom_px: float, left_px: float, right_px: 
 
 func _sync_parry_overlay_rect() -> void:
 	if parry_overlay and vp_cont:
-		parry_overlay.position = vp_cont.position
-		parry_overlay.size = vp_cont.size
+		parry_overlay.position = vp_cont.position + Vector2(0.0, 84.0)   # start below the pause and charge bar
+		parry_overlay.size = vp_cont.size - Vector2(0.0, 84.0)
 
 func _init_cast_prompt_btn() -> void:
 	set_meta("ui_floor_skip_size", true)   # the battle layout is hand tuned; the text floor still applies
@@ -409,14 +420,116 @@ func _init_guard_parry_ring() -> void:
 func _set_guard_ring_green(green: bool) -> void:
 	if _guard_ring_sb == null:
 		return
+	# Green (TAP NOW) ring is drawn BEHIND the button, so only its glow shows around the edge.
+	# On top, its glow covered the whole button and washed the dark "TAP NOW! PARRY" text out.
+	if _guard_parry_ring:
+		_guard_parry_ring.show_behind_parent = green
 	if green:
-		_guard_ring_sb.bg_color = Color(0.15, 0.95, 0.45, 0.16)
-		_guard_ring_sb.border_color = Color(0.45, 1.0, 0.58, 1.0)
+		# No fill: the ring is drawn on top of the label, and a green fill would wash out the dark text.
+		_guard_ring_sb.bg_color = Color(0.15, 0.95, 0.45, 0.0)
+		_guard_ring_sb.border_color = Color(0.02, 0.30, 0.10, 1.0)
 		_guard_ring_sb.shadow_color = Color(0.25, 1.0, 0.55, 0.78)
 	else:
 		_guard_ring_sb.bg_color = Color(1.0, 0.65, 0.15, 0.10)
 		_guard_ring_sb.border_color = Color(1.0, 0.72, 0.25, 1.0)
 		_guard_ring_sb.shadow_color = Color(1.0, 0.55, 0.15, 0.55)
+
+## "TAP NOW! PARRY" look: bright green box, dark text, shield icon. Contrast is checked by
+## scratch/qw/contrast.py: #04140A on #3DFF85 and on #7DFFAE are both above 4.5:1.
+const PARRY_LIT_BG := Color("#3DFF85")
+const PARRY_LIT_BG_HI := Color("#7DFFAE")
+const PARRY_LIT_TEXT := Color("#04140A")
+const _GUARD_SB_STATES: Array = ["normal", "hover", "pressed", "focus", "hover_pressed"]
+const _GUARD_TEXT_COLORS: Array = ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]
+var _guard_lit: bool = false
+var _guard_lit_sb: StyleBoxFlat = null
+var _guard_saved_sb: Dictionary = {}
+var _guard_saved_col: Dictionary = {}
+var _guard_saved_outline: int = -1
+var _guard_saved_icon: Texture2D = null
+var _shield_icon_tex: ImageTexture = null
+
+func _set_guard_lit(on: bool) -> void:
+	if btn_guard == null or on == _guard_lit:
+		return
+	_guard_lit = on
+	if on:
+		_guard_saved_sb.clear()
+		_guard_saved_col.clear()
+		for st in _GUARD_SB_STATES:
+			_guard_saved_sb[st] = btn_guard.get_theme_stylebox(st) if btn_guard.has_theme_stylebox_override(st) else null
+		for cn in _GUARD_TEXT_COLORS:
+			_guard_saved_col[cn] = btn_guard.get_theme_color(cn) if btn_guard.has_theme_color_override(cn) else null
+		_guard_saved_outline = btn_guard.get_theme_constant("outline_size") if btn_guard.has_theme_constant_override("outline_size") else -1
+		_guard_saved_icon = btn_guard.icon
+		if _guard_lit_sb == null:
+			_guard_lit_sb = StyleBoxFlat.new()
+			var base: StyleBox = ThemeKit.unwrap(btn_guard.get_theme_stylebox("normal"))
+			if base is StyleBoxFlat:
+				var bf := base as StyleBoxFlat
+				_guard_lit_sb.corner_radius_top_left = bf.corner_radius_top_left
+				_guard_lit_sb.corner_radius_top_right = bf.corner_radius_top_right
+				_guard_lit_sb.corner_radius_bottom_left = bf.corner_radius_bottom_left
+				_guard_lit_sb.corner_radius_bottom_right = bf.corner_radius_bottom_right
+				_guard_lit_sb.content_margin_left = bf.content_margin_left
+				_guard_lit_sb.content_margin_right = bf.content_margin_right
+				_guard_lit_sb.content_margin_top = bf.content_margin_top
+				_guard_lit_sb.content_margin_bottom = bf.content_margin_bottom
+			else:
+				_guard_lit_sb.set_corner_radius_all(12)
+			_guard_lit_sb.set_border_width_all(3)
+			_guard_lit_sb.border_color = Color(0.85, 1.0, 0.90, 1.0)
+		_guard_lit_sb.bg_color = PARRY_LIT_BG
+		for st in _GUARD_SB_STATES:
+			btn_guard.add_theme_stylebox_override(st, _guard_lit_sb)
+		for cn in _GUARD_TEXT_COLORS:
+			btn_guard.add_theme_color_override(cn, PARRY_LIT_TEXT)
+		btn_guard.add_theme_constant_override("outline_size", 0)
+		btn_guard.icon = _get_shield_icon()
+	else:
+		for st in _GUARD_SB_STATES:
+			var sb = _guard_saved_sb.get(st, null)
+			if sb != null:
+				btn_guard.add_theme_stylebox_override(st, sb)
+			else:
+				btn_guard.remove_theme_stylebox_override(st)
+		for cn in _GUARD_TEXT_COLORS:
+			var c = _guard_saved_col.get(cn, null)
+			if c != null:
+				btn_guard.add_theme_color_override(cn, c)
+			else:
+				btn_guard.remove_theme_color_override(cn)
+		if _guard_saved_outline >= 0:
+			btn_guard.add_theme_constant_override("outline_size", _guard_saved_outline)
+		else:
+			btn_guard.remove_theme_constant_override("outline_size")
+		btn_guard.icon = _guard_saved_icon
+
+## Small dark shield drawn in code (no image file needed), same colour as the lit text.
+func _get_shield_icon() -> ImageTexture:
+	if _shield_icon_tex:
+		return _shield_icon_tex
+	var w: int = 22
+	var h: int = 26
+	var img := Image.create_empty(w, h, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var cx: float = (w - 1) * 0.5
+	for y in range(h):
+		var t: float = float(y) / float(h - 1)
+		# Flat top half, then the sides curve in to a point at the bottom.
+		var half: float = cx if t < 0.45 else cx * sqrt(maxf(0.0, 1.0 - pow((t - 0.45) / 0.55, 2.0)))
+		if y < 2:
+			half = cx - (2 - y)   # rounded top corners
+		for x in range(w):
+			var dx: float = absf(float(x) - cx)
+			if dx <= half:
+				# Thin light line down the middle so it reads as a shield, not a blob.
+				var col: Color = PARRY_LIT_TEXT
+				if dx < 1.0 and y > 3 and y < h - 5:
+					col = Color(0.10, 0.55, 0.28, 1.0)
+				img.set_pixel(x, y, col)
+	_shield_icon_tex = ImageTexture.create_from_image(img)
+	return _shield_icon_tex
 
 ## Green parry zone on the threat bar. The bar drains to the left, so the last
 ## PARRY_WINDOW_SEC of the countdown is the left slice. Tap GUARD when the bar edge is in the green.
@@ -692,6 +805,8 @@ func start_battle(config: Dictionary) -> void:
 	if threat_badge:
 		threat_badge.visible = false
 		threat_badge.modulate = Color.WHITE
+	if _reticle:
+		_reticle.clear_all()
 	if parry_cue_banner:
 		parry_cue_banner.visible = false
 		parry_cue_banner.scale = Vector2.ONE
@@ -704,16 +819,17 @@ func start_battle(config: Dictionary) -> void:
 	touch_active = false
 	_touch_finger_id = -1
 	_active_touch_controls.clear()
+	_set_guard_lit(false)
 	if btn_guard:
 		btn_guard.modulate = Color.WHITE
-		btn_guard.text = "PARRY\nSHIELD"
+		btn_guard.text = "PARRY\nTAP TO BLOCK"   # plain words (was PARRY / SHIELD); tips and the pause card still say PARRY
 	if _guard_cd_bar:
 		_guard_cd_bar.visible = false
 	if _guard_parry_ring:
 		_guard_parry_ring.visible = false
 	if btn_shoot:
 		btn_shoot.modulate = Color.WHITE
-		btn_shoot.text = "PULSE\nSHOT"
+		btn_shoot.text = "PULSE SHOT\nHOLD: CHARGE"
 	if _shoot_charge_bar:
 		_shoot_charge_bar.visible = false
 	if debug_panel:
@@ -738,6 +854,13 @@ func start_battle(config: Dictionary) -> void:
 	arena_3d.setup_battle(config)
 	_refresh_hand_ui()
 	_update_player_hp()
+
+func _place_reticle() -> void:
+	if _reticle == null or arena_3d == null or not is_instance_valid(arena_3d.hero_sprite) or arena_3d.camera == null:
+		return
+	var p: Vector2 = arena_3d.camera.unproject_position(arena_3d.hero_sprite.global_position + Vector3(0.0, 0.55, 0.0))
+	var ratio := Vector2(vp_cont.size.x / maxf(1.0, float(subviewport.size.x)), vp_cont.size.y / maxf(1.0, float(subviewport.size.y)))
+	_reticle.global_position = vp_cont.global_position + p * ratio
 
 func _process(delta: float) -> void:
 	if not visible or not arena_3d or not arena_3d.is_battle_active or arena_3d.is_paused:
@@ -918,10 +1041,25 @@ func _process(delta: float) -> void:
 			parry_cue_banner.visible = false
 			parry_cue_banner.scale = Vector2.ONE
 	
+	# Round reticle on the agent replaces the old PARRY NOW banner card.
+	if parry_cue_banner:
+		parry_cue_banner.visible = false
+	if _reticle:
+		_reticle.visible = arena_3d.is_battle_active   # no reticle over the win or defeat sheet
+		_place_reticle()
+		var _show_ret: bool = active_threat and on_hero_tile
+		_reticle.set_threat(_show_ret, in_parry_window, clampf(t_left / t_max, 0.0, 1.0), clampf(arena_3d.PARRY_WINDOW_SEC / t_max, 0.14, 0.88), str(hts.get("hint", "")))
+		var _m: int = 0 if not _show_ret else (2 if in_parry_window else 1)
+		if _m == 1 and _prev_threat_mode == 0:
+			SoundManager.play_sfx("chirp", 1.25, -8.0)   # soft warning tick when an attack is coming
+		_prev_threat_mode = _m
+
 	# Update Guard / Parry Shield button
 	if btn_guard:
+		# Only the "TAP NOW! PARRY" state uses the bright green button with dark text and a shield icon.
+		_set_guard_lit(arena_3d.hero_barrier_timer <= 0.0 and arena_3d.guard_cooldown_timer <= 0.0 and on_hero_tile and in_parry_window)
 		if arena_3d.hero_barrier_timer > 0.0:
-			btn_guard.text = "BARRIER\n%.1fs" % arena_3d.hero_barrier_timer
+			btn_guard.text = "SHIELD ON\n%.1fs" % arena_3d.hero_barrier_timer
 			if _guard_parry_ring:
 				_guard_parry_ring.visible = false
 			if _guard_cd_bar:
@@ -932,7 +1070,7 @@ func _process(delta: float) -> void:
 					_guard_cd_fill.bg_color = Color(0.25, 0.92, 1.0, 1.0)
 			btn_guard.modulate = Color(0.55, 1.25, 1.45)
 		elif arena_3d.guard_cooldown_timer > 0.0:
-			btn_guard.text = "CD\n%.1fs" % arena_3d.guard_cooldown_timer
+			btn_guard.text = "PARRY\nREADY IN %.1fs" % arena_3d.guard_cooldown_timer   # was "CD"
 			if _guard_parry_ring:
 				_guard_parry_ring.visible = false
 			if _guard_cd_bar:
@@ -947,9 +1085,13 @@ func _process(delta: float) -> void:
 				_guard_cd_bar.visible = false
 				_guard_cd_bar.max_value = 0.65
 			if on_hero_tile and in_parry_window:
-				btn_guard.text = "PARRY!\nNOW!"
-				var flash: float = sin(ticks_ms * 0.03) * 0.3 + 1.2
-				btn_guard.modulate = Color(0.25, flash * 1.4, 0.52)
+				btn_guard.text = "TAP NOW!\nPARRY"
+				# Was a green modulate over the whole button (light green text on bright green, about 1.3-2.4:1).
+				# Now: no tint, a bright green box and dark text (about 14:1). The box pulses a little but stays light.
+				btn_guard.modulate = Color.WHITE
+				if _guard_lit_sb:
+					var flash: float = sin(ticks_ms * 0.03) * 0.5 + 0.5
+					_guard_lit_sb.bg_color = PARRY_LIT_BG.lerp(PARRY_LIT_BG_HI, flash)
 				if _guard_parry_ring:
 					_set_guard_ring_green(true)
 					_guard_parry_ring.visible = true
@@ -965,7 +1107,7 @@ func _process(delta: float) -> void:
 					var amber_pulse: float = sin(Time.get_ticks_msec() * (0.008 + near * 0.02)) * 0.5 + 0.5
 					_guard_parry_ring.modulate.a = 0.30 + amber_pulse * 0.50
 			else:
-				btn_guard.text = "PARRY\nSHIELD"
+				btn_guard.text = "PARRY\nTAP TO BLOCK"
 				btn_guard.modulate = Color.WHITE
 				if _guard_parry_ring:
 					_guard_parry_ring.visible = false
@@ -983,13 +1125,13 @@ func _process(delta: float) -> void:
 		if charge_pct >= 1.0:
 			var p = sin(ticks_ms * 0.02) * 0.2 + 1.2
 			btn_shoot.modulate = Color(p * 1.5, p * 1.3, 0.3)
-			btn_shoot.text = "⚡ CHARGE\nREADY!"
+			btn_shoot.text = "⚡ FULL SHOT\nRELEASE!"
 		elif arena_3d.is_charging_buster or charge_pct > 0.12:
 			btn_shoot.modulate = Color(0.55 + charge_pct * 0.65, 1.0, 1.0)
 			btn_shoot.text = "CHARGING\n%d%%" % int(round(charge_pct * 100.0))
 		else:
 			btn_shoot.modulate = Color.WHITE
-			btn_shoot.text = "PULSE\nSHOT"
+			btn_shoot.text = "PULSE SHOT\nHOLD: CHARGE"
 
 func _on_prompts_locked_changed(_lock_time: float) -> void:
 	_refresh_hand_ui()
@@ -1012,13 +1154,13 @@ func _update_cast_btn_ready_state(is_ready: bool, is_locked: bool = false, is_pa
 			_cast_tag_lbl.text = "🔒 LOCKED %.1fs" % arena_3d.prompt_lock_timer
 			_cast_tag_lbl.modulate = Color(1.0, 0.55, 0.25)
 		elif is_ready and is_pa:
-			_cast_tag_lbl.text = "★ P.A. READY!"
+			_cast_tag_lbl.text = "★ SUPER COMBO!"
 			_cast_tag_lbl.modulate = Color(1.0, 0.92, 0.25)
 		elif is_ready:
 			_cast_tag_lbl.text = "⚡ CAST!"
 			_cast_tag_lbl.modulate = Color(0.4, 1.2, 0.6)
 		else:
-			_cast_tag_lbl.text = "50% REQ"
+			_cast_tag_lbl.text = "NEEDS 50%"
 			_cast_tag_lbl.modulate = Color(0.65, 0.72, 0.82)
 
 func _refresh_hand_ui() -> void:
@@ -1048,7 +1190,7 @@ func _refresh_hand_ui() -> void:
 	if is_pa:
 		p_name = "★ " + str(pa.get("title", "ADVANCE"))
 		p_color = pa.get("color", Color(1.0, 0.85, 0.2)).lerp(Color(1.0, 0.90, 0.25), 0.45)
-		dmg_str = "%d DMG [P.A.]" % int(pa.get("dmg", 200))
+		dmg_str = "%d DMG COMBO" % int(pa.get("dmg", 200))
 	
 	if _cast_art:
 		_cast_art.texture = BnAtlas.get_chip_texture(pid)
@@ -1083,7 +1225,7 @@ func _refresh_hand_ui() -> void:
 		hsb.shadow_size = 6
 		center_holo_card.add_theme_stylebox_override("panel", hsb)
 	if btn_order:
-		btn_order.text = "◀ QUEUE\n(%d CHIPS)" % current_hand.size()
+		btn_order.text = "◀ MY CHIPS\n(%d)" % current_hand.size()
 	
 	var sb = StyleBoxFlat.new()
 	sb.bg_color = Color(0.10, 0.08, 0.03, 0.96) if is_pa else Color(0.04, 0.09, 0.19, 0.96)
@@ -1146,6 +1288,13 @@ func _on_slot_cast(idx: int) -> void:
 		_refresh_hand_ui()
 
 func _update_player_hp() -> void:
+	# The HP bar label shows the player's own Agent (it used to say "IRIS:" for everyone).
+	var hp_name_lbl := get_node_or_null("RootVBox/StatusStrip/HBox/PlayerHpContainer/HpLbl") as Label
+	if hp_name_lbl:
+		var ag_up: String = Global.shown_agent_name().to_upper()
+		if ag_up.length() > 10:
+			ag_up = ag_up.substr(0, 9) + "…"
+		hp_name_lbl.text = ag_up + ":"
 	if player_hp_bar:
 		player_hp_bar.max_value = Global.max_hp
 		player_hp_bar.value = Global.hp
@@ -1173,6 +1322,8 @@ func _on_parry_window_entered(threat_name: String, time_left: float) -> void:
 	threat_countdown = time_left
 
 func _on_parry_success() -> void:
+	if _reticle:
+		_reticle.flash_success()
 	_current_threat_name = ""
 	_parry_flash_timer = 0.65
 	if threat_badge:
@@ -1200,9 +1351,15 @@ func _on_counter_hit(_enemy_name: String) -> void:
 		btn_guard.modulate = Color.WHITE
 
 func _on_battle_won(rewards: Dictionary) -> void:
+	if _reticle:
+		_reticle.clear_all()
+		_reticle.visible = false
 	battle_finished.emit(true, rewards)
 
 func _on_battle_lost() -> void:
+	if _reticle:
+		_reticle.clear_all()
+		_reticle.visible = false
 	battle_finished.emit(false, {})
 
 # --- CYBER BATTLE DEBUG CONTROLLER ---
@@ -1428,7 +1585,7 @@ func _setup_debug_panel() -> void:
 		)
 		p3_row.add_child(traps_btn)
 
-		var pa_btn = _make_cam_btn("★ P.A.", Color(1.0, 0.90, 0.25), Vector2(0, 26), btn_sb)
+		var pa_btn = _make_cam_btn("★ COMBO", Color(1.0, 0.90, 0.25), Vector2(0, 26), btn_sb)
 		pa_btn.name = "Phase3PABtn"
 		pa_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		pa_btn.pressed.connect(func():
@@ -1438,7 +1595,7 @@ func _setup_debug_panel() -> void:
 			if arena_3d:
 				arena_3d.compute_pct = 100.0
 			_refresh_hand_ui()
-			_set_debug_toast("★ GIGA CANNON PROGRAM ADVANCE READY!")
+			_set_debug_toast("★ GIGA CANNON SUPER COMBO READY!")
 		)
 		p3_row.add_child(pa_btn)
 
@@ -1592,7 +1749,7 @@ func _setup_camera_debug_panel() -> void:
 	vbox.add_child(presets)
 	
 	var preset_defs = [
-		["Star Force", Callable()],
+		["Top-Down", Callable()],
 		["High", [Vector3(0.0, 7.2, 8.6), Vector3(-43.0, 0.0, 0.0), 60.0]],
 		["Close", [Vector3(0.0, 3.2, 7.6), Vector3(-24.0, 0.0, 0.0), 68.0]],
 		["Side 3D", [Vector3(-4.5, 5.2, 8.8), Vector3(-30.0, -24.0, 0.0), 60.0]]
@@ -1600,7 +1757,7 @@ func _setup_camera_debug_panel() -> void:
 	for pdef in preset_defs:
 		var p_btn = _make_cam_btn(str(pdef[0]), Color(0.85, 0.95, 1.0), Vector2(0, 22), btn_sb)
 		p_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		if pdef[0] == "Star Force":
+		if pdef[0] == "Top-Down":
 			p_btn.pressed.connect(func():
 				if arena_3d:
 					arena_3d.reset_camera_default()

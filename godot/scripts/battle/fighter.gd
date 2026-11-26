@@ -283,7 +283,7 @@ func use_active_chip() -> void:
 
 func _execute_pa_giga_cannon(chip: Dictionary, dmg: int) -> void:
 	SoundManager.play_advance()
-	combo_triggered.emit("⚡ P.A. GIGA CANNON (%d DMG)!!" % dmg, Color(1.0, 0.85, 0.2))
+	combo_triggered.emit("⚡ SUPER COMBO: GIGA CANNON (%d DMG)!" % dmg, Color(1.0, 0.85, 0.2))
 	if arena:
 		arena.add_trauma(0.75)
 		arena.hit_stop(0.12)
@@ -299,7 +299,7 @@ func _execute_pa_giga_cannon(chip: Dictionary, dmg: int) -> void:
 func _execute_pa_life_sword(chip: Dictionary, dmg: int) -> void:
 	SoundManager.play_advance()
 	SoundManager.play_sword()
-	combo_triggered.emit("⚡ P.A. LIFE SWORD (%d DMG)!!" % dmg, Color(0.2, 0.95, 0.95))
+	combo_triggered.emit("⚡ SUPER COMBO: GRAND BLADE (%d DMG)!" % dmg, Color(0.2, 0.95, 0.95))
 	if arena:
 		arena.add_trauma(0.65)
 		arena.hit_stop(0.1)
@@ -317,7 +317,7 @@ func _execute_pa_life_sword(chip: Dictionary, dmg: int) -> void:
 func _execute_pa_hyper_spread(chip: Dictionary, dmg: int) -> void:
 	SoundManager.play_advance()
 	SoundManager.play_shoot()
-	combo_triggered.emit("⚡ P.A. HYPER SPREAD (%d DMG)!!" % dmg, Color(1.0, 0.4, 0.7))
+	combo_triggered.emit("⚡ SUPER COMBO: HYPER SPREAD (%d DMG)!" % dmg, Color(1.0, 0.4, 0.7))
 	if arena:
 		arena.add_trauma(0.6)
 		arena.hit_stop(0.08)
@@ -332,7 +332,7 @@ func _execute_pa_hyper_spread(chip: Dictionary, dmg: int) -> void:
 
 func _execute_pa_body_guard(chip: Dictionary, dmg: int) -> void:
 	SoundManager.play_advance()
-	combo_triggered.emit("⚡ P.A. BODY GUARD (FULL HEAL + SHIELD + 8 STRIKES)!!", Color(0.4, 1.0, 0.6))
+	combo_triggered.emit("⚡ SUPER COMBO: FULL REBOOT (FULL HEAL + SHIELD + 8 STRIKES)!", Color(0.4, 1.0, 0.6))
 	Global.heal_hp(Global.max_hp)
 	is_invulnerable = true
 	sprite.modulate = Color(1.5, 1.5, 0.6)
@@ -358,7 +358,7 @@ func _execute_pa_body_guard(chip: Dictionary, dmg: int) -> void:
 func take_damage(amount: int) -> void:
 	if is_invulnerable:
 		SoundManager.play_confirm()
-		print("[Fighter] Attack absorbed by Body Guard Shield!")
+		print("[Fighter] Attack absorbed by Full Reboot shield!")
 		return
 
 	var dbg = get_tree().root.find_child("DebugOverlay", true, false)

@@ -1,0 +1,2813 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>PULSE // Cyber-PET &amp; Tensor Grid</title>
+  <style>
+    /* =============================================================
+       CSS RESET & MOBILE-FIRST VIEWPORT ENGINE
+       ============================================================= */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    :root {
+      --app-w: 100vw;
+      --app-h: 100dvh;
+      --font-mono: 'JetBrains Mono', 'Consolas', 'Courier New', monospace;
+      --font-display: 'Impact', 'Arial Black', sans-serif;
+      --font-ui: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      
+      --trans-fast: 0.12s cubic-bezier(0.2, 0, 0, 1);
+      --trans-spring: 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #05070B;
+      color: #E2E8F0;
+      font-family: var(--font-ui);
+      position: fixed;
+    }
+
+    .app-viewport-shell {
+      width: 100vw;
+      height: 100dvh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: radial-gradient(circle at 50% 50%, #0D131F 0%, #040609 100%);
+      position: relative;
+    }
+
+    .game-screen-root {
+      width: 100%;
+      max-width: 500px;
+      height: 100%;
+      height: 100dvh;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 0 50px rgba(0,0,0,0.9);
+      transition: all var(--trans-spring);
+    }
+
+    /* =============================================================
+       THE 8 HIGH-IMPACT GAME-FIRST STYLES
+       ============================================================= */
+
+    /* -------------------------------------------------------------
+       STYLE 1: HYPER-POP KINETIC (ZZZ / Persona 5 / Guilty Gear)
+       Aggressive angles, halftone screentones, comic-book ink drops
+       ------------------------------------------------------------- */
+    body.theme-hyper-pop {
+      --c-bg: #0C0D14;
+      --c-surface: #141624;
+      --c-surface-elevated: #1F2338;
+      --c-accent-primary: #FFE600; /* Electric Gold */
+      --c-accent-secondary: #FF0055; /* Hot Punk Pink */
+      --c-accent-cyan: #00F5FF; /* Radioactive Cyan */
+      --c-border: #FFE600;
+      --c-text-primary: #FFFFFF;
+      --c-text-muted: #8E99B8;
+      
+      --border-style: 2.5px solid #000000;
+      --shadow-punch: 5px 5px 0px #000000, 0 0 16px rgba(255, 230, 0, 0.4);
+      --shadow-subtle: 3px 3px 0px #000000;
+      --card-skew: skewX(-4deg);
+      --card-skew-inv: skewX(4deg);
+      --card-radius: 4px;
+      --btn-transform: skewX(-6deg);
+      --btn-inner-transform: skewX(6deg);
+      --chamfer-clip: none;
+      
+      --bg-pattern: radial-gradient(#FFE600 0.75px, transparent 0.75px);
+      --bg-pattern-size: 8px 8px;
+    }
+
+    /* -------------------------------------------------------------
+       STYLE 2: INDUSTRIAL TACTICAL RIG (Arknights / Armored Core)
+       Carbon matte, 45° chamfered polygons, warning stripes, telemetry
+       ------------------------------------------------------------- */
+    body.theme-tactical-rig {
+      --c-bg: #090B0E;
+      --c-surface: #12161E;
+      --c-surface-elevated: #1A212E;
+      --c-accent-primary: #FF9F0A; /* Signal Hazard Amber */
+      --c-accent-secondary: #30D158; /* Tactical Green */
+      --c-accent-cyan: #00E5FF; /* Telemetry Cyan */
+      --c-border: #FF9F0A;
+      --c-text-primary: #F0F4F8;
+      --c-text-muted: #5B6B82;
+      
+      --border-style: 1.5px solid rgba(255, 159, 10, 0.6);
+      --shadow-punch: inset 0 0 0 1px rgba(255, 159, 10, 0.3), 0 4px 20px rgba(0,0,0,0.8);
+      --shadow-subtle: 0 2px 8px rgba(0,0,0,0.7);
+      --card-skew: none;
+      --card-skew-inv: none;
+      --card-radius: 0px;
+      --btn-transform: none;
+      --btn-inner-transform: none;
+      --chamfer-clip: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
+      
+      --bg-pattern: linear-gradient(135deg, rgba(255, 159, 10, 0.05) 25%, transparent 25%), linear-gradient(225deg, rgba(255, 159, 10, 0.05) 25%, transparent 25%);
+      --bg-pattern-size: 16px 16px;
+    }
+
+    /* -------------------------------------------------------------
+       STYLE 3: NEO-RETRO CYBER-PET (Mega Man Battle Network / OP-1)
+       Chunky frosted shell, stepped pixel ledges, LCD well, candy keys
+       ------------------------------------------------------------- */
+    body.theme-neo-pet {
+      --c-bg: #060B14;
+      --c-surface: #0E1A2C;
+      --c-surface-elevated: #162844;
+      --c-accent-primary: #00E5FF; /* Electric Neo-Teal */
+      --c-accent-secondary: #7C4DFF; /* Cyber Indigo */
+      --c-accent-cyan: #76FF03; /* Lime Candy */
+      --c-border: #00E5FF;
+      --c-text-primary: #E0F2FE;
+      --c-text-muted: #4B6E96;
+      
+      --border-style: 2px solid #00E5FF;
+      --shadow-punch: 0 5px 0px #040912, 0 0 16px rgba(0, 229, 255, 0.35);
+      --shadow-subtle: 0 3px 0px #040912;
+      --card-skew: none;
+      --card-skew-inv: none;
+      --card-radius: 12px;
+      --btn-transform: none;
+      --btn-inner-transform: none;
+      --chamfer-clip: none;
+      
+      --bg-pattern: repeating-linear-gradient(0deg, rgba(0, 229, 255, 0.03) 0px, rgba(0, 229, 255, 0.03) 2px, transparent 2px, transparent 4px);
+      --bg-pattern-size: 100% 4px;
+    }
+
+    /* -------------------------------------------------------------
+       STYLE 4: VOID ARCHIVE // Y2K GLITCH (Signalis / VA-11 HALL-A)
+       Eerie scanlines, PC-98 double-wireframes, amber CRT, dossier tape
+       ------------------------------------------------------------- */
+    body.theme-void-archive {
+      --c-bg: #050711;
+      --c-surface: #0B1021;
+      --c-surface-elevated: #141B34;
+      --c-accent-primary: #FFB300; /* Warm Phosphor Amber */
+      --c-accent-secondary: #A51D47; /* Crimson Glitch */
+      --c-accent-cyan: #4DD0E1; /* Cool CRT Phosphor */
+      --c-border: #FFB300;
+      --c-text-primary: #FFE8A3;
+      --c-text-muted: #756B4D;
+      
+      --border-style: 3px double #FFB300;
+      --shadow-punch: inset 0 0 20px rgba(0,0,0,0.8), 0 4px 12px rgba(0,0,0,0.7);
+      --shadow-subtle: inset 0 0 10px rgba(0,0,0,0.6);
+      --card-skew: none;
+      --card-skew-inv: none;
+      --card-radius: 2px;
+      --btn-transform: none;
+      --btn-inner-transform: none;
+      --chamfer-clip: none;
+      
+      --bg-pattern: repeating-linear-gradient(0deg, rgba(255, 179, 0, 0.04) 0px, rgba(255, 179, 0, 0.04) 1px, transparent 1px, transparent 3px);
+      --bg-pattern-size: 100% 3px;
+    }
+
+    /* -------------------------------------------------------------
+       STYLE 5: ACID CYBER-RAVE (Jet Set Radio / Splatoon / WipEout)
+       Toxic neon streetwear, curved pill blisters, checkerboard grit
+       ------------------------------------------------------------- */
+    body.theme-acid-rave {
+      --c-bg: #06080E;
+      --c-surface: #101424;
+      --c-surface-elevated: #1B2138;
+      --c-accent-primary: #00FF66; /* Toxic Acid Green */
+      --c-accent-secondary: #D400FF; /* Ultraviolet Punch */
+      --c-accent-cyan: #00F0FF; /* Cyan Bolt */
+      --c-border: #00FF66;
+      --c-text-primary: #FFFFFF;
+      --c-text-muted: #7A8BA6;
+      
+      --border-style: 2.5px solid #000;
+      --shadow-punch: 5px 5px 0px #D400FF, 0 0 16px rgba(0, 255, 102, 0.4);
+      --shadow-subtle: 3px 3px 0px #000;
+      --card-skew: skewX(-5deg);
+      --card-skew-inv: skewX(5deg);
+      --card-radius: 16px;
+      --btn-transform: skewX(-5deg);
+      --btn-inner-transform: skewX(5deg);
+      --chamfer-clip: none;
+      
+      --bg-pattern: linear-gradient(45deg, rgba(0, 255, 102, 0.04) 25%, transparent 25%), linear-gradient(-45deg, rgba(212, 0, 255, 0.04) 25%, transparent 25%);
+      --bg-pattern-size: 14px 14px;
+    }
+
+    /* -------------------------------------------------------------
+       STYLE 6: 1-BIT RETRO-PUNK (Playdate / Obra Dinn / Game Boy)
+       Bayer dither dots, stark negative space, crisp monochrome punch
+       ------------------------------------------------------------- */
+    body.theme-one-bit {
+      --c-bg: #0C100B;
+      --c-surface: #141A13;
+      --c-surface-elevated: #1E261D;
+      --c-accent-primary: #E0EBD5; /* Stark Bone Phosphor */
+      --c-accent-secondary: #94A886; /* Dithered Shadow */
+      --c-accent-cyan: #728A64;
+      --c-border: #E0EBD5;
+      --c-text-primary: #FFFFFF;
+      --c-text-muted: #6C825F;
+      
+      --border-style: 2px solid #E0EBD5;
+      --shadow-punch: 4px 4px 0px #000, 0 0 0 2px #E0EBD5;
+      --shadow-subtle: 3px 3px 0px #000;
+      --card-skew: none;
+      --card-skew-inv: none;
+      --card-radius: 0px;
+      --btn-transform: none;
+      --btn-inner-transform: none;
+      --chamfer-clip: none;
+      
+      --bg-pattern: radial-gradient(#E0EBD5 0.75px, transparent 0.75px);
+      --bg-pattern-size: 6px 6px;
+    }
+
+    /* -------------------------------------------------------------
+       STYLE 7: EVA MECHA-HUD (Evangelion MAGI / Mecha Cockpit OS)
+       Emergency alarm orange, technical crosshairs, high tension anime HUD
+       ------------------------------------------------------------- */
+    body.theme-eva-mecha {
+      --c-bg: #080706;
+      --c-surface: #170E0A;
+      --c-surface-elevated: #241510;
+      --c-accent-primary: #FF3B00; /* Emergency Alert Orange-Red */
+      --c-accent-secondary: #FFD600; /* Caution Yellow */
+      --c-accent-cyan: #00E5FF; /* Sensor Telemetry */
+      --c-border: #FF3B00;
+      --c-text-primary: #FFF1E6;
+      --c-text-muted: #8E5A44;
+      
+      --border-style: 2px solid #FF3B00;
+      --shadow-punch: 0 0 18px rgba(255, 59, 0, 0.45), inset 0 0 8px rgba(255, 59, 0, 0.2);
+      --shadow-subtle: 0 2px 10px rgba(0,0,0,0.8);
+      --card-skew: none;
+      --card-skew-inv: none;
+      --card-radius: 0px;
+      --btn-transform: none;
+      --btn-inner-transform: none;
+      --chamfer-clip: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
+      
+      --bg-pattern: repeating-linear-gradient(45deg, rgba(255, 59, 0, 0.05) 0px, rgba(255, 59, 0, 0.05) 1px, transparent 1px, transparent 6px);
+      --bg-pattern-size: 12px 12px;
+    }
+
+    /* -------------------------------------------------------------
+       STYLE 8: SYNTHWAVE VHS (Katana Zero / Hotline Miami / Outrun)
+       Sunset magenta-cyan glow, 80s tape labels, vector horizon
+       ------------------------------------------------------------- */
+    body.theme-synthwave {
+      --c-bg: #0A0612;
+      --c-surface: #160B24;
+      --c-surface-elevated: #26123D;
+      --c-accent-primary: #FF007F; /* Neon Hot Magenta */
+      --c-accent-secondary: #00F0FF; /* Synth Cyan */
+      --c-accent-cyan: #FFE600; /* Sunset Gold */
+      --c-border: #FF007F;
+      --c-text-primary: #FFF0F8;
+      --c-text-muted: #9E6B9E;
+      
+      --border-style: 2px solid #FF007F;
+      --shadow-punch: 0 0 20px rgba(255, 0, 127, 0.4), 4px 4px 0px #00F0FF;
+      --shadow-subtle: 0 2px 12px rgba(0,0,0,0.8);
+      --card-skew: skewX(-3deg);
+      --card-skew-inv: skewX(3deg);
+      --card-radius: 6px;
+      --btn-transform: skewX(-4deg);
+      --btn-inner-transform: skewX(4deg);
+      --chamfer-clip: none;
+      
+      --bg-pattern: linear-gradient(rgba(255, 0, 127, 0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(0, 240, 255, 0.05) 1px, transparent 1px);
+      --bg-pattern-size: 16px 16px;
+    }
+
+    /* =============================================================
+       BASE COMPONENT ARCHITECTURE (STYLIZED & GAME-FOCUSED)
+       ============================================================= */
+    .game-screen-root {
+      background-color: var(--c-bg);
+      background-image: var(--bg-pattern);
+      background-size: var(--bg-pattern-size);
+    }
+
+    /* Floating Style Switcher Pill (Top Right) */
+    .style-dial-fab {
+      position: absolute;
+      top: calc(var(--safe-top) + 8px);
+      right: 12px;
+      z-index: 1000;
+      background: rgba(0, 0, 0, 0.82);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1.5px solid var(--c-accent-primary);
+      color: var(--c-accent-primary);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      padding: 6px 12px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.8);
+      transition: all var(--trans-fast);
+    }
+
+    .style-dial-fab:active {
+      transform: scale(0.95);
+    }
+
+    .pulse-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--c-accent-primary);
+      box-shadow: 0 0 8px var(--c-accent-primary);
+      animation: neonBlink 1.4s infinite alternate ease-in-out;
+    }
+
+    @keyframes neonBlink {
+      from { opacity: 0.4; }
+      to { opacity: 1; }
+    }
+
+    /* Slide-down Style Dial Overlay Drawer */
+    .style-drawer-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(4, 6, 12, 0.92);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      z-index: 999;
+      display: none;
+      flex-direction: column;
+      padding: calc(var(--safe-top) + 50px) 16px calc(var(--safe-bottom) + 24px) 16px;
+      gap: 14px;
+      overflow-y: auto;
+    }
+
+    .style-drawer-overlay.open {
+      display: flex;
+      animation: drawerSlideDown 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes drawerSlideDown {
+      from { transform: translateY(-30px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .drawer-title-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1.5px solid var(--c-border);
+      padding-bottom: 8px;
+    }
+
+    .drawer-title {
+      font-family: var(--font-display);
+      font-size: 18px;
+      letter-spacing: 0.05em;
+      color: var(--c-accent-primary);
+    }
+
+    .drawer-close-btn {
+      background: transparent;
+      border: 1px solid var(--c-text-muted);
+      color: var(--c-text-primary);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .drawer-section-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--c-text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .drawer-theme-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .theme-card-pick {
+      background: var(--c-surface);
+      border: 1.5px solid rgba(255,255,255,0.1);
+      border-radius: 8px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      cursor: pointer;
+      transition: all var(--trans-fast);
+      position: relative;
+    }
+
+    .theme-card-pick.active {
+      border-color: var(--c-accent-primary);
+      box-shadow: 0 0 14px var(--c-accent-primary);
+      background: var(--c-surface-elevated);
+    }
+
+    .theme-pick-tag {
+      font-family: var(--font-mono);
+      font-size: 8px;
+      font-weight: 900;
+      color: var(--c-accent-primary);
+      letter-spacing: 0.05em;
+    }
+
+    .theme-pick-name {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 900;
+      color: #FFF;
+    }
+
+    .theme-pick-desc {
+      font-size: 9.5px;
+      color: var(--c-text-muted);
+      line-height: 1.3;
+    }
+
+    .sound-toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--c-surface);
+      padding: 10px 14px;
+      border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+
+    /* Game Top Status Header */
+    .game-top-bar {
+      height: 48px;
+      padding: calc(var(--safe-top) + 2px) 14px 2px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(0,0,0,0.4);
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+      flex-shrink: 0;
+      z-index: 10;
+    }
+
+    .top-agent-badge {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .agent-avatar-mini {
+      width: 28px;
+      height: 28px;
+      border-radius: 4px;
+      border: 1.5px solid var(--c-accent-primary);
+      background-image: url('../godot/assets/sprites/portrait/iris/pulse_portrait_artist.png');
+      background-size: 400% 400%;
+      background-position: 0% 0%;
+      image-rendering: pixelated;
+    }
+
+    .agent-meta-text {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .agent-name-main {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 900;
+      color: var(--c-text-primary);
+      letter-spacing: 0.05em;
+    }
+
+    .agent-status-sub {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      color: var(--c-accent-primary);
+    }
+
+    .top-tokens-display {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--c-accent-cyan);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(0,0,0,0.5);
+      padding: 3px 8px;
+      border-radius: 4px;
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+
+    /* Screen Views Area */
+    .screens-viewport-box {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+    }
+
+    .game-view-stage {
+      position: absolute;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      padding: 12px 14px;
+      gap: 12px;
+      overflow-y: auto;
+      overflow-x: hidden;
+    }
+
+    .game-view-stage::-webkit-scrollbar {
+      display: none;
+    }
+
+    .game-view-stage.active-stage {
+      display: flex;
+      animation: viewFadeIn 0.2s ease-out;
+    }
+
+    @keyframes viewFadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* =============================================================
+       SCREEN 1: PET HUB // COZY COMPANION WITH HIGH DRAMA
+       ============================================================= */
+    .hub-companion-hero {
+      position: relative;
+      height: 290px;
+      width: 100%;
+      background: var(--c-surface);
+      border: var(--border-style);
+      box-shadow: var(--shadow-punch);
+      clip-path: var(--chamfer-clip);
+      border-radius: var(--card-radius);
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      overflow: hidden;
+      cursor: pointer;
+    }
+
+    .hero-bg-speedlines {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 50% 40%, rgba(255, 230, 0, 0.15) 0%, transparent 70%);
+      opacity: 0.8;
+      pointer-events: none;
+    }
+
+    .hero-iris-cutin {
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 250px;
+      height: 270px;
+      background-image: url('../godot/assets/sprites/portrait/iris/pulse_portrait_artist.png');
+      background-size: 400% 400%;
+      background-position: 0% 0%;
+      image-rendering: -webkit-optimize-contrast;
+      filter: drop-shadow(0 10px 14px rgba(0,0,0,0.85));
+      transition: transform 0.15s ease;
+      pointer-events: none;
+    }
+
+    .hero-iris-cutin.poked {
+      animation: characterBounce 0.4s var(--trans-spring);
+    }
+
+    @keyframes characterBounce {
+      0% { transform: translateX(-50%) scale(1); }
+      40% { transform: translateX(-50%) scale(0.92, 1.08); }
+      75% { transform: translateX(-50%) scale(1.05, 0.96); }
+      100% { transform: translateX(-50%) scale(1); }
+    }
+
+    .hero-floating-mood-tag {
+      position: absolute;
+      top: 10px;
+      left: 12px;
+      background: #000;
+      border: 1.5px solid var(--c-accent-primary);
+      color: var(--c-accent-primary);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 900;
+      padding: 3px 8px;
+      border-radius: 3px;
+      transform: var(--card-skew);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .hero-speech-capsule {
+      position: relative;
+      z-index: 5;
+      margin: 10px;
+      padding: 10px 14px;
+      background: rgba(10, 14, 22, 0.92);
+      border: 1.5px solid var(--c-border);
+      border-radius: 8px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.8);
+      font-size: 12px;
+      line-height: 1.4;
+      color: var(--c-text-primary);
+    }
+
+    .speech-speaker-label {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-weight: 900;
+      color: var(--c-accent-primary);
+      letter-spacing: 0.08em;
+      margin-bottom: 2px;
+    }
+
+    /* 4 Tactile Pet Interaction Buttons */
+    .pet-quick-cluster {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .tactile-pet-key {
+      background: var(--c-surface);
+      border: var(--border-style);
+      box-shadow: var(--shadow-subtle);
+      border-radius: var(--card-radius);
+      padding: 10px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      color: var(--c-text-primary);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 800;
+      transition: all var(--trans-fast);
+      transform: var(--btn-transform);
+    }
+
+    .tactile-pet-key:active {
+      transform: var(--btn-transform) translateY(3px);
+      box-shadow: 0 0 0 transparent;
+      border-color: var(--c-accent-secondary);
+      color: var(--c-accent-secondary);
+    }
+
+    .key-icon {
+      font-size: 14px;
+      transform: var(--btn-inner-transform);
+    }
+
+    .key-label {
+      transform: var(--btn-inner-transform);
+    }
+
+    /* Segmented Health & Energy Gauges */
+    .hub-status-dossier {
+      background: var(--c-surface);
+      border: var(--border-style);
+      box-shadow: var(--shadow-subtle);
+      border-radius: var(--card-radius);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .gauge-split-row {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .gauge-top-meta {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 800;
+    }
+
+    .gauge-track-chunky {
+      height: 10px;
+      background: rgba(0,0,0,0.6);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 2px;
+      overflow: hidden;
+      padding: 1px;
+      display: flex;
+    }
+
+    .gauge-bar-kinetic {
+      height: 100%;
+      background: var(--c-accent-primary);
+      box-shadow: 0 0 8px var(--c-accent-primary);
+      transition: width 0.3s ease;
+    }
+
+    .gauge-bar-kinetic.synapse {
+      background: var(--c-accent-secondary);
+      box-shadow: 0 0 8px var(--c-accent-secondary);
+    }
+
+    /* Daily Protocol Task Scrap Card */
+    .hub-task-scrap {
+      background: var(--c-surface);
+      border-left: 4px solid var(--c-accent-primary);
+      border-top: 1px solid rgba(255,255,255,0.08);
+      border-right: 1px solid rgba(255,255,255,0.08);
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      border-radius: var(--card-radius);
+      padding: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .task-desc-col {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .task-status-tag {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-weight: 900;
+      color: var(--c-accent-primary);
+    }
+
+    .task-name-str {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--c-text-primary);
+    }
+
+    .task-check-circle {
+      width: 24px;
+      height: 24px;
+      border: 2px solid var(--c-accent-primary);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      color: var(--c-accent-primary);
+      cursor: pointer;
+    }
+
+    /* Massive Kinetic Combat CTA */
+    .hero-portin-btn {
+      width: 100%;
+      height: 52px;
+      background: linear-gradient(90deg, var(--c-accent-primary) 0%, var(--c-accent-secondary) 100%);
+      border: var(--border-style);
+      box-shadow: var(--shadow-punch);
+      border-radius: var(--card-radius);
+      transform: var(--btn-transform);
+      color: #000;
+      font-family: var(--font-display);
+      font-size: 18px;
+      letter-spacing: 0.08em;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      cursor: pointer;
+      margin-top: 4px;
+      flex-shrink: 0;
+      transition: all var(--trans-fast);
+    }
+
+    .hero-portin-btn:active {
+      transform: var(--btn-transform) translateY(4px);
+      box-shadow: 0 1px 0 #000;
+    }
+
+    .hero-portin-btn span {
+      transform: var(--btn-inner-transform);
+    }
+
+    /* =============================================================
+       SCREEN 2: BATTLE ARENA // HIGH-OCTANE D-PAD-FREE TACTILE DECK
+       ============================================================= */
+    .battle-stage-wrapper {
+      padding: 0 !important;
+      gap: 0 !important;
+      position: relative;
+      background: #000;
+    }
+
+    .arena-art-layer {
+      position: absolute;
+      inset: 0;
+      background-size: cover;
+      background-position: center bottom;
+      transition: background-image 0.4s ease;
+      z-index: 1;
+    }
+
+    .arena-art-layer.normal {
+      background-image: url('../godot/assets/sprites/tensor_grid/tensor_grid_bg/bn_arena.jpg');
+    }
+
+    .arena-art-layer.boss {
+      background-image: url('../godot/assets/sprites/tensor_grid/tensor_grid_bg/boss_bg/lacuna/bn_arena_lacuna_singularity.png');
+    }
+
+    .arena-vignette-fx {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 50% 50%, transparent 40%, rgba(0,0,0,0.85) 100%);
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    .battle-hud-top {
+      position: relative;
+      z-index: 20;
+      padding: 10px 14px;
+      background: linear-gradient(180deg, rgba(6, 8, 14, 0.95) 0%, rgba(6, 8, 14, 0.3) 100%);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .battle-top-nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .btn-battle-pause {
+      width: 34px;
+      height: 34px;
+      background: var(--c-surface);
+      border: 1.5px solid var(--c-border);
+      color: var(--c-accent-primary);
+      font-size: 13px;
+      font-weight: 900;
+      border-radius: var(--card-radius);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.6);
+    }
+
+    .battle-timer-stamp {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 900;
+      color: var(--c-accent-primary);
+      background: rgba(0,0,0,0.7);
+      padding: 3px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--c-border);
+    }
+
+    .battle-bars-duo {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .fighter-bar-cell {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .fighter-tag {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 900;
+    }
+
+    .fighter-tag.player { color: var(--c-accent-cyan); }
+    .fighter-tag.enemy { color: var(--c-accent-secondary); }
+
+    .fighter-track {
+      height: 8px;
+      background: rgba(0,0,0,0.8);
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .fighter-fill {
+      height: 100%;
+      transition: width 0.25s cubic-bezier(0.2, 0, 0, 1);
+    }
+
+    .fighter-fill.player {
+      background: var(--c-accent-cyan);
+      box-shadow: 0 0 8px var(--c-accent-cyan);
+      width: 96%;
+    }
+
+    .fighter-fill.enemy {
+      background: var(--c-accent-secondary);
+      box-shadow: 0 0 8px var(--c-accent-secondary);
+      width: 78%;
+    }
+
+    /* Multi-Channel Parry Timing Strip */
+    .parry-timing-strip {
+      position: relative;
+      z-index: 20;
+      margin: 0 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .parry-warning-banner {
+      background: rgba(255, 0, 85, 0.25);
+      border: 1.5px solid var(--c-accent-secondary);
+      padding: 4px 10px;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 900;
+      color: #FFF;
+      opacity: 0;
+      transform: translateY(-6px);
+      transition: all 0.15s ease;
+    }
+
+    .parry-warning-banner.active {
+      opacity: 1;
+      transform: translateY(0);
+      animation: alertFlash 0.4s infinite alternate;
+    }
+
+    @keyframes alertFlash {
+      from { background: rgba(255, 0, 85, 0.25); }
+      to { background: rgba(255, 0, 85, 0.55); }
+    }
+
+    .parry-rail-track {
+      height: 14px;
+      background: rgba(6, 10, 18, 0.9);
+      border: 1.5px solid var(--c-border);
+      border-radius: 4px;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.8);
+    }
+
+    .parry-sweet-box {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 70%;
+      width: 22%;
+      background: rgba(0, 245, 255, 0.3);
+      border-left: 2.5px solid var(--c-accent-cyan);
+      border-right: 2.5px solid var(--c-accent-cyan);
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 8px;
+      font-weight: 900;
+      color: var(--c-accent-cyan);
+      letter-spacing: 0.05em;
+    }
+
+    .parry-beam-runner {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      width: 0%;
+      background: linear-gradient(90deg, transparent 0%, var(--c-accent-secondary) 100%);
+      box-shadow: 0 0 12px var(--c-accent-secondary);
+      z-index: 3;
+    }
+
+    /* 2.5D Perspective 3x6 Tactical Grid */
+    .tactical-arena-stage {
+      position: relative;
+      z-index: 10;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      perspective: 700px;
+      padding: 0 10px;
+    }
+
+    .tactical-3d-grid-board {
+      width: 100%;
+      max-width: 440px;
+      height: 190px;
+      transform: rotateX(32deg);
+      transform-style: preserve-3d;
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      gap: 6px;
+      padding: 8px;
+      background: rgba(0,0,0,0.5);
+      border: 1.5px solid rgba(255,255,255,0.1);
+      border-radius: 8px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.95);
+    }
+
+    .grid-tile-slot {
+      border: 1.5px solid;
+      border-radius: 4px;
+      position: relative;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .grid-tile-slot.player-tile {
+      background: rgba(0, 245, 255, 0.2);
+      border-color: var(--c-accent-cyan);
+    }
+
+    .grid-tile-slot.player-tile:active {
+      background: rgba(0, 245, 255, 0.45);
+      box-shadow: 0 0 14px var(--c-accent-cyan);
+    }
+
+    .grid-tile-slot.enemy-tile {
+      background: rgba(255, 0, 85, 0.2);
+      border-color: var(--c-accent-secondary);
+    }
+
+    .iris-battle-sprite {
+      width: 64px;
+      height: 64px;
+      position: absolute;
+      bottom: 4px;
+      background-image: url('../godot/assets/sprites/agent/iris/iris_tensorgrid.png');
+      background-size: 600% 100%;
+      background-position: 0% 0%;
+      image-rendering: pixelated;
+      transform: scale(1.4) translateY(-12px);
+      filter: drop-shadow(0 8px 6px rgba(0,0,0,0.9));
+      pointer-events: none;
+    }
+
+    .enemy-battle-sprite {
+      width: 74px;
+      height: 64px;
+      position: absolute;
+      bottom: 4px;
+      background-image: url('../godot/assets/sprites/bn_assets.png');
+      background-size: 610% 400%;
+      background-position: 0% 100%;
+      image-rendering: pixelated;
+      transform: scale(1.3) translateY(-10px);
+      filter: drop-shadow(0 8px 6px rgba(0,0,0,0.9));
+      pointer-events: none;
+      transition: transform 0.2s ease;
+    }
+
+    .enemy-battle-sprite.lacuna {
+      background-position: 50% 100%;
+    }
+
+    .target-ring-3d {
+      position: absolute;
+      width: 80px;
+      height: 80px;
+      border: 3px solid var(--c-accent-secondary);
+      border-radius: 50%;
+      opacity: 0;
+      transform: scale(2.4);
+      pointer-events: none;
+      box-shadow: 0 0 20px var(--c-accent-secondary);
+    }
+
+    .target-ring-3d.contracting {
+      animation: lockOnContract 0.8s cubic-bezier(0.1, 0.7, 0.3, 1) infinite;
+    }
+
+    @keyframes lockOnContract {
+      0% { opacity: 0.8; transform: scale(2.4); }
+      100% { opacity: 1; transform: scale(0.8); }
+    }
+
+    /* Redesigned D-Pad-Free Battle Deck */
+    .battle-deck-controls-chassis {
+      position: relative;
+      z-index: 25;
+      background: linear-gradient(0deg, #05070B 0%, rgba(5, 7, 11, 0.95) 75%, transparent 100%);
+      padding: 10px 14px calc(var(--safe-bottom) + 12px) 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .deck-action-grid {
+      display: grid;
+      grid-template-columns: 130px 1fr 130px;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .deck-group-left {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .btn-shield-parry {
+      height: 68px;
+      background: var(--c-surface);
+      border: var(--border-style);
+      box-shadow: var(--shadow-punch);
+      border-radius: var(--card-radius);
+      transform: var(--btn-transform);
+      color: var(--c-accent-primary);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      transition: all var(--trans-fast);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn-shield-parry:active {
+      transform: var(--btn-transform) translateY(3px);
+      box-shadow: 0 1px 0 #000;
+      background: var(--c-accent-primary);
+      color: #000;
+    }
+
+    .btn-shield-parry .parry-main-txt {
+      font-family: var(--font-display);
+      font-size: 15px;
+      letter-spacing: 0.06em;
+      transform: var(--btn-inner-transform);
+    }
+
+    .btn-shield-parry .parry-sub-txt {
+      font-family: var(--font-mono);
+      font-size: 8px;
+      font-weight: 800;
+      opacity: 0.85;
+      transform: var(--btn-inner-transform);
+    }
+
+    .btn-pulse-buster {
+      height: 38px;
+      background: var(--c-surface-elevated);
+      border: 1.5px solid rgba(255,255,255,0.15);
+      border-radius: var(--card-radius);
+      color: var(--c-text-primary);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      transform: var(--btn-transform);
+    }
+
+    .buster-charge-slider {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 0%;
+      background: rgba(0, 245, 255, 0.4);
+      transition: width 0.08s linear;
+    }
+
+    .active-chip-holo-card {
+      background: var(--c-surface);
+      border: 2px solid var(--c-accent-primary);
+      border-radius: var(--card-radius);
+      box-shadow: var(--shadow-punch);
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      position: relative;
+      transform: var(--card-skew);
+    }
+
+    .chip-art-window {
+      width: 54px;
+      height: 54px;
+      background-image: url('../godot/assets/sprites/bn_assets.png');
+      background-size: 1066% 544%;
+      background-position: 45.8% 0%;
+      image-rendering: pixelated;
+      background-color: #000;
+      border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 4px;
+      transform: var(--card-skew-inv);
+    }
+
+    .chip-callout-name {
+      font-family: var(--font-display);
+      font-size: 12px;
+      letter-spacing: 0.05em;
+      color: #FFF;
+      transform: var(--card-skew-inv);
+    }
+
+    .chip-callout-dmg {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-weight: 900;
+      color: var(--c-accent-primary);
+      transform: var(--card-skew-inv);
+    }
+
+    .deck-group-right {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .btn-cast-prompt {
+      height: 68px;
+      background: linear-gradient(135deg, var(--c-accent-secondary) 0%, var(--c-accent-primary) 100%);
+      border: var(--border-style);
+      box-shadow: var(--shadow-punch);
+      border-radius: var(--card-radius);
+      transform: var(--btn-transform);
+      color: #000;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      transition: all var(--trans-fast);
+    }
+
+    .btn-cast-prompt:active {
+      transform: var(--btn-transform) translateY(3px);
+      box-shadow: 0 1px 0 #000;
+      filter: brightness(1.2);
+    }
+
+    .btn-cast-prompt .cast-main-txt {
+      font-family: var(--font-display);
+      font-size: 15px;
+      letter-spacing: 0.06em;
+      transform: var(--btn-inner-transform);
+    }
+
+    .btn-cast-prompt .cast-sub-txt {
+      font-family: var(--font-mono);
+      font-size: 8px;
+      font-weight: 900;
+      transform: var(--btn-inner-transform);
+    }
+
+    .btn-open-deck {
+      height: 38px;
+      background: var(--c-surface-elevated);
+      border: 1.5px solid rgba(255,255,255,0.15);
+      border-radius: var(--card-radius);
+      color: var(--c-text-primary);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 10px;
+      cursor: pointer;
+      transform: var(--btn-transform);
+    }
+
+    .deck-pill-count {
+      background: var(--c-accent-primary);
+      color: #000;
+      font-size: 9px;
+      font-weight: 900;
+      padding: 1px 6px;
+      border-radius: 999px;
+    }
+
+    .battle-sim-trigger-strip {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .sim-action-pill {
+      background: rgba(0,0,0,0.6);
+      border: 1px solid var(--c-border);
+      border-radius: 4px;
+      color: var(--c-text-primary);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 800;
+      padding: 6px;
+      text-align: center;
+      cursor: pointer;
+    }
+
+    .sim-action-pill:active {
+      background: var(--c-border);
+      color: #000;
+    }
+
+    /* =============================================================
+       SCREEN 3: TALK // VISUAL NOVEL & CASE DOSSIER
+       ============================================================= */
+    .vn-dialogue-stage {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      height: 100%;
+    }
+
+    .vn-character-focus {
+      height: 220px;
+      background: var(--c-surface);
+      border: var(--border-style);
+      box-shadow: var(--shadow-subtle);
+      border-radius: var(--card-radius);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .vn-iris-sheet-img {
+      width: 220px;
+      height: 220px;
+      background-image: url('../godot/assets/sprites/portrait/iris/pulse_portrait_artist.png');
+      background-size: 400% 400%;
+      background-position: 33.3% 0%;
+      image-rendering: -webkit-optimize-contrast;
+    }
+
+    .vn-text-card {
+      background: var(--c-surface);
+      border: var(--border-style);
+      box-shadow: var(--shadow-subtle);
+      border-radius: var(--card-radius);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .vn-speaker-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+      padding-bottom: 6px;
+    }
+
+    .vn-speaker-name {
+      font-family: var(--font-display);
+      font-size: 15px;
+      color: var(--c-accent-primary);
+      letter-spacing: 0.05em;
+    }
+
+    .vn-dialogue-body {
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--c-text-primary);
+      min-height: 56px;
+    }
+
+    .vn-cursor-blink {
+      display: inline-block;
+      width: 7px;
+      height: 13px;
+      background: var(--c-accent-primary);
+      margin-left: 4px;
+      animation: blink 0.8s infinite;
+    }
+
+    .vn-choice-options {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .vn-choice-btn {
+      background: var(--c-surface-elevated);
+      border: 1px solid var(--c-border);
+      border-radius: var(--card-radius);
+      padding: 10px 12px;
+      font-size: 12px;
+      color: var(--c-text-primary);
+      cursor: pointer;
+      transition: all var(--trans-fast);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .vn-choice-btn:active {
+      background: var(--c-accent-primary);
+      color: #000;
+    }
+
+    .dossier-scrap-box {
+      background: rgba(14, 18, 28, 0.85);
+      border: 1px dashed var(--c-accent-primary);
+      border-radius: 4px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      position: relative;
+    }
+
+    .dossier-stamp-tape {
+      position: absolute;
+      top: -6px;
+      right: 20px;
+      background: var(--c-accent-primary);
+      color: #000;
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-weight: 900;
+      padding: 2px 8px;
+      transform: rotate(2deg);
+    }
+
+    .dossier-title {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--c-accent-primary);
+    }
+
+    .dossier-text {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--c-text-muted);
+      line-height: 1.4;
+    }
+
+    .redact-bar {
+      background: #475569;
+      color: transparent;
+      user-select: none;
+      padding: 0 4px;
+      border-radius: 2px;
+    }
+
+    /* =============================================================
+       SCREEN 4: DECK // QUEUE REORDER & PROGRAM ADVANCE
+       ============================================================= */
+    .deck-stage-wrapper {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      height: 100%;
+    }
+
+    .pa-golden-banner {
+      background: linear-gradient(90deg, rgba(255, 230, 0, 0.25) 0%, rgba(255, 0, 85, 0.25) 100%);
+      border: 2px solid var(--c-accent-primary);
+      box-shadow: 0 0 18px rgba(255, 230, 0, 0.3);
+      border-radius: var(--card-radius);
+      padding: 10px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .pa-title-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .pa-sub-tag {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-weight: 900;
+      color: var(--c-accent-primary);
+      letter-spacing: 0.1em;
+    }
+
+    .pa-hero-title {
+      font-family: var(--font-display);
+      font-size: 16px;
+      color: #FFF;
+      letter-spacing: 0.05em;
+    }
+
+    .pa-stat-badge {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 900;
+      color: var(--c-accent-secondary);
+    }
+
+    .reorder-chips-column {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .chip-queue-card {
+      background: var(--c-surface);
+      border: 1.5px solid rgba(255,255,255,0.12);
+      border-radius: var(--card-radius);
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      transition: all var(--trans-fast);
+    }
+
+    .chip-queue-card:active {
+      transform: translateX(6px);
+      border-color: var(--c-accent-primary);
+    }
+
+    .chip-queue-card.combo-pa {
+      border-color: var(--c-accent-primary);
+      background: rgba(255, 230, 0, 0.06);
+    }
+
+    .chip-queue-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .chip-order-num {
+      width: 22px;
+      height: 22px;
+      background: #000;
+      border: 1px solid var(--c-border);
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 900;
+      color: var(--c-accent-primary);
+    }
+
+    .chip-thumb-cell {
+      width: 40px;
+      height: 40px;
+      background-image: url('../godot/assets/sprites/bn_assets.png');
+      background-size: 1066% 544%;
+      image-rendering: pixelated;
+      background-color: #000;
+      border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 4px;
+    }
+
+    .chip-name-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .chip-name-txt {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--c-text-primary);
+    }
+
+    .chip-desc-txt {
+      font-size: 10px;
+      color: var(--c-text-muted);
+    }
+
+    .btn-deck-confirm {
+      width: 100%;
+      height: 48px;
+      background: var(--c-accent-primary);
+      border: var(--border-style);
+      box-shadow: var(--shadow-punch);
+      border-radius: var(--card-radius);
+      color: #000;
+      font-family: var(--font-display);
+      font-size: 16px;
+      letter-spacing: 0.06em;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      margin-top: auto;
+    }
+
+    /* =============================================================
+       MOBILE BOTTOM DOCK NAVIGATION (THUMB-FRIENDLY)
+       ============================================================= */
+    .game-bottom-dock {
+      height: calc(52px + var(--safe-bottom));
+      padding-bottom: var(--safe-bottom);
+      background: rgba(10, 13, 20, 0.95);
+      border-top: 1.5px solid rgba(255,255,255,0.1);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      flex-shrink: 0;
+      z-index: 30;
+    }
+
+    .dock-tab-btn {
+      background: transparent;
+      border: none;
+      color: var(--c-text-muted);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      transition: all var(--trans-fast);
+    }
+
+    .dock-tab-btn.active {
+      color: var(--c-accent-primary);
+      border-top: 2.5px solid var(--c-accent-primary);
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .dock-icon {
+      font-size: 14px;
+    }
+
+    .game-impact-toast {
+      position: absolute;
+      top: calc(var(--safe-top) + 60px);
+      left: 50%;
+      transform: translateX(-50%) scale(0.9);
+      background: var(--c-accent-primary);
+      color: #000;
+      font-family: var(--font-display);
+      font-size: 14px;
+      letter-spacing: 0.06em;
+      padding: 8px 18px;
+      border-radius: 999px;
+      box-shadow: 0 0 25px var(--c-accent-primary);
+      z-index: 2000;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      white-space: nowrap;
+    }
+
+    .game-impact-toast.show {
+      opacity: 1;
+      transform: translateX(-50%) scale(1);
+    }
+
+    .game-impact-toast.danger {
+      background: var(--c-accent-secondary);
+      color: #FFF;
+      box-shadow: 0 0 25px var(--c-accent-secondary);
+    }
+  </style>
+</head>
+<body class="theme-hyper-pop">
+
+  <div class="app-viewport-shell">
+
+    <div class="game-screen-root" id="game-root">
+
+      <!-- =============================================================
+           FLOATING STYLE DIAL PILL (Always accessible on phone)
+           ============================================================= -->
+      <button class="style-dial-fab" id="style-dial-trigger">
+        <span class="pulse-dot"></span>
+        <span id="active-style-label">HYPER-POP</span>
+        <span>&#9660;</span>
+      </button>
+
+      <!-- =============================================================
+           SLIDE-DOWN STYLE & THEME DRAWER (8 STYLES)
+           ============================================================= -->
+      <div class="style-drawer-overlay" id="style-drawer">
+        <div class="drawer-title-row">
+          <span class="drawer-title">THEME WORKBENCH (8 STYLES)</span>
+          <button class="drawer-close-btn" id="drawer-close">CLOSE &times;</button>
+        </div>
+
+        <div class="drawer-section-label">
+          <span>KINETIC &amp; ACTION</span>
+          <span style="font-size:9px; color:var(--c-accent-primary);">POP &bull; STREET &bull; RETRO</span>
+        </div>
+
+        <div class="drawer-theme-grid">
+          <!-- 1. Hyper-Pop Kinetic -->
+          <div class="theme-card-pick active" data-theme="hyper-pop">
+            <span class="theme-pick-tag">PERSONA 5 / ZZZ</span>
+            <span class="theme-pick-name">1. HYPER-POP</span>
+            <span class="theme-pick-desc">-6&deg; angled slabs, comic ink shadows, halftone screentones.</span>
+          </div>
+
+          <!-- 5. Acid Cyber-Rave -->
+          <div class="theme-card-pick" data-theme="acid-rave">
+            <span class="theme-pick-tag">JET SET / WIPEOUT</span>
+            <span class="theme-pick-name">2. ACID RAVE</span>
+            <span class="theme-pick-desc">Toxic green + purple, curved pill blisters, racing checkerboard.</span>
+          </div>
+
+          <!-- 8. Synthwave VHS -->
+          <div class="theme-card-pick" data-theme="synthwave">
+            <span class="theme-pick-tag">KATANA ZERO / OUTRUN</span>
+            <span class="theme-pick-name">3. SYNTHWAVE</span>
+            <span class="theme-pick-desc">Hot magenta vector grid, cassette tape labels, 80s VHS glow.</span>
+          </div>
+
+          <!-- 3. Neo-Retro Cyber-PET -->
+          <div class="theme-card-pick" data-theme="neo-pet">
+            <span class="theme-pick-tag">BATTLE NETWORK / OP-1</span>
+            <span class="theme-pick-name">4. NEO-PET</span>
+            <span class="theme-pick-desc">Chunky plastic handheld shell, candy keys, physical drop ledges.</span>
+          </div>
+        </div>
+
+        <div class="drawer-section-label" style="margin-top:6px;">
+          <span>TACTICAL &amp; HARDWARE</span>
+          <span style="font-size:9px; color:var(--c-accent-primary);">MECHA &bull; TERMINAL &bull; SCI-FI</span>
+        </div>
+
+        <div class="drawer-theme-grid">
+          <!-- 2. Industrial Tactical Rig -->
+          <div class="theme-card-pick" data-theme="tactical-rig">
+            <span class="theme-pick-tag">ARKNIGHTS / ARMORED CORE</span>
+            <span class="theme-pick-name">5. TACTICAL RIG</span>
+            <span class="theme-pick-desc">45&deg; chamfer polygons, carbon plates, hazard chevrons.</span>
+          </div>
+
+          <!-- 7. Eva Mecha-HUD -->
+          <div class="theme-card-pick" data-theme="eva-mecha">
+            <span class="theme-pick-tag">EVANGELION / MAGI</span>
+            <span class="theme-pick-name">6. EVA MECHA</span>
+            <span class="theme-pick-desc">Emergency alarm red-orange, tactical telemetry, tension HUD.</span>
+          </div>
+
+          <!-- 6. 1-Bit Retro-Punk -->
+          <div class="theme-card-pick" data-theme="one-bit">
+            <span class="theme-pick-tag">PLAYDATE / OBRA DINN</span>
+            <span class="theme-pick-name">7. 1-BIT PUNK</span>
+            <span class="theme-pick-desc">Bayer dither dots, stark negative space, crisp monochrome.</span>
+          </div>
+
+          <!-- 4. Dark Void Archive -->
+          <div class="theme-card-pick" data-theme="void-archive">
+            <span class="theme-pick-tag">SIGNALIS / VA-11 HALL-A</span>
+            <span class="theme-pick-name">8. VOID ARCHIVE</span>
+            <span class="theme-pick-desc">PC-98 wireframes, CRT scanlines, amber phosphor, dossier tape.</span>
+          </div>
+        </div>
+
+        <div class="sound-toggle-row">
+          <span class="drawer-section-label" style="margin:0;">Interactive Sound FX</span>
+          <button class="drawer-close-btn" id="btn-sound-toggle">AUDIO: ON &#128266;</button>
+        </div>
+      </div>
+
+      <!-- =============================================================
+           GAME TOP STATUS HEADER
+           ============================================================= -->
+      <header class="game-top-bar">
+        <div class="top-agent-badge">
+          <div class="agent-avatar-mini"></div>
+          <div class="agent-meta-text">
+            <span class="agent-name-main">IRIS // KERNEL v2.4</span>
+            <span class="agent-status-sub" id="top-sync-sub">&bull; SYNAPSE 100% OK</span>
+          </div>
+        </div>
+        <div class="top-tokens-display">
+          <span>TOKENS</span>
+          <strong>1,420</strong>
+        </div>
+      </header>
+
+      <!-- =============================================================
+           FLOATING COMBAT IMPACT TOAST
+           ============================================================= -->
+      <div class="game-impact-toast" id="combat-toast">&#9733; PERFECT PARRY! +COUNTER CHIP</div>
+
+      <!-- =============================================================
+           MAIN GAME SCREENS CONTAINER
+           ============================================================= -->
+      <main class="screens-viewport-box">
+
+        <!-- -----------------------------------------------------------
+             SCREEN 1: PET HUB // COZY COMPANION WITH HIGH DRAMA
+             ----------------------------------------------------------- -->
+        <section class="game-view-stage active-stage" id="stage-hub">
+
+          <!-- Hero Companion Stage with Character Cut-in -->
+          <div class="hub-companion-hero" id="hero-companion">
+            <div class="hero-bg-speedlines"></div>
+            <div class="hero-floating-mood-tag" id="hub-mood-tag">&bull; STATUS: CALM</div>
+            <div class="hero-iris-cutin" id="hero-iris"></div>
+            <div class="hero-speech-capsule">
+              <div class="speech-speaker-label">IRIS [AI COMPANION]</div>
+              <div id="hub-speech-txt">"Operator, today's priority: <em>'Compile Tensor Shaders'</em>. Shall we port in?"</div>
+            </div>
+          </div>
+
+          <!-- 4 Tactile Pet Interaction Buttons -->
+          <div class="pet-quick-cluster">
+            <button class="tactile-pet-key" id="pet-btn-poke">
+              <span class="key-icon">&#9786;</span>
+              <span class="key-label">POKE</span>
+            </button>
+            <button class="tactile-pet-key" id="pet-btn-talk">
+              <span class="key-icon">&#9993;</span>
+              <span class="key-label">TALK</span>
+            </button>
+            <button class="tactile-pet-key" id="pet-btn-snack">
+              <span class="key-icon">&#9829;</span>
+              <span class="key-label">SNACK</span>
+            </button>
+            <button class="tactile-pet-key" id="pet-btn-scan">
+              <span class="key-icon">&#9881;</span>
+              <span class="key-label">SCAN</span>
+            </button>
+          </div>
+
+          <!-- Hardware Segmented Gauges -->
+          <div class="hub-status-dossier">
+            <div class="gauge-split-row">
+              <div class="gauge-top-meta">
+                <span>AGENT INTEGRITY (HP)</span>
+                <span id="hub-hp-val">480 / 500</span>
+              </div>
+              <div class="gauge-track-chunky">
+                <div class="gauge-bar-kinetic" style="width: 96%"></div>
+              </div>
+            </div>
+            <div class="gauge-split-row">
+              <div class="gauge-top-meta">
+                <span>SYNAPSE CHARGE</span>
+                <span>84%</span>
+              </div>
+              <div class="gauge-track-chunky">
+                <div class="gauge-bar-kinetic synapse" style="width: 84%"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Daily Protocol Task Card -->
+          <div class="hub-task-scrap">
+            <div class="task-desc-col">
+              <span class="task-status-tag">ACTIVE PROTOCOL &bull; +120 EXP</span>
+              <span class="task-name-str">TASK-04: Compile Tensor Shaders</span>
+            </div>
+            <div class="task-check-circle" id="hub-task-toggle">&#10003;</div>
+          </div>
+
+          <!-- Massive Kinetic Combat CTA -->
+          <button class="hero-portin-btn" id="btn-hub-portin">
+            <span>PORT IN // TENSOR ARENA &rarr;</span>
+          </button>
+
+        </section>
+
+        <!-- -----------------------------------------------------------
+             SCREEN 2: BATTLE ARENA // TACTICAL 3x6 & D-PAD-FREE DECK
+             ----------------------------------------------------------- -->
+        <section class="game-view-stage battle-stage-wrapper" id="stage-battle">
+
+          <!-- Background Canvas Art -->
+          <div class="arena-art-layer normal" id="battle-arena-art"></div>
+          <div class="arena-vignette-fx"></div>
+
+          <!-- Battle Top HUD Bar -->
+          <div class="battle-hud-top">
+            <div class="battle-top-nav">
+              <button class="btn-battle-pause" id="battle-pause">&#10074;&#10074;</button>
+              <div class="battle-timer-stamp">00:42</div>
+              <button class="btn-battle-pause" id="battle-boss-toggle" title="Toggle Boss Arena">&#9876;</button>
+            </div>
+            <div class="battle-bars-duo">
+              <!-- Player Bar -->
+              <div class="fighter-bar-cell">
+                <div class="fighter-tag player">
+                  <span>IRIS.EXE</span>
+                  <span id="player-hp-val">480/500</span>
+                </div>
+                <div class="fighter-track">
+                  <div class="fighter-fill player" id="player-hp-bar"></div>
+                </div>
+              </div>
+              <!-- Enemy Bar -->
+              <div class="fighter-bar-cell">
+                <div class="fighter-tag enemy">
+                  <span id="enemy-name-val">MOTHBALL</span>
+                  <span id="enemy-hp-val">650/800</span>
+                </div>
+                <div class="fighter-track">
+                  <div class="fighter-fill enemy" id="enemy-hp-bar"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- High-Energy Multi-Channel Parry Timing Strip -->
+          <div class="parry-timing-strip">
+            <div class="parry-warning-banner" id="parry-warning-banner">
+              <span>&#9888; TELEGRAPH: INCOMING STRIKE</span>
+              <strong>PARRY READY</strong>
+            </div>
+            <div class="parry-rail-track">
+              <div class="parry-sweet-box">PARRY</div>
+              <div class="parry-beam-runner" id="parry-beam-runner"></div>
+            </div>
+          </div>
+
+          <!-- 2.5D Perspective 3x6 Tactical Grid -->
+          <div class="tactical-arena-stage">
+            <div class="tactical-3d-grid-board">
+              <!-- Row 1 -->
+              <div class="grid-tile-slot player-tile" data-cell="0,0"></div>
+              <div class="grid-tile-slot player-tile" data-cell="0,1"></div>
+              <div class="grid-tile-slot player-tile" data-cell="0,2"></div>
+              <div class="grid-tile-slot enemy-tile" data-cell="0,3"></div>
+              <div class="grid-tile-slot enemy-tile" data-cell="0,4"></div>
+              <div class="grid-tile-slot enemy-tile" data-cell="0,5"></div>
+              <!-- Row 2 -->
+              <div class="grid-tile-slot player-tile" data-cell="1,0"></div>
+              <div class="grid-tile-slot player-tile" data-cell="1,1">
+                <div class="iris-battle-sprite" id="grid-iris-sprite"></div>
+              </div>
+              <div class="grid-tile-slot player-tile" data-cell="1,2"></div>
+              <div class="grid-tile-slot enemy-tile" data-cell="1,3"></div>
+              <div class="grid-tile-slot enemy-tile" data-cell="1,4">
+                <div class="target-ring-3d" id="target-ring-3d"></div>
+                <div class="enemy-battle-sprite" id="grid-enemy-sprite"></div>
+              </div>
+              <div class="grid-tile-slot enemy-tile" data-cell="1,5"></div>
+              <!-- Row 3 -->
+              <div class="grid-tile-slot player-tile" data-cell="2,0"></div>
+              <div class="grid-tile-slot player-tile" data-cell="2,1"></div>
+              <div class="grid-tile-slot player-tile" data-cell="2,2"></div>
+              <div class="grid-tile-slot enemy-tile" data-cell="2,3"></div>
+              <div class="grid-tile-slot enemy-tile" data-cell="2,4"></div>
+              <div class="grid-tile-slot enemy-tile" data-cell="2,5"></div>
+            </div>
+          </div>
+
+          <!-- Redesigned D-Pad-Free Battle Deck Controls -->
+          <div class="battle-deck-controls-chassis">
+
+            <!-- Simulation Quick Triggers -->
+            <div class="battle-sim-trigger-strip">
+              <button class="sim-action-pill" id="sim-trigger-attack">&#9888; SIMULATE ENEMY ATTACK</button>
+              <button class="sim-action-pill" id="sim-swap-enemy">&#8646; SWAP: LACUNA BOSS</button>
+            </div>
+
+            <!-- The Main Action Cluster -->
+            <div class="deck-action-grid">
+
+              <!-- Left: Defensive Shield Parry & Buster -->
+              <div class="deck-group-left">
+                <button class="btn-shield-parry" id="btn-shield-parry">
+                  <span class="parry-main-txt">&#9670; PARRY</span>
+                  <span class="parry-sub-txt">TIMED SHIELD</span>
+                </button>
+                <button class="btn-pulse-buster" id="btn-pulse-buster">
+                  <div class="buster-charge-slider" id="buster-charge-slider"></div>
+                  <span>&bull; PULSE SHOT</span>
+                </button>
+              </div>
+
+              <!-- Center: Active Battle Chip -->
+              <div class="active-chip-holo-card" id="btn-chip-preview">
+                <div class="chip-art-window" id="chip-art-window"></div>
+                <div class="chip-callout-name">CANNON</div>
+                <div class="chip-callout-dmg">100 DMG</div>
+              </div>
+
+              <!-- Right: Cast Prompt & Order Deck -->
+              <div class="deck-group-right">
+                <button class="btn-cast-prompt" id="btn-cast-prompt">
+                  <span class="cast-main-txt">&#9650; CAST</span>
+                  <span class="cast-sub-txt">EXECUTE CHIP</span>
+                </button>
+                <button class="btn-open-deck" id="btn-open-deck">
+                  <span>QUEUE</span>
+                  <span class="deck-pill-count">3 CHIPS</span>
+                </button>
+              </div>
+
+            </div>
+          </div>
+
+        </section>
+
+        <!-- -----------------------------------------------------------
+             SCREEN 3: TALK // VISUAL NOVEL & CASE DOSSIER
+             ----------------------------------------------------------- -->
+        <section class="game-view-stage" id="stage-talk">
+          <div class="vn-dialogue-stage">
+            <div class="vn-character-focus">
+              <div class="vn-iris-sheet-img"></div>
+            </div>
+
+            <div class="vn-text-card">
+              <div class="vn-speaker-row">
+                <span class="vn-speaker-name">IRIS // NEURAL AGENT</span>
+                <span style="font-family:var(--font-mono); font-size:10px; color:var(--c-accent-primary);">VOICE SYNC: OK</span>
+              </div>
+              <div class="vn-dialogue-body" id="vn-typewriter-text">
+                "Operator, I analyzed the decrypted scrap from Sector 07. The Lacuna Singularity is warping the tensor boundary..."
+                <span class="vn-cursor-blink"></span>
+              </div>
+            </div>
+
+            <div class="vn-choice-options">
+              <button class="vn-choice-btn" data-vn="under">
+                <span>&gt;</span>
+                <span>"Tell me what caused the Sector 07 breach."</span>
+              </button>
+              <button class="vn-choice-btn" data-vn="pa">
+                <span>&gt;</span>
+                <span>"How do we trigger the Giga Cannon Program Advance?"</span>
+              </button>
+            </div>
+
+            <div class="dossier-scrap-box">
+              <div class="dossier-stamp-tape">RESTRICTED // 0x8F</div>
+              <div class="dossier-title">CASE LOG: THE FRACTURED CASCADE</div>
+              <div class="dossier-text">
+                "02:14 AM - Pulse spike in <span class="redact-bar">REDACTED</span>. Standard chips ricocheted off its barrier. Sequence Cannon + Sword + Recovery to overload its core..."
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- -----------------------------------------------------------
+             SCREEN 4: DECK // QUEUE REORDER & PROGRAM ADVANCE
+             ----------------------------------------------------------- -->
+        <section class="game-view-stage" id="stage-deck">
+          <div class="deck-stage-wrapper">
+            <!-- Program Advance Golden Impact Banner -->
+            <div class="pa-golden-banner" id="pa-banner-box">
+              <div class="pa-title-stack">
+                <span class="pa-sub-tag">&#9733; PROGRAM ADVANCE COMBINATION</span>
+                <span class="pa-hero-title">GIGA CANNON ACTIVE</span>
+              </div>
+              <span class="pa-stat-badge">400 DMG &bull; PIERCE</span>
+            </div>
+
+            <!-- Reorderable Battle Chips Column -->
+            <div class="reorder-chips-column">
+              <!-- Slot 1 -->
+              <div class="chip-queue-card combo-pa">
+                <div class="chip-queue-left">
+                  <div class="chip-order-num">1</div>
+                  <div class="chip-thumb-cell" style="background-position: 45.8% 0%;"></div>
+                  <div class="chip-name-meta">
+                    <span class="chip-name-txt">Cannon [A]</span>
+                    <span class="chip-desc-txt">Kinetic Blast &bull; 100 DMG</span>
+                  </div>
+                </div>
+                <span style="font-family:var(--font-mono); font-size:11px; color:var(--c-accent-primary); font-weight:800;">READY</span>
+              </div>
+
+              <!-- Slot 2 -->
+              <div class="chip-queue-card combo-pa">
+                <div class="chip-queue-left">
+                  <div class="chip-order-num">2</div>
+                  <div class="chip-thumb-cell" style="background-position: 10.2% 25.4%;"></div>
+                  <div class="chip-name-meta">
+                    <span class="chip-name-txt">Sword [B]</span>
+                    <span class="chip-desc-txt">Wide Slash &bull; 150 DMG</span>
+                  </div>
+                </div>
+                <span style="font-family:var(--font-mono); font-size:11px; color:var(--c-accent-primary); font-weight:800;">READY</span>
+              </div>
+
+              <!-- Slot 3 -->
+              <div class="chip-queue-card combo-pa">
+                <div class="chip-queue-left">
+                  <div class="chip-order-num">3</div>
+                  <div class="chip-thumb-cell" style="background-position: 76.4% 0%;"></div>
+                  <div class="chip-name-meta">
+                    <span class="chip-name-txt">Recovery [C]</span>
+                    <span class="chip-desc-txt">Heal Integrity &bull; +120 HP</span>
+                  </div>
+                </div>
+                <span style="font-family:var(--font-mono); font-size:11px; color:var(--c-accent-primary); font-weight:800;">READY</span>
+              </div>
+
+              <!-- Slot 4 -->
+              <div class="chip-queue-card">
+                <div class="chip-queue-left">
+                  <div class="chip-order-num">4</div>
+                  <div class="chip-thumb-cell" style="background-position: 86.6% 0%;"></div>
+                  <div class="chip-name-meta">
+                    <span class="chip-name-txt">Barrier [D]</span>
+                    <span class="chip-desc-txt">Energy Shield &bull; 1 Hit</span>
+                  </div>
+                </div>
+                <span style="font-family:var(--font-mono); font-size:11px; color:var(--c-text-muted); font-weight:800;">SUB</span>
+              </div>
+            </div>
+
+            <button class="btn-deck-confirm" id="btn-deck-confirm">
+              <span>RETURN TO COMBAT ARENA &rarr;</span>
+            </button>
+          </div>
+        </section>
+
+      </main>
+
+      <!-- =============================================================
+           MOBILE THUMB-FRIENDLY BOTTOM NAVIGATION DOCK
+           ============================================================= -->
+      <nav class="game-bottom-dock" id="bottom-dock">
+        <button class="dock-tab-btn active" data-tab="hub">
+          <span class="dock-icon">&#9632;</span>
+          <span>PET HUB</span>
+        </button>
+        <button class="dock-tab-btn" data-tab="battle">
+          <span class="dock-icon">&#9876;</span>
+          <span>ARENA</span>
+        </button>
+        <button class="dock-tab-btn" data-tab="talk">
+          <span class="dock-icon">&#9993;</span>
+          <span>TALK</span>
+        </button>
+        <button class="dock-tab-btn" data-tab="deck">
+          <span class="dock-icon">&#9776;</span>
+          <span>DECK</span>
+        </button>
+      </nav>
+
+    </div>
+
+  </div>
+
+  <!-- =============================================================
+       SYNTHETIC WEB AUDIO JUICE & GAME INTERACTIVITY
+       ============================================================= -->
+  <script>
+    (function () {
+      'use strict';
+
+      // -------------------------------------------------------------
+      // SYNTHETIC WEB AUDIO ENGINE WITH THEMED SOUND PROFILES
+      // -------------------------------------------------------------
+      let audioCtx = null;
+      let soundEnabled = true;
+
+      function getAudio() {
+        if (!audioCtx) {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          if (AudioContext) {
+            audioCtx = new AudioContext();
+          }
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+        return audioCtx;
+      }
+
+      function playSound(type) {
+        if (!soundEnabled) return;
+        try {
+          const ctx = getAudio();
+          if (!ctx) return;
+
+          const now = ctx.currentTime;
+          const currentTheme = state.theme;
+
+          if (type === 'click') {
+            if (currentTheme === 'one-bit') {
+              // Sharp 1-bit blip
+              const osc = ctx.createOscillator();
+              const gain = ctx.createGain();
+              osc.type = 'square';
+              osc.frequency.setValueAtTime(880, now);
+              gain.gain.setValueAtTime(0.1, now);
+              gain.gain.setValueAtTime(0, now + 0.03);
+              osc.connect(gain);
+              gain.connect(ctx.destination);
+              osc.start(now);
+              osc.stop(now + 0.03);
+            } else if (currentTheme === 'eva-mecha') {
+              // High-tech terminal chirp
+              const osc = ctx.createOscillator();
+              const gain = ctx.createGain();
+              osc.type = 'sawtooth';
+              osc.frequency.setValueAtTime(1200, now);
+              osc.frequency.setValueAtTime(1800, now + 0.02);
+              gain.gain.setValueAtTime(0.12, now);
+              gain.gain.exponentialRampToValueAtTime(0.01, now + 0.06);
+              osc.connect(gain);
+              gain.connect(ctx.destination);
+              osc.start(now);
+              osc.stop(now + 0.06);
+            } else {
+              // Standard mechanical pop
+              const osc = ctx.createOscillator();
+              const gain = ctx.createGain();
+              osc.type = 'triangle';
+              osc.frequency.setValueAtTime(600, now);
+              osc.frequency.exponentialRampToValueAtTime(120, now + 0.05);
+              gain.gain.setValueAtTime(0.15, now);
+              gain.gain.exponentialRampToValueAtTime(0.01, now + 0.05);
+              osc.connect(gain);
+              gain.connect(ctx.destination);
+              osc.start(now);
+              osc.stop(now + 0.05);
+            }
+          } else if (type === 'parry-success') {
+            if (currentTheme === 'one-bit') {
+              // Fast 8-bit chip arpeggio
+              [440, 660, 880, 1320].forEach((freq, idx) => {
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(freq, now + idx * 0.04);
+                gain.gain.setValueAtTime(0.18, now + idx * 0.04);
+                gain.gain.setValueAtTime(0, now + (idx + 1) * 0.04);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(now + idx * 0.04);
+                osc.stop(now + (idx + 1) * 0.04);
+              });
+            } else if (currentTheme === 'synthwave') {
+              // FM brass chord
+              [523.25, 659.25, 783.99, 1046.5].forEach(freq => {
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(freq, now);
+                gain.gain.setValueAtTime(0.12, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.4);
+              });
+            } else {
+              // High metallic clang + chime
+              const osc1 = ctx.createOscillator();
+              const osc2 = ctx.createOscillator();
+              const gain = ctx.createGain();
+              osc1.type = 'sawtooth';
+              osc2.type = 'sine';
+              osc1.frequency.setValueAtTime(1100, now);
+              osc2.frequency.setValueAtTime(1760, now);
+              gain.gain.setValueAtTime(0.35, now);
+              gain.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
+              osc1.connect(gain);
+              osc2.connect(gain);
+              gain.connect(ctx.destination);
+              osc1.start(now);
+              osc2.start(now);
+              osc1.stop(now + 0.35);
+              osc2.stop(now + 0.35);
+            }
+          } else if (type === 'hit-danger') {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(150, now);
+            osc.frequency.exponentialRampToValueAtTime(40, now + 0.2);
+            gain.gain.setValueAtTime(0.3, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.2);
+          } else if (type === 'charge') {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(220, now);
+            osc.frequency.linearRampToValueAtTime(880, now + 0.2);
+            gain.gain.setValueAtTime(0.12, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.2);
+          }
+        } catch (e) {}
+      }
+
+      // -------------------------------------------------------------
+      // STATE MANAGEMENT
+      // -------------------------------------------------------------
+      const state = {
+        theme: 'hyper-pop',
+        currentTab: 'hub',
+        isBoss: false,
+        enemyType: 'mothball',
+        playerHp: 480,
+        playerMaxHp: 500,
+        enemyHp: 650,
+        enemyMaxHp: 800,
+        parryActive: false,
+        parryWindowOpen: false
+      };
+
+      // -------------------------------------------------------------
+      // DOM REFS
+      // -------------------------------------------------------------
+      const body = document.body;
+      const gameRoot = document.getElementById('game-root');
+      const styleDialTrigger = document.getElementById('style-dial-trigger');
+      const activeStyleLabel = document.getElementById('active-style-label');
+      const styleDrawer = document.getElementById('style-drawer');
+      const drawerClose = document.getElementById('drawer-close');
+      const btnSoundToggle = document.getElementById('btn-sound-toggle');
+      const combatToast = document.getElementById('combat-toast');
+      const bottomDock = document.getElementById('bottom-dock');
+
+      // Screens
+      const stages = {
+        hub: document.getElementById('stage-hub'),
+        battle: document.getElementById('stage-battle'),
+        talk: document.getElementById('stage-talk'),
+        deck: document.getElementById('stage-deck')
+      };
+
+      // Battle Refs
+      const battleArenaArt = document.getElementById('battle-arena-art');
+      const parryWarningBanner = document.getElementById('parry-warning-banner');
+      const parryBeamRunner = document.getElementById('parry-beam-runner');
+      const targetRing3d = document.getElementById('target-ring-3d');
+      const gridEnemySprite = document.getElementById('grid-enemy-sprite');
+      const enemyNameVal = document.getElementById('enemy-name-val');
+      const enemyHpVal = document.getElementById('enemy-hp-val');
+      const enemyHpBar = document.getElementById('enemy-hp-bar');
+      const playerHpVal = document.getElementById('player-hp-val');
+      const playerHpBar = document.getElementById('player-hp-bar');
+      const busterChargeSlider = document.getElementById('buster-charge-slider');
+
+      // -------------------------------------------------------------
+      // STYLE DIAL / THEME SWITCHER (8 STYLES)
+      // -------------------------------------------------------------
+      styleDialTrigger.addEventListener('click', () => {
+        playSound('click');
+        styleDrawer.classList.toggle('open');
+      });
+
+      drawerClose.addEventListener('click', () => {
+        playSound('click');
+        styleDrawer.classList.remove('open');
+      });
+
+      document.querySelectorAll('.theme-card-pick').forEach(card => {
+        card.addEventListener('click', () => {
+          const chosen = card.getAttribute('data-theme');
+          setTheme(chosen);
+          playSound('click');
+          styleDrawer.classList.remove('open');
+        });
+      });
+
+      function setTheme(theme) {
+        state.theme = theme;
+        body.className = `theme-${theme}`;
+
+        document.querySelectorAll('.theme-card-pick').forEach(c => {
+          c.classList.toggle('active', c.getAttribute('data-theme') === theme);
+        });
+
+        const names = {
+          'hyper-pop': 'HYPER-POP',
+          'tactical-rig': 'TACTICAL RIG',
+          'neo-pet': 'NEO-PET',
+          'void-archive': 'VOID ARCHIVE',
+          'acid-rave': 'ACID RAVE',
+          'one-bit': '1-BIT PUNK',
+          'eva-mecha': 'EVA MECHA',
+          'synthwave': 'SYNTHWAVE'
+        };
+        activeStyleLabel.textContent = names[theme] || theme.toUpperCase();
+        showToast(`THEME: ${names[theme]}`);
+      }
+
+      // Audio Toggle
+      btnSoundToggle.addEventListener('click', () => {
+        soundEnabled = !soundEnabled;
+        btnSoundToggle.textContent = soundEnabled ? 'AUDIO: ON \uD83D\uDD0A' : 'AUDIO: OFF \uD83D\uDD07';
+        playSound('click');
+      });
+
+      // -------------------------------------------------------------
+      // TAB NAVIGATION
+      // -------------------------------------------------------------
+      const dockTabs = document.querySelectorAll('.dock-tab-btn');
+      dockTabs.forEach(tab => {
+        tab.addEventListener('click', () => {
+          const target = tab.getAttribute('data-tab');
+          setTab(target);
+          playSound('click');
+        });
+      });
+
+      function setTab(tabName) {
+        state.currentTab = tabName;
+        Object.keys(stages).forEach(k => {
+          if (stages[k]) stages[k].classList.toggle('active-stage', k === tabName);
+        });
+        dockTabs.forEach(b => {
+          b.classList.toggle('active', b.getAttribute('data-tab') === tabName);
+        });
+
+        if (tabName === 'battle') {
+          bottomDock.style.display = 'none';
+        } else {
+          bottomDock.style.display = 'grid';
+        }
+      }
+
+      // Hub Port-in CTA
+      document.getElementById('btn-hub-portin').addEventListener('click', () => {
+        playSound('charge');
+        setTab('battle');
+        showToast('PORTING IN TO ARENA...');
+      });
+
+      // Battle Pause
+      document.getElementById('battle-pause').addEventListener('click', () => {
+        playSound('click');
+        setTab('hub');
+        showToast('PAUSED &bull; RETURNED TO HUB');
+      });
+
+      // Deck to Battle
+      document.getElementById('btn-open-deck').addEventListener('click', () => {
+        playSound('click');
+        setTab('deck');
+      });
+      document.getElementById('btn-deck-confirm').addEventListener('click', () => {
+        playSound('click');
+        setTab('battle');
+      });
+
+      // -------------------------------------------------------------
+      // PARRY SYSTEM & TIMING SIMULATOR
+      // -------------------------------------------------------------
+      const simTriggerAttack = document.getElementById('sim-trigger-attack');
+      simTriggerAttack.addEventListener('click', triggerIncomingAttack);
+
+      window.addEventListener('keydown', (e) => {
+        if (e.code === 'Space' && !e.repeat) {
+          e.preventDefault();
+          if (state.currentTab === 'battle') {
+            if (state.parryActive) {
+              executeParryDefense();
+            } else {
+              triggerIncomingAttack();
+            }
+          }
+        }
+      });
+
+      function triggerIncomingAttack() {
+        if (state.currentTab !== 'battle') setTab('battle');
+        if (state.parryActive) return;
+
+        state.parryActive = true;
+        state.parryWindowOpen = false;
+
+        parryWarningBanner.classList.add('active');
+        targetRing3d.classList.add('contracting');
+        parryBeamRunner.style.transition = 'none';
+        parryBeamRunner.style.width = '0%';
+
+        const duration = 1200;
+        const startTime = performance.now();
+
+        function step(now) {
+          const elapsed = now - startTime;
+          const progress = Math.min(elapsed / duration, 1);
+          parryBeamRunner.style.width = `${progress * 100}%`;
+
+          // Sweet-spot is 70% to 92%
+          if (progress >= 0.70 && progress <= 0.92) {
+            state.parryWindowOpen = true;
+          } else if (progress > 0.92) {
+            state.parryWindowOpen = false;
+          }
+
+          if (progress < 1 && state.parryActive) {
+            requestAnimationFrame(step);
+          } else if (progress >= 1 && state.parryActive) {
+            finishAttackMissed();
+          }
+        }
+
+        requestAnimationFrame(step);
+      }
+
+      function executeParryDefense() {
+        if (!state.parryActive) {
+          playSound('click');
+          showToast('PARRY READY // NO INCOMING ATTACK');
+          return;
+        }
+
+        if (state.parryWindowOpen) {
+          // PERFECT PARRY SUCCESS!
+          state.parryActive = false;
+          state.parryWindowOpen = false;
+          parryWarningBanner.classList.remove('active');
+          targetRing3d.classList.remove('contracting');
+          parryBeamRunner.style.width = '0%';
+
+          playSound('parry-success');
+
+          // Deal Counter Damage
+          state.enemyHp = Math.max(state.enemyHp - 160, 0);
+          enemyHpVal.textContent = `${state.enemyHp}/${state.enemyMaxHp}`;
+          enemyHpBar.style.width = `${(state.enemyHp / state.enemyMaxHp) * 100}%`;
+
+          flashScreenEffect();
+          showToast('\u2605 PERFECT PARRY! +COUNTER CHIP (160 DMG)');
+        } else {
+          finishAttackMissed();
+        }
+      }
+
+      function finishAttackMissed() {
+        state.parryActive = false;
+        state.parryWindowOpen = false;
+        parryWarningBanner.classList.remove('active');
+        targetRing3d.classList.remove('contracting');
+        parryBeamRunner.style.width = '0%';
+
+        playSound('hit-danger');
+
+        state.playerHp = Math.max(state.playerHp - 80, 0);
+        playerHpVal.textContent = `${state.playerHp}/${state.playerMaxHp}`;
+        playerHpBar.style.width = `${(state.playerHp / state.playerMaxHp) * 100}%`;
+
+        shakeScreenEffect();
+        showToast('PARRY MISSED! -80 HP TAKEN', true);
+      }
+
+      document.getElementById('btn-shield-parry').addEventListener('click', executeParryDefense);
+
+      // Buster Charge & Fire
+      let busterTimer = null;
+      let busterCharge = 0;
+      const btnBuster = document.getElementById('btn-pulse-buster');
+
+      btnBuster.addEventListener('mousedown', startBusterCharge);
+      btnBuster.addEventListener('touchstart', startBusterCharge);
+      window.addEventListener('mouseup', releaseBuster);
+      window.addEventListener('touchend', releaseBuster);
+
+      function startBusterCharge() {
+        busterCharge = 0;
+        busterTimer = setInterval(() => {
+          busterCharge = Math.min(busterCharge + 15, 100);
+          busterChargeSlider.style.width = `${busterCharge}%`;
+          if (busterCharge % 30 === 0) playSound('charge');
+        }, 80);
+      }
+
+      function releaseBuster() {
+        if (!busterTimer) return;
+        clearInterval(busterTimer);
+        busterTimer = null;
+        if (busterCharge >= 80) {
+          playSound('parry-success');
+          state.enemyHp = Math.max(state.enemyHp - 90, 0);
+          showToast('CHARGED BUSTER BLAST! 90 DMG');
+        } else {
+          playSound('click');
+          state.enemyHp = Math.max(state.enemyHp - 25, 0);
+          showToast('PULSE SHOT &bull; 25 DMG');
+        }
+        enemyHpVal.textContent = `${state.enemyHp}/${state.enemyMaxHp}`;
+        enemyHpBar.style.width = `${(state.enemyHp / state.enemyMaxHp) * 100}%`;
+        busterChargeSlider.style.width = '0%';
+      }
+
+      // Cast Prompt Button
+      document.getElementById('btn-cast-prompt').addEventListener('click', () => {
+        playSound('parry-success');
+        state.enemyHp = Math.max(state.enemyHp - 100, 0);
+        enemyHpVal.textContent = `${state.enemyHp}/${state.enemyMaxHp}`;
+        enemyHpBar.style.width = `${(state.enemyHp / state.enemyMaxHp) * 100}%`;
+        showToast('CAST: CANNON (100 DMG) FIRED!');
+      });
+
+      // Swap Arena Background & Boss
+      const btnSwapEnemy = document.getElementById('sim-swap-enemy');
+      btnSwapEnemy.addEventListener('click', () => {
+        playSound('click');
+        if (state.enemyType === 'mothball') {
+          state.enemyType = 'lacuna';
+          gridEnemySprite.className = 'enemy-battle-sprite lacuna';
+          enemyNameVal.textContent = 'LACUNA CORE';
+          btnSwapEnemy.innerHTML = '&#8646; SWAP: MOTHBALL';
+          state.enemyHp = 1200;
+          state.enemyMaxHp = 1200;
+        } else {
+          state.enemyType = 'mothball';
+          gridEnemySprite.className = 'enemy-battle-sprite';
+          enemyNameVal.textContent = 'MOTHBALL';
+          btnSwapEnemy.innerHTML = '&#8646; SWAP: LACUNA BOSS';
+          state.enemyHp = 650;
+          state.enemyMaxHp = 800;
+        }
+        enemyHpVal.textContent = `${state.enemyHp}/${state.enemyMaxHp}`;
+        enemyHpBar.style.width = `${(state.enemyHp / state.enemyMaxHp) * 100}%`;
+        showToast(`ENEMY: ${enemyNameVal.textContent}`);
+      });
+
+      document.getElementById('battle-boss-toggle').addEventListener('click', () => {
+        playSound('click');
+        state.isBoss = !state.isBoss;
+        battleArenaArt.className = `arena-art-layer ${state.isBoss ? 'boss' : 'normal'}`;
+        showToast(state.isBoss ? 'ARENA: LACUNA SINGULARITY' : 'ARENA: UNDERNET GRID');
+      });
+
+      // Move Iris on Grid Tile Tap
+      document.querySelectorAll('.grid-tile-slot.player-tile').forEach(tile => {
+        tile.addEventListener('click', () => {
+          const iris = document.getElementById('grid-iris-sprite');
+          tile.appendChild(iris);
+          playSound('click');
+          showToast(`IRIS &rarr; CELL [${tile.getAttribute('data-cell')}]`);
+        });
+      });
+
+      // -------------------------------------------------------------
+      // PET COMPANION INTERACTIONS
+      // -------------------------------------------------------------
+      const heroCompanion = document.getElementById('hero-companion');
+      const heroIris = document.getElementById('hero-iris');
+      const hubSpeechTxt = document.getElementById('hub-speech-txt');
+      const hubMoodTag = document.getElementById('hub-mood-tag');
+
+      const pokeLines = [
+        '"Hehe, that tickles, Operator!"',
+        '"Neural synchronization is at 100% capacity."',
+        '"Ready whenever you are to test the grid."',
+        '"Today\'s goal: complete the shader compile task!"'
+      ];
+      let pokeCount = 0;
+
+      function pokeIris() {
+        playSound('charge');
+        heroIris.classList.remove('poked');
+        void heroIris.offsetWidth;
+        heroIris.classList.add('poked');
+        hubSpeechTxt.innerHTML = pokeLines[pokeCount % pokeLines.length];
+        pokeCount++;
+        hubMoodTag.innerHTML = '&bull; STATUS: HAPPY';
+        showToast('IRIS: Neural Affinity +10');
+      }
+
+      heroCompanion.addEventListener('click', pokeIris);
+      document.getElementById('pet-btn-poke').addEventListener('click', (e) => {
+        e.stopPropagation();
+        pokeIris();
+      });
+
+      document.getElementById('pet-btn-talk').addEventListener('click', () => {
+        playSound('click');
+        setTab('talk');
+      });
+
+      document.getElementById('pet-btn-snack').addEventListener('click', () => {
+        playSound('parry-success');
+        hubSpeechTxt.innerHTML = '"Mmm! Memory byte snack! Integrity recovered +20 HP."';
+        state.playerHp = Math.min(state.playerHp + 20, state.playerMaxHp);
+        playerHpVal.textContent = `${state.playerHp}/${state.playerMaxHp}`;
+        playerHpBar.style.width = `${(state.playerHp / state.playerMaxHp) * 100}%`;
+        showToast('MEMORY SNACK: +20 HP');
+      });
+
+      document.getElementById('pet-btn-scan').addEventListener('click', () => {
+        playSound('charge');
+        hubSpeechTxt.innerHTML = '"Scanning Sector 07... 1 hostile Singularity signature detected!"';
+        showToast('SCAN: Lacuna Singularity Detected');
+      });
+
+      // Dialogue Choices
+      const vnTypewriterText = document.getElementById('vn-typewriter-text');
+      document.querySelectorAll('.vn-choice-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          playSound('click');
+          const type = btn.getAttribute('data-vn');
+          let text = '';
+          if (type === 'under') {
+            text = '"Sector 07 was sealed during the Great Cascade. Hostile malware mutated into singularity cores there."';
+          } else if (type === 'pa') {
+            text = '"Giga Cannon requires Cannon [A], Sword [B], and Recovery [C] in that exact order. It cuts straight through armor!"';
+          }
+          vnTypewriterText.innerHTML = `${text}<span class="vn-cursor-blink"></span>`;
+        });
+      });
+
+      // -------------------------------------------------------------
+      // SCREEN SHAKE & FLASH EFFECTS
+      // -------------------------------------------------------------
+      let toastTimer = null;
+      function showToast(msg, isDanger = false) {
+        combatToast.textContent = msg;
+        combatToast.className = `game-impact-toast show ${isDanger ? 'danger' : ''}`;
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          combatToast.className = 'game-impact-toast';
+        }, 1800);
+      }
+
+      function shakeScreenEffect() {
+        gameRoot.style.transform = 'translate(6px, -4px)';
+        setTimeout(() => { gameRoot.style.transform = 'translate(-6px, 4px)'; }, 40);
+        setTimeout(() => { gameRoot.style.transform = 'translate(4px, -2px)'; }, 80);
+        setTimeout(() => { gameRoot.style.transform = 'none'; }, 120);
+      }
+
+      function flashScreenEffect() {
+        gameRoot.style.boxShadow = '0 0 60px var(--c-accent-cyan)';
+        setTimeout(() => { gameRoot.style.boxShadow = ''; }, 250);
+      }
+
+    })();
+  </script>
+</body>
+</html>

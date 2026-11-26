@@ -168,37 +168,130 @@ theme_override_constants/h_separation = 8
 theme_override_constants/v_separation = 8
 columns = 2
 
-[node name="ThemeCyan" type="Button" parent="CenterContainer/PanelContainer/Margin/VBox/Scroll/ContentVBox/ThemeGrid"]
+[node name="ThemeHyperPop" type="Button" parent="CenterContainer/PanelContainer/Margin/VBox/Scroll/ContentVBox/ThemeGrid"]
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.2, 0.85, 1, 1)
+theme_override_colors/font_color = Color(1, 0.9, 0, 1)
 theme_override_font_sizes/font_size = 12
-text = "🌐 Cyan Cyber"
+text = "⚡ HYPER-POP"
 
-[node name="ThemeCrimson" type="Button" parent="CenterContainer/PanelContainer/Margin/VBox/Scroll/ContentVBox/ThemeGrid"]
+[node name="ThemeAcidRave" type="Button" parent="CenterContainer/PanelContainer/Margin/VBox/Scroll/ContentVBox/ThemeGrid"]
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(1, 0.28, 0.35, 1)
+theme_override_colors/font_color = Color(0, 1, 0.4, 1)
 theme_override_font_sizes/font_size = 12
-text = "🔴 Crimson Blaze"
+text = "☣️ ACID RAVE"
 
-[node name="ThemeUndernet" type="Button" parent="CenterContainer/PanelContainer/Margin/VBox/Scroll/ContentVBox/ThemeGrid"]
+[node name="ThemeSynthwave" type="Button" parent="CenterContainer/PanelContainer/Margin/VBox/Scroll/ContentVBox/ThemeGrid"]
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.7, 0.35, 1, 1)
+theme_override_colors/font_color = Color(1, 0, 0.5, 1)
 theme_override_font_sizes/font_size = 12
-text = "🟣 Undernet Void"
+text = "🌆 SYNTHWAVE"
 
-[node name="ThemeGold" type="Button" parent="CenterContainer/PanelContainer/Margin/VBox/Scroll/ContentVBox/ThemeGrid"]
+[node name="ThemeNeoPet" type="Button" parent="CenterContainer/PanelContainer/Margin/VBox/Scroll/ContentVBox/ThemeGrid"]
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(1, 0.82, 0.15, 1)
+theme_override_colors/font_color = Color(0, 0.9, 1, 1)
 theme_override_font_sizes/font_size = 12
-text = "🟡 Solar Gold"
+text = "🌐 NEO-PET"
+
+[node name="ThemeTactical" type="Button" parent="CenterContainer/PanelContainer/Margin/VBox/Scroll/ContentVBox/ThemeGrid"]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1, 0.624, 0.039, 1)
+theme_override_font_sizes/font_size = 12
+text = "🎯 TACTICAL RIG"
+
+[node name="ThemeEva" type="Button" parent="CenterContainer/PanelContainer/Margin/VBox/Scroll/ContentVBox/ThemeGrid"]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1, 0.231, 0, 1)
+theme_override_font_sizes/font_size = 12
+text = "⚠️ EVA MECHA"
+
+[node name="ThemeOneBit" type="Button" parent="CenterContainer/PanelContainer/Margin/VBox/Scroll/ContentVBox/ThemeGrid"]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.878, 0.922, 0.835, 1)
+theme_override_font_sizes/font_size = 12
+text = "📟 1-BIT PUNK"
+
+[node name="ThemeVoid" type="Button" parent="CenterContainer/PanelContainer/Margin/VBox/Scroll/ContentVBox/ThemeGrid"]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1, 0.702, 0, 1)
+theme_override_font_sizes/font_size = 12
+text = "🌌 VOID ARCHIVE"
+
+[node name="HSepUpdate" type="HSeparator" parent="CenterContainer/PanelContainer/Margin/VBox/Scroll/ContentVBox"]
+layout_mode = 2
+
+[node name="UpdateHdr" type="Label" parent="CenterContainer/PanelContainer/Margin/VBox/Scroll/ContentVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.85, 0.2, 1)
+theme_override_font_sizes/font_size = 13
+text = "🚀 APP UPDATE & FIRMWARE"
+
+[node name="UpdateInfoVBox" type="VBoxContainer" parent="CenterContainer/PanelContainer/Margin/VBox/Scroll/ContentVBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="VersionHBox" type="HBoxContainer" parent="CenterContainer/PanelContainer/Margin/VBox/Scroll/ContentVBox/UpdateInfoVBox"]
+layout_mode = 2
+
+[node name="InstalledVerLabel" type="Label" parent="CenterContainer/PanelContainer/Margin/VBox/Scroll/ContentVBox/UpdateInfoVBox/VersionHBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.75, 0.88, 1, 1)
+theme_override_font_sizes/font_size = 12
+text = "Current: v1.0 (Build 1)"
+
+[node name="ServerHostLabel" type="Label" parent="CenterContainer/PanelContainer/Margin/VBox/Scroll/ContentVBox/UpdateInfoVBox/VersionHBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.5, 0.7, 0.9, 0.8)
+theme_override_font_sizes/font_size = 10
+text = "100.93.198.40:8090"
+
+[node name="CheckUpdateBtn" type="Button" parent="CenterContainer/PanelContainer/Margin/VBox/Scroll/ContentVBox/UpdateInfoVBox"]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.2, 0.9, 1, 1)
+theme_override_font_sizes/font_size = 12
+text = "🔍 CHECK FOR UPDATES"
+
+[node name="UpdateStatusLabel" type="Label" parent="CenterContainer/PanelContainer/Margin/VBox/Scroll/ContentVBox/UpdateInfoVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.85, 0.88, 0.92, 1)
+theme_override_font_sizes/font_size = 11
+text = "Tap to check for a new version."
+autowrap_mode = 2
+
+[node name="UpdateNotesLabel" type="Label" parent="CenterContainer/PanelContainer/Margin/VBox/Scroll/ContentVBox/UpdateInfoVBox"]
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.9, 0.4, 1)
+theme_override_font_sizes/font_size = 11
+autowrap_mode = 2
+
+[node name="UpdateActionBtn" type="Button" parent="CenterContainer/PanelContainer/Margin/VBox/Scroll/ContentVBox/UpdateInfoVBox"]
+visible = false
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.1, 1, 0.4, 1)
+theme_override_font_sizes/font_size = 12
+text = "📥 DOWNLOAD & INSTALL APK"
+
+[node name="HSep3" type="HSeparator" parent="CenterContainer/PanelContainer/Margin/VBox/Scroll/ContentVBox"]
+layout_mode = 2
 
 [node name="SetupHdr" type="Label" parent="CenterContainer/PanelContainer/Margin/VBox/Scroll/ContentVBox"]
 layout_mode = 2
@@ -211,4 +304,7 @@ custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_font_sizes/font_size = 12
-text = "🔄 RE-CALIBRATE / REDESIGN PET AVATAR"
+text = "🎨 EDIT LOOK"
+
+[node name="UpdateHttpRequest" type="HTTPRequest" parent="."]
+timeout = 10.0

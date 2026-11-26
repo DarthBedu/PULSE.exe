@@ -7,7 +7,26 @@ const FALLBACK_SAVE_PATH: String = "res://battlenet_save_v3.json"
 func _ready() -> void:
 	load_game()
 
+## Set while the game is being reset, so nothing writes the old progress back.
+var saves_blocked: bool = false
+
+## Erase all progress (save file and cached hero art). The AI model files are not touched.
+## The caller should close the app afterwards; the next start is a true first boot.
+func wipe_progress() -> void:
+	saves_blocked = true
+	if FileAccess.file_exists(SAVE_PATH):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH))
+	var cache_dir := "user://hero_cache"
+	if DirAccess.dir_exists_absolute(cache_dir):
+		var d := DirAccess.open(cache_dir)
+		if d:
+			for f in d.get_files():
+				DirAccess.remove_absolute(ProjectSettings.globalize_path(cache_dir + "/" + f))
+	print("[SaveManager] Progress wiped (reset game).")
+
 func save_game() -> bool:
+	if saves_blocked:
+		return false
 	var data = {
 		"version": 3,
 		"hero": Global.persona_name,
@@ -47,7 +66,8 @@ func save_game() -> bool:
 		"battery_saver": Global.battery_saver,
 		"sfx_volume": Global.sfx_volume,
 		"sfx_enabled": SoundManager.sfx_enabled,
-		"chirp_enabled": Global.chirp_enabled
+		"chirp_enabled": Global.chirp_enabled,
+		"battle_tips_enabled": Global.battle_tips_enabled
 	}
 	var file = FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if not file:
@@ -151,6 +171,8 @@ func load_game() -> bool:
 		Global.theme_id = str(data["theme_id"])
 	if data.has("encounters_enabled"):
 		Global.encounters_enabled = bool(data["encounters_enabled"])
+	if data.has("battle_tips_enabled"):
+		Global.battle_tips_enabled = bool(data["battle_tips_enabled"])
 	if data.has("battery_saver"):
 		Global.battery_saver = bool(data["battery_saver"])
 		OS.low_processor_usage_mode = Global.battery_saver

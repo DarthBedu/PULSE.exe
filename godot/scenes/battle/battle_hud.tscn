@@ -70,6 +70,27 @@ corner_radius_bottom_left = 8
 shadow_color = Color(0, 0.4, 0.8, 0.25)
 shadow_size = 4
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_holo_card"]
+bg_color = Color(0.04, 0.08, 0.16, 0.96)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.2, 0.85, 1, 0.95)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+shadow_color = Color(0, 0.8, 1, 0.3)
+shadow_size = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_enemy_fill"]
+bg_color = Color(1, 0.28, 0.2, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_guard_btn"]
 bg_color = Color(0.05, 0.16, 0.24, 0.96)
 border_width_left = 2
@@ -264,7 +285,7 @@ render_target_update_mode = 2
 [node name="Arena25D" parent="RootVBox/ViewportContainer/SubViewport" unique_id=813870062 instance=ExtResource("2_arena3d")]
 
 [node name="StatusStrip" type="Panel" parent="RootVBox" unique_id=1326273678]
-custom_minimum_size = Vector2(0, 34)
+custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_top")
 
@@ -273,27 +294,27 @@ layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 10.0
+offset_left = 8.0
 offset_top = 2.0
-offset_right = -10.0
+offset_right = -8.0
 offset_bottom = -2.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 16
 
 [node name="PlayerHpContainer" type="HBoxContainer" parent="RootVBox/StatusStrip/HBox" unique_id=752824069]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 6
+theme_override_constants/separation = 4
 
 [node name="HpLbl" type="Label" parent="RootVBox/StatusStrip/HBox/PlayerHpContainer" unique_id=1615193645]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.2, 0.9, 0.5, 1)
 theme_override_font_sizes/font_size = 11
-text = "HP:"
+text = "NOVA:"
 
 [node name="HpBar" type="ProgressBar" parent="RootVBox/StatusStrip/HBox/PlayerHpContainer" unique_id=2063063619]
-custom_minimum_size = Vector2(60, 14)
+custom_minimum_size = Vector2(50, 14)
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
@@ -308,7 +329,7 @@ text = "100/100"
 
 [node name="ThreatBadge" type="Panel" parent="RootVBox/StatusStrip/HBox" unique_id=777015498]
 visible = false
-custom_minimum_size = Vector2(150, 28)
+custom_minimum_size = Vector2(100, 26)
 layout_mode = 2
 size_flags_vertical = 4
 theme_override_styles/panel = SubResource("StyleBoxFlat_threat")
@@ -317,13 +338,13 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_threat")
 layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
-offset_left = 4.0
+offset_left = 2.0
 offset_top = 1.0
-offset_right = -4.0
-offset_bottom = 20.0
+offset_right = -2.0
+offset_bottom = 18.0
 grow_horizontal = 2
 theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_font_sizes/font_size = 11
+theme_override_font_sizes/font_size = 10
 text = "! RAM 1.3s"
 horizontal_alignment = 1
 
@@ -334,77 +355,156 @@ anchors_preset = 12
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 4.0
-offset_top = -6.0
-offset_right = -4.0
-offset_bottom = -2.0
+offset_left = 2.0
+offset_top = -5.0
+offset_right = -2.0
+offset_bottom = -1.0
 grow_horizontal = 2
 grow_vertical = 0
 value = 100.0
 show_percentage = false
 
+[node name="EnemyHpContainer" type="HBoxContainer" parent="RootVBox/StatusStrip/HBox" unique_id=752824070]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 4
+alignment = 2
+
+[node name="EnemyHpText" type="Label" parent="RootVBox/StatusStrip/HBox/EnemyHpContainer" unique_id=502548574]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.45, 0.35, 1)
+theme_override_font_sizes/font_size = 11
+text = "80/80"
+
+[node name="EnemyHpBar" type="ProgressBar" parent="RootVBox/StatusStrip/HBox/EnemyHpContainer" unique_id=2063063620]
+custom_minimum_size = Vector2(50, 14)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_styles/fill = SubResource("StyleBoxFlat_enemy_fill")
+value = 100.0
+show_percentage = false
+
+[node name="EnemyNameLbl" type="Label" parent="RootVBox/StatusStrip/HBox/EnemyHpContainer" unique_id=1615193646]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.38, 0.28, 1)
+theme_override_font_sizes/font_size = 11
+text = ":ENEMY"
+
 [node name="Controls" type="Panel" parent="RootVBox" unique_id=1815042801]
-custom_minimum_size = Vector2(0, 170)
+custom_minimum_size = Vector2(0, 178)
 layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_top")
 
-[node name="DeckVBox" type="VBoxContainer" parent="RootVBox/Controls" unique_id=142857202]
+[node name="DeckHBox" type="HBoxContainer" parent="RootVBox/Controls" unique_id=142857202]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 12.0
-offset_top = 10.0
-offset_right = -12.0
-offset_bottom = -10.0
+offset_left = 8.0
+offset_top = 8.0
+offset_right = -8.0
+offset_bottom = -8.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/separation = 16
+theme_override_constants/separation = 8
 
-[node name="PromptRow" type="HBoxContainer" parent="RootVBox/Controls/DeckVBox" unique_id=142857203]
-custom_minimum_size = Vector2(0, 62)
-layout_mode = 2
-theme_override_constants/separation = 10
-
-[node name="CastPromptBtn" type="Button" parent="RootVBox/Controls/DeckVBox/PromptRow" unique_id=142857104]
-custom_minimum_size = Vector2(220, 62)
+[node name="LeftWing" type="VBoxContainer" parent="RootVBox/Controls/DeckHBox" unique_id=142857204]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
+theme_override_constants/separation = 8
 
-[node name="OrderBtn" type="Button" parent="RootVBox/Controls/DeckVBox/PromptRow" unique_id=649206221]
-custom_minimum_size = Vector2(112, 62)
-layout_mode = 2
-theme_override_colors/font_color = Color(0.35, 0.95, 1, 1)
-theme_override_font_sizes/font_size = 12
-theme_override_styles/normal = SubResource("StyleBoxFlat_order_btn")
-text = "◀ ORDER
-DECK"
-
-[node name="CombatRow" type="HBoxContainer" parent="RootVBox/Controls/DeckVBox" unique_id=142857204]
-custom_minimum_size = Vector2(0, 72)
-layout_mode = 2
-theme_override_constants/separation = 14
-
-[node name="GuardBtn" type="Button" parent="RootVBox/Controls/DeckVBox/CombatRow" unique_id=1277188617]
-custom_minimum_size = Vector2(140, 72)
+[node name="GuardBtn" type="Button" parent="RootVBox/Controls/DeckHBox/LeftWing" unique_id=1277188617]
+custom_minimum_size = Vector2(0, 76)
 layout_mode = 2
 size_flags_horizontal = 3
+size_flags_vertical = 3
 theme_override_colors/font_color = Color(0.85, 1, 0.96, 1)
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 13
 theme_override_styles/normal = SubResource("StyleBoxFlat_guard_btn")
-text = "PARRY
-SHIELD"
+text = "◆ PARRY
+TIMED SHIELD"
 
-[node name="ShootBtn" type="Button" parent="RootVBox/Controls/DeckVBox/CombatRow" unique_id=1042748132]
-custom_minimum_size = Vector2(140, 72)
+[node name="ShootBtn" type="Button" parent="RootVBox/Controls/DeckHBox/LeftWing" unique_id=1042748132]
+custom_minimum_size = Vector2(0, 76)
 layout_mode = 2
 size_flags_horizontal = 3
+size_flags_vertical = 3
 theme_override_colors/font_color = Color(0.88, 0.96, 1, 1)
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 13
 theme_override_styles/normal = SubResource("StyleBoxFlat_shoot_btn")
-text = "PULSE
-SHOT"
+text = "• PULSE SHOT
+PULSE CHARGE"
+
+[node name="CenterHoloCard" type="PanelContainer" parent="RootVBox/Controls/DeckHBox" unique_id=142857208]
+custom_minimum_size = Vector2(104, 160)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_holo_card")
+
+[node name="CardVBox" type="VBoxContainer" parent="RootVBox/Controls/DeckHBox/CenterHoloCard" unique_id=142857209]
+layout_mode = 2
+theme_override_constants/separation = 4
+alignment = 1
+
+[node name="HoloTag" type="Label" parent="RootVBox/Controls/DeckHBox/CenterHoloCard/CardVBox" unique_id=142857210]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.2, 0.9, 1, 1)
+theme_override_font_sizes/font_size = 10
+text = "[STRIKE]"
+horizontal_alignment = 1
+
+[node name="HoloArt" type="TextureRect" parent="RootVBox/Controls/DeckHBox/CenterHoloCard/CardVBox" unique_id=142857211]
+custom_minimum_size = Vector2(44, 44)
+layout_mode = 2
+size_flags_horizontal = 4
+expand_mode = 1
+stretch_mode = 5
+
+[node name="HoloName" type="Label" parent="RootVBox/Controls/DeckHBox/CenterHoloCard/CardVBox" unique_id=142857212]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 12
+text = "CANNON"
+horizontal_alignment = 1
+clip_text = true
+
+[node name="HoloDmg" type="Label" parent="RootVBox/Controls/DeckHBox/CenterHoloCard/CardVBox" unique_id=142857213]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.85, 0.2, 1)
+theme_override_font_sizes/font_size = 11
+text = "40 DMG"
+horizontal_alignment = 1
+
+[node name="HoloCardBtn" type="Button" parent="RootVBox/Controls/DeckHBox/CenterHoloCard" unique_id=142857214]
+layout_mode = 2
+flat = true
+
+[node name="RightWing" type="VBoxContainer" parent="RootVBox/Controls/DeckHBox" unique_id=142857203]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="CastPromptBtn" type="Button" parent="RootVBox/Controls/DeckHBox/RightWing" unique_id=142857104]
+custom_minimum_size = Vector2(0, 76)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_colors/font_color = Color(1, 0.95, 0.4, 1)
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
+text = "▲ CAST
+EXECUTE CHIP"
+
+[node name="OrderBtn" type="Button" parent="RootVBox/Controls/DeckHBox/RightWing" unique_id=649206221]
+custom_minimum_size = Vector2(0, 76)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_colors/font_color = Color(0.35, 0.95, 1, 1)
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("StyleBoxFlat_order_btn")
+text = "◀ QUEUE
+(3 CHIPS)"
 
 [node name="ParryOverlay" type="Control" parent="." unique_id=142857205]
 layout_mode = 0

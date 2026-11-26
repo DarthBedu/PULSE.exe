@@ -55,7 +55,7 @@ const SECTOR_WAVE_PRESETS: Dictionary = {
 		"scrap": "s10", "next_chapter": 4, "tokens": 80, "exp": 140
 	},
 	4: {
-		"area": "undernet", "name": "UNDERNET // NIGHTJAR",
+		"area": "undernet", "name": "DEEP NET // NIGHTJAR",
 		"enemies": [["nightjar", 4, 1]],
 		"traps": {"0,1": "heal", "1,0": "spike"},
 		"reward": "Dawn", "boss": true, "wave": 4, "wave_key": "4",
@@ -185,21 +185,28 @@ func _apply_global_theme(_theme_id: String = "") -> void:
 func _ready() -> void:
 	visible = true
 	_setup_global_theme()
-	tabs = [main_tab, talk_tab, grid_tab, shop_tab, agent_tab]
+	# Animated menu background, right above the flat colour and below every screen.
+	var _bg := UiBg.new()
+	_bg.name = "MenuFx"
+	add_child(_bg)
+	move_child(_bg, (app_background.get_index() + 1) if app_background else 0)
+	# CHIPS (the shop) now lives inside the AGENT tab. Slot 3 is a hidden stand-in, so switching tabs never shows the shop by itself.
+	var shop_slot := Control.new()
+	shop_slot.name = "ShopSlot"
+	add_child(shop_slot)
+	tabs = [main_tab, talk_tab, grid_tab, shop_slot, agent_tab, settings_overlay]
+	# SETTINGS is a page now: it lives in the tab area, with no close button and no backdrop.
+	if settings_overlay and settings_overlay.get_parent() != tab_views:
+		settings_overlay.get_parent().remove_child(settings_overlay)
+		tab_views.add_child(settings_overlay)
+		settings_overlay.make_page()
+		settings_overlay.open_as_page = Callable(self, "switch_tab").bind(int(Global.Tab.SETTINGS))
+	agent_tab.attach_shop(shop_tab)
+	UiBg.glow_panels.call_deferred(self)
 	
 	# Top Nav Bar & Bottom Dock wiring
 	top_nav_bar.tab_selected.connect(switch_tab)
 	top_nav_bar.help_requested.connect(_on_help_requested)
-	if top_nav_bar.has_signal("theme_drawer_requested"):
-		top_nav_bar.theme_drawer_requested.connect(func():
-			if theme_drawer:
-				theme_drawer.open()
-		)
-	if top_nav_bar.has_signal("settings_requested"):
-		top_nav_bar.settings_requested.connect(func():
-			if settings_overlay:
-				settings_overlay.open()
-		)
 	if bottom_dock:
 		bottom_dock.tab_selected.connect(switch_tab)
 		if bottom_dock.has_signal("settings_requested"):
@@ -222,13 +229,13 @@ func _ready() -> void:
 	# Tab 1: Main Tab wiring
 	main_tab.open_grid_requested.connect(func(): switch_tab(int(Global.Tab.GRID)))
 	main_tab.open_talk_requested.connect(func(): switch_tab(int(Global.Tab.TALK)))
-	main_tab.open_story_requested.connect(_on_open_story)
 	main_tab.open_case_file_requested.connect(func(): case_overlay.open_case_file())
 	main_tab.open_settings_requested.connect(func(): settings_overlay.open())
 	
 	# Tab 3: Grid Hub wiring
 	grid_tab.start_battle_requested.connect(_on_start_battle_requested)
 	grid_tab.open_sector_nav_requested.connect(func(): sector_overlay.open())
+	grid_tab.open_story_requested.connect(_on_open_story)
 	grid_tab.open_loadout_requested.connect(func():
 		switch_tab(int(Global.Tab.AGENT))
 		agent_tab._switch_page(2) # Loadouts page
@@ -304,6 +311,18 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_apply_safe_area_insets)
 	_apply_safe_area_insets()
 	
+	# Button press animation for every button, now and later
+	get_tree().node_added.connect(func(n: Node):
+		if n is Button:
+			UiFx.juice_button.call_deferred(n)
+		if n is PanelContainer:
+			UiBg._glow_one.call_deferred(n)
+	)
+	for n in find_children("*", "Button", true, false):
+		UiFx.juice_button(n as Button)
+	if main_tab and main_tab.get("hero_portin_btn"):
+		UiFx.pulse_glow(main_tab.hero_portin_btn)
+
 	# Default tab
 	switch_tab(int(Global.Tab.MAIN))
 	
@@ -339,6 +358,8 @@ func _apply_safe_area_insets() -> void:
 			top_px = maxf(0.0, float(safe.position.y) * sy)
 			right_px = maxf(0.0, float(win_size.x - (safe.position.x + safe.size.x)) * sx)
 			bottom_px = maxf(0.0, float(win_size.y - (safe.position.y + safe.size.y)) * sy)
+		# Keep the dock and the battle buttons out of the Android swipe-up gesture strip.
+		bottom_px = SheetKit.bottom_inset(bottom_px)
 	if shell_vbox:
 		shell_vbox.offset_left = left_px
 		shell_vbox.offset_top = top_px
@@ -413,8 +434,11 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func switch_tab(tab_idx: int) -> void:
 	Global.set_tab(tab_idx as Global.Tab)
+	var _was_visible: bool = tab_idx >= 0 and tab_idx < tabs.size() and tabs[tab_idx].visible
 	for i in range(tabs.size()):
 		tabs[i].visible = (i == tab_idx)
+	if not _was_visible and tab_idx >= 0 and tab_idx < tabs.size():
+		UiFx.enter_screen(tabs[tab_idx])
 	
 	top_nav_bar.set_active_tab(tab_idx)
 	if bottom_dock:
@@ -520,6 +544,7 @@ func _on_sector_selected(arg1, arg2 = null) -> void:
 
 func _launch_battle_direct(config: Dictionary) -> void:
 	last_battle_config = config.duplicate(true)
+	_start_at_full_hp()
 	if port_in_overlay:
 		port_in_overlay.play_port_in(config.get("name", "Task Sector"), func():
 			tab_views.visible = false
@@ -538,7 +563,16 @@ func _launch_battle_direct(config: Dictionary) -> void:
 		if bottom_dock: bottom_dock.visible = false
 		battle_hud.start_battle(config)
 
+## Every fight starts at full HP (sandbox, tutorial, story, BATTLE AGAIN, retry and restart).
+## HP used to carry over from the last fight, so a close win made the next fight start low.
+func _start_at_full_hp() -> void:
+	if Global.hp < Global.max_hp:
+		Global.heal_hp(Global.max_hp)
+		SaveManager.save_game()
+
 func _on_battle_finished(victory: bool, rewards: Dictionary) -> void:
+	if not victory and not (battle_hud and battle_hud.visible):
+		return   # stale defeat with no battle on screen: do not show EMERGENCY PORT-OUT
 	get_tree().paused = false
 	if battle_hud and battle_hud.arena_3d:
 		battle_hud.arena_3d.end_think()
@@ -548,10 +582,25 @@ func _on_battle_finished(victory: bool, rewards: Dictionary) -> void:
 		battle_hud.close_pause_menu(false)
 	if battle_hud and battle_hud.arena_3d:
 		battle_hud.arena_3d.set_paused(false)
-	battle_hud.visible = false
+	# Keep the arena on screen behind the result sheet (it is hidden when the sheet closes)
+	if not (victory_banner and victory):
+		battle_hud.visible = false
 
 	var is_tut := bool(rewards.get("is_tutorial", last_battle_config.get("is_tutorial", false)))
 	var is_sandbox := bool(rewards.get("is_sandbox", last_battle_config.get("is_sandbox", false)))
+	print("[AUTOTEST] RESULT victory=%s sandbox=%s name=%s hp=%d" % [str(victory), str(is_sandbox), str(last_battle_config.get("name", "?")), Global.hp])
+
+	# Once-only and once-a-day rewards. Stored in p2 (already saved as a whole), so old saves
+	# without these keys simply count as "not claimed yet".
+	if victory:
+		var won_id := str(last_battle_config.get("id", ""))
+		if won_id == "daily_encounter" and int(last_battle_config.get("tokens", 0)) > 0:
+			Global.p2["daily_patrol_day"] = Global.today_key()
+		elif won_id == "alert_encounter":
+			Global.p2["news_trojan_beaten_day"] = Global.today_key()
+		if is_tut and int(last_battle_config.get("tokens", 0)) > 0:
+			Global.p2["tutorial_reward_paid"] = true
+		SaveManager.save_game()
 
 	if victory and is_tut:
 		for ti in range(Global.todos.size()):
@@ -599,6 +648,8 @@ func _on_battle_finished(victory: bool, rewards: Dictionary) -> void:
 
 func _on_victory_banner_continue() -> void:
 	var was_defeat := false
+	if battle_hud:
+		battle_hud.visible = false
 	if victory_banner:
 		was_defeat = victory_banner.is_defeat_mode
 		victory_banner.visible = false
@@ -611,6 +662,8 @@ func _on_victory_banner_continue() -> void:
 		_on_victory_banner_closed()
 
 func _on_victory_banner_closed() -> void:
+	if battle_hud:
+		battle_hud.visible = false
 	if victory_banner:
 		victory_banner.visible = false
 	if Global.hp <= 0:
@@ -619,7 +672,7 @@ func _on_victory_banner_closed() -> void:
 	tab_views.visible = true
 	top_nav_bar.visible = true
 	if bottom_dock: bottom_dock.visible = true
-	switch_tab(int(Global.current_tab))
+	switch_tab(int(Global.Tab.GRID))  # buttons say BATTLE HUB
 
 func _on_open_order_drawer() -> void:
 	if not order_drawer or order_drawer.visible:
@@ -666,9 +719,7 @@ func _on_battle_restart_requested() -> void:
 	get_tree().paused = false
 	if order_drawer:
 		order_drawer.visible = false
-	if Global.hp <= 0:
-		Global.heal_hp(Global.max_hp)
-		SaveManager.save_game()
+	_start_at_full_hp()   # every restart starts at full HP (was: sandbox only)
 	var cfg: Dictionary = last_battle_config.duplicate(true)
 	if cfg.is_empty() and battle_hud:
 		cfg = battle_hud.current_battle_config.duplicate(true)

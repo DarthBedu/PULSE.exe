@@ -8,6 +8,7 @@ signal battle_won(rewards: Dictionary)
 signal battle_lost
 signal combo_triggered(title: String, color: Color)
 signal parry_success
+signal battle_tip(text: String)   # short how-to tip, shown near the agent by the HUD
 signal parry_window_entered(threat_name: String, time_left: float)
 signal threat_telegraphed(threat_name: String, duration: float)
 signal prompt_hit_triggered(enemy_name: String, enemy_hp: int, damage: int, chip_name: String)
@@ -106,6 +107,8 @@ const TILE_ENEMY_PLATE := Color(0.62, 0.11, 0.18, 1.0)
 const TILE_PLAYER_RIM := Color(0.17, 0.52, 0.58)
 const TILE_ENEMY_RIM := Color(0.68, 0.24, 0.31)   # head top is about 48.5 px above the frame centre
 const HERO_FEET_LIFT: float = 0.05        # keep the feet just above the tile surface
+## Smallest height (screen units, 480-wide view) of an enemy HP number. Far or small enemies get a bigger number.
+const ENEMY_HP_MIN_PX: float = 22.0
 var hero_shield_mesh: MeshInstance3D = null
 var hero_parry_cue: Node3D = null
 var _hero_parry_star: Node3D = null
@@ -178,7 +181,11 @@ const COMPUTE_FILL_RATE: float = 0.22 # ~4.5 seconds to 100%
 
 # Current battle configuration
 var current_config: Dictionary = {}
-var is_battle_active: bool = true
+var _tut_shield: bool = false        # tutorial: enemy is shielded until the player parries once
+var _tut_parry_done: bool = false
+var _tut_hint_cd: float = 0.0
+var _cur_hit_charged: bool = false
+var is_battle_active: bool = false   # set true by setup_battle(); true by default let a hidden battle drain HP at launch
 var is_paused: bool = false
 var _battle_gen: int = 0
 
@@ -206,7 +213,7 @@ func _ready() -> void:
 	add_child(battle_recorder)
 	apply_tuning()
 	
-	if current_config.is_empty():
+	if current_config.is_empty() and get_tree().current_scene == self:   # standalone test only; inside the app a hidden default fight drained HP at launch
 		setup_battle({
 			"name": "Trojan Simulation",
 			"enemies": [["trojan_tut", 4, 1]],
@@ -309,6 +316,9 @@ func setup_battle(config: Dictionary) -> void:
 	current_config = config
 	is_battle_active = true
 	is_paused = false
+	_tut_shield = bool(config.get("is_tutorial", false))
+	_tut_parry_done = false
+	_tut_hint_cd = 0.0
 	think_mode = false
 	intro_active = BattleTuning.get_f("intro_on") >= 0.5 and not bool(config.get("skip_intro", false)) and DisplayServer.get_name() != "headless"
 	apply_tuning()
@@ -361,6 +371,8 @@ func setup_battle(config: Dictionary) -> void:
 			var parts = str(t_key).replace("_", ",").split(",")
 			if parts.size() >= 2:
 				set_panel_state(int(parts[0]), int(parts[1]), str(traps_cfg[t_key]))
+	if bool(config.get("is_sandbox", false)):
+		_place_high_ground_sandbox()   # prototype: 2 high-ground tiles on the player side
 	
 	_clear_telegraphs()
 	_clear_projectiles()
@@ -541,7 +553,7 @@ func play_intro() -> void:
 		_intro_layer.add_child(catcher)
 		catcher.set_meta("intro_catcher", true)
 	_intro_layer.visible = true
-	var hint := _intro_label("TAP TO SKIP", 18, Color(1, 1, 1, 0.55))
+	var hint := _intro_label("TAP TO SKIP", 22, Color(1, 1, 1, 0.9))
 	hint.autowrap_mode = TextServer.AUTOWRAP_OFF
 	hint.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	hint.offset_top = 14.0
@@ -569,7 +581,7 @@ func play_intro() -> void:
 	if gen != _battle_gen: return
 	var buster_dmg: int = 6 + Global.buster_power_count * 2
 	var charged_dmg: int = 45 + Global.buster_power_count * 5
-	_intro_show_card(str(Global.agent_name), Color(0.3, 0.9, 1.0), [
+	_intro_show_card(Global.shown_agent_name(), Color(0.3, 0.9, 1.0), [
 		["HEALTH", "%d / %d" % [Global.hp, Global.max_hp]],
 		["ATTACK", "%d  (charged %d)" % [buster_dmg, charged_dmg]],
 		["ARMOR", "0  (use GUARD to block)"],
@@ -698,6 +710,8 @@ func _process(delta: float) -> void:
 		if prompt_lock_timer <= 0.0:
 			prompts_locked_changed.emit(0.0)
 	_update_hero_prompt_stack_visuals()
+	_scale_enemy_hp_labels()
+	_layout_enemy_labels()
 	
 	# Buster manual & Star Force Auto-Charge update
 	if is_charging_buster:
@@ -856,6 +870,48 @@ func _build_cyberspace_backdrop() -> void:
 	particles.position = Vector3(0.0, -0.2, 0.0)
 	background_root.add_child(particles)
 
+	_build_skyline()
+
+func _build_skyline() -> void:
+	# Distant data towers along the horizon so the arena does not feel like an empty void.
+	if not background_root:
+		return
+	var old_sky = background_root.get_node_or_null("Skyline")
+	if old_sky:
+		old_sky.queue_free()
+	var sky := Node3D.new()
+	sky.name = "Skyline"
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4177
+	var body := StandardMaterial3D.new()
+	body.albedo_color = Color(0.03, 0.07, 0.14)
+	body.emission_enabled = true
+	body.emission = Color(0.05, 0.30, 0.45)
+	body.emission_energy_multiplier = 0.35
+	var lit := StandardMaterial3D.new()
+	lit.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	lit.albedo_color = Color(0.35, 0.9, 1.0)
+	var x := -17.0
+	while x < 17.0:
+		var w := rng.randf_range(1.0, 2.2)
+		var h := rng.randf_range(1.5, 5.5)
+		var tower := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(w, h, 1.2)
+		tower.mesh = bm
+		tower.material_override = body
+		tower.position = Vector3(x + w * 0.5, h * 0.5 - 0.3, -13.0 - rng.randf_range(0.0, 3.0))
+		sky.add_child(tower)
+		var top := MeshInstance3D.new()
+		var tm := BoxMesh.new()
+		tm.size = Vector3(w * 0.9, 0.06, 0.06)
+		top.mesh = tm
+		top.material_override = lit
+		top.position = tower.position + Vector3(0.0, h * 0.5 + 0.02, 0.65)
+		sky.add_child(top)
+		x += w + rng.randf_range(0.2, 0.9)
+	background_root.add_child(sky)
+
 func update_background(wave_idx: int) -> void:
 	var target_tex = BG_DEFAULT
 	if wave_idx == 3:
@@ -925,6 +981,7 @@ func _setup_hero_parry_cue() -> void:
 	parry_lbl.outline_size = 8
 	parry_lbl.render_priority = 5
 	parry_lbl.position = Vector3(0.0, 0.85, 0.0)
+	parry_lbl.visible = false   # the screen ring already says PARRY!
 	hero_parry_cue.add_child(parry_lbl)
 	
 	_hero_parry_star = Node3D.new()
@@ -1174,6 +1231,100 @@ func set_panel_state(r: int, c: int, state: String) -> void:
 				spike_root.add_child(cone)
 			p["group"].add_child(spike_root)
 			p["trap_mesh"] = spike_root
+		"high":
+			# HIGH GROUND (sandbox prototype): raised violet tile. Standing here: +30% damage dealt, +25% damage taken.
+			p["regen_timer"] = 0.0
+			if is_instance_valid(slab): slab.visible = true
+			if is_instance_valid(plate): plate.visible = true
+			if is_instance_valid(core): core.visible = true
+			if mat:
+				mat.albedo_color = Color(0.26, 0.14, 0.52, 1.0)
+			if rim_mat:
+				rim_mat.albedo_color = Color(0.75, 0.55, 1.0)
+				rim_mat.emission = Color(0.70, 0.50, 1.0)
+				rim_mat.emission_energy_multiplier = 0.80
+			if core_mat:
+				core_mat.emission = Color(0.6, 0.4, 1.0)
+			var hi_root = Node3D.new()
+			hi_root.name = "HighGround"
+			var hi_mat = StandardMaterial3D.new()
+			hi_mat.albedo_color = Color(0.30, 0.16, 0.72)
+			hi_mat.emission_enabled = true
+			hi_mat.emission = Color(0.55, 0.40, 1.0)
+			hi_mat.emission_energy_multiplier = 0.9
+			var hi_block = MeshInstance3D.new()
+			var hi_mesh = BoxMesh.new()
+			hi_mesh.size = Vector3(1.5, 0.45, 1.5)
+			hi_block.mesh = hi_mesh
+			hi_block.material_override = hi_mat
+			hi_block.position = Vector3(0.0, 0.22, 0.0)
+			hi_root.add_child(hi_block)
+			var hi_lbl = Label3D.new()
+			hi_lbl.text = "▲ HIGH"
+			# Printed on the front face of the block (facing the camera), not floating above it:
+			# a floating label sat behind the agent's legs when the agent stood here.
+			hi_lbl.billboard = BaseMaterial3D.BILLBOARD_DISABLED
+			hi_lbl.font_size = 30
+			hi_lbl.pixel_size = 0.010
+			hi_lbl.modulate = Color(0.95, 0.88, 1.0)
+			hi_lbl.outline_size = 8
+			hi_lbl.position = Vector3(0.0, 0.23, 0.77)   # block is 1.5 deep: front face at z = 0.75
+			hi_root.add_child(hi_lbl)
+			p["group"].add_child(hi_root)
+			p["trap_mesh"] = hi_root
+		"cover":
+			# COVER (sandbox prototype): a small building. Standing here: -40% damage taken, -25% damage dealt.
+			p["regen_timer"] = 0.0
+			if is_instance_valid(slab): slab.visible = true
+			if is_instance_valid(plate): plate.visible = true
+			if is_instance_valid(core): core.visible = true
+			if mat:
+				mat.albedo_color = Color(0.12, 0.22, 0.34, 1.0)
+			if rim_mat:
+				rim_mat.albedo_color = Color(0.35, 0.80, 1.0)
+				rim_mat.emission = Color(0.30, 0.75, 1.0)
+				rim_mat.emission_energy_multiplier = 0.70
+			var cv_root = Node3D.new()
+			cv_root.name = "CoverBuilding"
+			var wall_mat = StandardMaterial3D.new()
+			wall_mat.albedo_color = Color(0.22, 0.36, 0.55)
+			wall_mat.emission_enabled = true
+			wall_mat.emission = Color(0.20, 0.45, 0.75)
+			wall_mat.emission_energy_multiplier = 0.9
+			wall_mat.metallic = 0.3
+			wall_mat.roughness = 0.7
+			var win_mat = StandardMaterial3D.new()
+			win_mat.albedo_color = Color(0.5, 0.9, 1.0)
+			win_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			for spec in [[Vector3(-0.42, 0.55, -0.1), Vector3(0.62, 1.1, 0.62)], [Vector3(0.38, 0.38, 0.1), Vector3(0.7, 0.76, 0.66)]]:
+				var bld = MeshInstance3D.new()
+				var bm = BoxMesh.new()
+				bm.size = spec[1]
+				bld.mesh = bm
+				bld.material_override = wall_mat
+				bld.position = spec[0]
+				cv_root.add_child(bld)
+				for wy in range(int(spec[1].y / 0.28)):
+					var win = MeshInstance3D.new()
+					var wm = BoxMesh.new()
+					wm.size = Vector3(0.12, 0.08, 0.02)
+					win.mesh = wm
+					win.material_override = win_mat
+					win.position = spec[0] + Vector3(-0.12 if wy % 2 == 0 else 0.12, -spec[1].y * 0.5 + 0.22 + wy * 0.28, spec[1].z * 0.5 + 0.01)
+					cv_root.add_child(win)
+			var cv_lbl = Label3D.new()
+			cv_lbl.text = "■ COVER"
+			# Small sign at the front edge of the tile (facing the camera), below the agent's feet.
+			# Above the buildings it covered the agent's head when the agent stood here.
+			cv_lbl.billboard = BaseMaterial3D.BILLBOARD_DISABLED
+			cv_lbl.font_size = 28
+			cv_lbl.pixel_size = 0.010
+			cv_lbl.modulate = Color(0.7, 0.95, 1.0)
+			cv_lbl.outline_size = 8
+			cv_lbl.position = Vector3(0.0, 0.18, 0.95)
+			cv_root.add_child(cv_lbl)
+			p["group"].add_child(cv_root)
+			p["trap_mesh"] = cv_root
 		"heal":
 			p["regen_timer"] = 0.0
 			p["heal_tick_timer"] = 0.0
@@ -1434,7 +1585,7 @@ func _apply_camera_config() -> void:
 		eff_dist = camera_distance + (lanes - 3) * 0.45
 	if rows > 6:
 		eff_dist = eff_dist + (rows - 6) * 0.65
-		eff_tz = camera_target_z + (rows - 6) * 0.40
+		eff_tz = camera_target_z + (rows - 6) * 0.15
 		eff_ty = camera_target_y + (rows - 6) * 0.10
 	
 	camera.fov = eff_fov
@@ -1537,6 +1688,156 @@ func reset_camera_default() -> void:
 	manual_cam_fov = camera_fov
 
 # --- JUICY 3D COMBAT VISUALS ---
+## Keep a world-space label inside the screen sides (so "QUICKSHOT" is not cut to "JICKSHOT").
+func _clamp_label_x(pos: Vector3, text_len: int, font_px: int, pixel_size: float = 0.005, max_scale: float = 1.0, drift: float = 0.0) -> Vector3:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null or cam.is_position_behind(pos):
+		return pos
+	var vw: float = get_viewport().get_visible_rect().size.x
+	var sp: Vector2 = cam.unproject_position(pos)
+	var ppu: float = absf(cam.unproject_position(pos + Vector3(1.0, 0.0, 0.0)).x - sp.x)   # screen px per world unit
+	if ppu < 1.0:
+		return pos
+	# max_scale: biggest scale the label pops to; drift: how far (world units) it can wander sideways after spawning.
+	var half_units: float = float(text_len) * float(font_px) * 0.55 * pixel_size * 0.5 * maxf(1.0, max_scale) + maxf(0.0, drift)
+	var margin: float = half_units * ppu + 16.0
+	if sp.x < margin:
+		pos.x += (margin - sp.x) / ppu
+	elif sp.x > vw - margin:
+		pos.x -= (sp.x - (vw - margin)) / ppu
+	return pos
+
+## Enemy HP numbers: far enemies get a bigger number so they stay readable (near ones stay as they are).
+func _scale_enemy_hp_labels() -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var nearest: float = 1000000.0
+	for e in enemies:
+		if e.get("alive", false) and is_instance_valid(e.get("hp_bar_root", null)):
+			nearest = minf(nearest, cam.global_position.distance_to(e["hp_bar_root"].global_position))
+	if nearest > 100000.0:
+		return
+	var cam_up: Vector3 = cam.global_transform.basis.y
+	for e in enemies:
+		if e.get("alive", false) and is_instance_valid(e.get("hp_bar_root", null)):
+			var d: float = cam.global_position.distance_to(e["hp_bar_root"].global_position)
+			var s: float = clampf(d / maxf(nearest, 0.1), 1.0, 2.2)
+			e["hp_bar_root"].scale = Vector3(s, s, s)
+			# Minimum size on screen: the number must never be smaller than ENEMY_HP_MIN_PX tall
+			# (the playtest saw tiny "25" labels on small or far enemies). Only the number grows,
+			# not the status text that shares the same root.
+			var hp_lbl = e.get("hp_label", null)
+			var root_pos: Vector3 = e["hp_bar_root"].global_position
+			if is_instance_valid(hp_lbl) and not cam.is_position_behind(root_pos):
+				var px_per_unit: float = absf(cam.unproject_position(root_pos + cam_up).y - cam.unproject_position(root_pos).y)
+				var root_s: float = maxf(0.01, e["hp_bar_root"].global_transform.basis.get_scale().y)
+				var line_px: float = float(hp_lbl.font_size) * hp_lbl.pixel_size * root_s * px_per_unit
+				var extra: float = 1.0
+				if line_px > 0.5 and line_px < ENEMY_HP_MIN_PX:
+					extra = minf(ENEMY_HP_MIN_PX / line_px, 3.0)
+				hp_lbl.scale = Vector3(extra, extra, extra)
+
+## Screen rectangle (view units) that a Label3D covers. Width is an estimate from the longest line.
+func _label3d_screen_rect(cam: Camera3D, lbl: Label3D, gp: Vector3) -> Rect2:
+	if cam.is_position_behind(gp):
+		return Rect2()
+	var sp: Vector2 = cam.unproject_position(gp)
+	var ppu: float = absf(cam.unproject_position(gp + cam.global_transform.basis.x).x - sp.x)
+	var gs: float = lbl.global_transform.basis.get_scale().x
+	var lines: PackedStringArray = lbl.text.split("\n")
+	var longest: int = 0
+	for ln in lines:
+		longest = maxi(longest, ln.length())
+	var unit: float = float(lbl.font_size) * lbl.pixel_size * gs * ppu
+	var w: float = float(longest) * unit * 0.58
+	var h: float = float(lines.size()) * unit * 1.15
+	var top: float = sp.y - h * 0.5
+	if lbl.vertical_alignment == VERTICAL_ALIGNMENT_BOTTOM:
+		top = sp.y - h
+	elif lbl.vertical_alignment == VERTICAL_ALIGNMENT_TOP:
+		top = sp.y
+	return Rect2(sp.x - w * 0.5, top, w, h)
+
+## Keep enemy status texts ("★ COUNTER!", "[+STR -DIS]") inside the screen and off each other.
+## Screen space, every frame: the HP numbers are marked as taken first, then each status text is
+## pushed in from the screen sides and lifted above anything it would cover.
+func _layout_enemy_labels() -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var vw: float = get_viewport().get_visible_rect().size.x
+	var cam_right: Vector3 = cam.global_transform.basis.x
+	var cam_up: Vector3 = cam.global_transform.basis.y
+	var taken: Array[Rect2] = []
+	for e in enemies:
+		if not e.get("alive", false):
+			continue
+		var hp_lbl = e.get("hp_label", null)
+		if is_instance_valid(hp_lbl) and hp_lbl.is_visible_in_tree():
+			# HP number (and its [ARMOR] line): only pushed in from the screen sides.
+			if not hp_lbl.has_meta("base_pos"):
+				hp_lbl.set_meta("base_pos", hp_lbl.position)
+			hp_lbl.position = hp_lbl.get_meta("base_pos")
+			var hgp: Vector3 = hp_lbl.global_position
+			var hr: Rect2 = _label3d_screen_rect(cam, hp_lbl, hgp)
+			if hr.size.x > 0.0:
+				var hppu: float = absf(cam.unproject_position(hgp + cam_right).x - cam.unproject_position(hgp).x)
+				var hdx: float = 0.0
+				if hr.position.x < 6.0:
+					hdx = 6.0 - hr.position.x
+				elif hr.end.x > vw - 6.0:
+					hdx = (vw - 6.0) - hr.end.x
+				# Two numbers on top of each other ("9070"): slide this one sideways, away from the other.
+				for t in taken:
+					var moved_r := Rect2(hr.position + Vector2(hdx, 0.0), hr.size)
+					if moved_r.intersects(t):
+						if moved_r.get_center().x >= t.get_center().x:
+							hdx += t.end.x - moved_r.position.x + 4.0
+						else:
+							hdx -= moved_r.end.x - t.position.x + 4.0
+				if hdx != 0.0 and hppu >= 1.0:
+					hp_lbl.global_position = hgp + cam_right * (hdx / hppu)
+					hr.position.x += hdx
+				taken.append(hr)
+	for e in enemies:
+		if not e.get("alive", false):
+			continue
+		var lbl = e.get("status_label", null)
+		if not is_instance_valid(lbl):
+			continue
+		if not lbl.has_meta("base_pos"):
+			lbl.set_meta("base_pos", lbl.position)
+		lbl.position = lbl.get_meta("base_pos")
+		if not lbl.is_visible_in_tree() or str(lbl.text) == "":
+			continue
+		var gp: Vector3 = lbl.global_position
+		if cam.is_position_behind(gp):
+			continue
+		var ppu: float = absf(cam.unproject_position(gp + cam_right).x - cam.unproject_position(gp).x)
+		if ppu < 1.0:
+			continue
+		var r: Rect2 = _label3d_screen_rect(cam, lbl, gp)
+		var shift := Vector2.ZERO
+		if r.position.x < 6.0:
+			shift.x = 6.0 - r.position.x
+		elif r.end.x > vw - 6.0:
+			shift.x = (vw - 6.0) - r.end.x
+		r.position.x += shift.x
+		for _pass in range(4):
+			var hit := false
+			for t in taken:
+				if r.intersects(t):
+					var dy: float = r.end.y - t.position.y + 4.0
+					r.position.y -= dy
+					shift.y -= dy
+					hit = true
+			if not hit:
+				break
+		taken.append(r)
+		if shift != Vector2.ZERO:
+			lbl.global_position = gp + cam_right * (shift.x / ppu) + cam_up * (-shift.y / ppu)
+
 func spawn_floating_text(pos: Vector3, text: String, color: Color, is_crit: bool = false) -> void:
 	if not vfx_root:
 		vfx_root = get_node_or_null("VfxRoot")
@@ -1550,7 +1851,7 @@ func spawn_floating_text(pos: Vector3, text: String, color: Color, is_crit: bool
 	lbl.modulate = color
 	lbl.outline_modulate = Color(0, 0, 0, 0.95)
 	lbl.outline_size = 6
-	lbl.position = pos + Vector3(randf_range(-0.15, 0.15), 0.70, randf_range(-0.10, 0.10))
+	lbl.position = _clamp_label_x(pos + Vector3(randf_range(-0.15, 0.15), 0.70, randf_range(-0.10, 0.10)), text.length(), lbl.font_size, 0.005, 1.35 if is_crit else 1.0, 0.25)
 	vfx_root.add_child(lbl)
 	
 	lbl.scale = Vector3(1.65, 0.35, 1.0)
@@ -1996,6 +2297,9 @@ func set_prompt_queue(prompt_ids: Array) -> void:
 	_update_hero_prompt_stack_visuals()
 
 func _update_hero_prompt_stack_visuals() -> void:
+	if is_instance_valid(hero_prompt_stack):
+		hero_prompt_stack.visible = false   # the next prompt is shown in the bottom bar; keep the agent clear
+		return
 	if not is_instance_valid(hero_prompt_stack) or hero_prompt_slots.is_empty():
 		return
 	hero_prompt_stack.position.y = hero_stack_y + sin(Time.get_ticks_msec() * 0.005) * 0.05
@@ -2204,6 +2508,10 @@ func step_hero(d_row: int, d_col: int) -> void:
 				else:
 					_damage_hero(12)
 					spawn_floating_text(h_pos, "SPIKE! -12", Color(1.0, 0.30, 0.18), true)
+			elif land_st == "high":
+				spawn_floating_text(grid_to_world_3d(landed_row, landed_col) + Vector3(0.0, 1.0, 0.0), "HIGH GROUND: +30% DMG, +25% TAKEN", Color(0.8, 0.65, 1.0), true)
+			elif land_st == "cover":
+				spawn_floating_text(grid_to_world_3d(landed_row, landed_col) + Vector3(0.0, 1.0, 0.0), "COVER: -40% TAKEN, -25% DMG", Color(0.55, 0.9, 1.0), true)
 			elif land_st == "heal":
 				Global.heal_hp(10)
 				_spawn_heal_vfx(landed_row, landed_col)
@@ -2389,7 +2697,9 @@ func _update_projectiles(delta: float) -> void:
 				var ptag = str(p.get("prompt_tag", ""))
 				var pcombo = bool(p.get("is_combo", false))
 				var can_ctr = bool(p.get("is_charged", false) or p.get("is_prompt", false))
+				_cur_hit_charged = bool(p.get("is_charged", false))
 				_damage_enemy(e["index"], p["damage"], pname, ptag, pcombo, can_ctr)
+				_cur_hit_charged = false
 				
 				# Spread splash damage
 				if p.get("is_spread", false):
@@ -2442,7 +2752,7 @@ func spawn_prompt_callout_3d(prompt_name: String, prompt_tag: String, dmg: int, 
 	lbl.outline_size = 10
 	lbl.outline_modulate = Color(0.01, 0.03, 0.08, 1.0)
 	lbl.modulate = p_color.lerp(Color.WHITE, 0.45)
-	lbl.position = grid_to_world_3d(hero_row, hero_col) + Vector3(0.0, 2.95, 0.20)
+	lbl.position = _clamp_label_x(grid_to_world_3d(hero_row, hero_col) + Vector3(0.0, 2.95, 0.20), prompt_name.length(), lbl.font_size)
 	vfx_root.add_child(lbl)
 	
 	var sub = Label3D.new()
@@ -2497,7 +2807,8 @@ func spawn_prompt_hit_3d(pos: Vector3, prompt_name: String, prompt_tag: String, 
 	
 	var p_color: Color = PromptData.TAG_COLORS.get(prompt_tag, Color(0.2, 0.85, 1.0))
 	var root = Node3D.new()
-	root.position = pos + Vector3(randf_range(-0.12, 0.12), 0.85, 0.25)
+	var hdr_len: int = prompt_name.length() + 8   # "⚡ NAME HIT!" / "★ NAME COMBO!"
+	root.position = _clamp_label_x(pos + Vector3(randf_range(-0.12, 0.12), 0.85, 0.25), hdr_len, 24, 0.005, 1.15 if is_combo else 1.0)
 	vfx_root.add_child(root)
 	
 	var hdr = Label3D.new()
@@ -2564,7 +2875,7 @@ func spawn_prompt_miss_3d(pos: Vector3, prompt_name: String) -> void:
 	lbl.outline_size = 8
 	lbl.outline_modulate = Color(0.02, 0.04, 0.10, 1.0)
 	lbl.modulate = Color(0.68, 0.84, 0.96, 1.0)
-	var base_pos = pos + Vector3(0.0, 0.55, 0.15)
+	var base_pos = _clamp_label_x(pos + Vector3(0.0, 0.55, 0.15), lbl.text.length(), lbl.font_size, 0.005, 1.0, 0.15)
 	lbl.position = base_pos
 	vfx_root.add_child(lbl)
 	
@@ -2766,7 +3077,7 @@ func cast_program_advance(pa_data: Dictionary) -> bool:
 	SoundManager.play_advance()
 	add_trauma(0.65)
 	_vibrate(65)
-	spawn_prompt_callout_3d("★ " + pa_title, pa_tag, pa_dmg, "PROGRAM ADVANCE!")
+	spawn_prompt_callout_3d("★ " + pa_title, pa_tag, pa_dmg, "SUPER COMBO!")   # own name (no Capcom terms on screen)
 	
 	match pa_id:
 		"pa_giga_cannon":
@@ -3034,7 +3345,8 @@ func spawn_counter_callout_3d(pos: Vector3) -> void:
 	lbl.outline_size = 9
 	lbl.outline_modulate = Color(0.02, 0.03, 0.08, 1.0)
 	lbl.modulate = Color(1.0, 0.90, 0.22, 1.0)
-	lbl.position = pos
+	lbl.position = _clamp_label_x(pos, lbl.text.length(), lbl.font_size, 0.005, 1.10)
+	pos = lbl.position
 	vfx_root.add_child(lbl)
 	
 	var s_scale = 1.0 / maxf(0.05, Engine.time_scale)
@@ -3193,6 +3505,12 @@ func _freeze_all_enemies(duration: float) -> void:
 			_update_enemy_status_label(e)
 
 # --- PARRY & DEFENSE ---
+func _hint_for_owner(owner_idx: int) -> String:
+	for e in enemies:
+		if int(e.get("index", -2)) == owner_idx:
+			return str(e.get("counter_hint", ""))
+	return ""
+
 func get_hero_threat_state() -> Dictionary:
 	var best_hero: Dictionary = {}
 	var best_hero_t: float = 999.0
@@ -3218,6 +3536,7 @@ func get_hero_threat_state() -> Dictionary:
 			"time_left": best_hero_t,
 			"max_time": maxf(0.01, float(best_hero.get("max", 1.0))),
 			"threat_name": str(best_hero.get("threat_name", "ATTACK")),
+			"hint": str(best_hero.get("hint", "")),
 			"deals_damage": bool(best_hero.get("deals_damage", true))
 		}
 	elif not best_any.is_empty():
@@ -3271,6 +3590,7 @@ func trigger_guard() -> void:
 		_vibrate(55)
 		SoundManager.play_parry()
 		BattleVoice.play(self, "parry_success")
+		_tut_parry_done = true
 		parry_success.emit()
 		var h_pos = grid_to_world_3d(hero_row, hero_col)
 		_spawn_parry_shockwave(h_pos)
@@ -3303,6 +3623,25 @@ func _set_enemy_cloak_visual(e: Dictionary, cloaked: bool) -> void:
 		if float(e.get("frozen_timer", 0.0)) <= 0.0 and float(e.get("sleep_timer", 0.0)) <= 0.0 and float(e.get("counter_window", 0.0)) <= 0.0:
 			spr.modulate = e.get("base_tint", Color.WHITE)
 
+## Short "how do I beat this one" tip shown under each enemy, so each type reads differently.
+func _counter_hint_for(v_data: Dictionary, v_id: String) -> String:
+	var tt := str(v_data.get("tele_type", "STRIKE")).to_upper()
+	if float(v_data.get("dark_every", 0.0)) > 0.0:
+		return "GOES DARK: WAIT, THEN HIT"
+	if tt == "SWEEP":
+		return "BOSS SWEEP: WATCH THE LANES"
+	if bool(v_data.get("ram", false)) or "trojan" in v_id:
+		return "DASHES: PARRY IT"
+	if tt == "ECHO" or float(v_data.get("echo", 0.0)) > 0.0:
+		return "HITS TWICE: PARRY BOTH"
+	if float(v_data.get("fade_for", 0.0)) > 0.0:
+		return "FADES: HIT WHEN VISIBLE"
+	if tt == "LOCK":
+		return "LOCKS CHIPS: PARRY THE LOCK"
+	if float(v_data.get("greys", 0.0)) > 0.0:
+		return "GREYS CHIPS: PARRY THE DRAIN"
+	return "STRIKE: SIDESTEP OR PARRY"
+
 func _update_enemy_status_label(e: Dictionary) -> void:
 	var lbl = e.get("status_label", null)
 	if not is_instance_valid(lbl):
@@ -3327,11 +3666,33 @@ func _update_enemy_status_label(e: Dictionary) -> void:
 	var wb := str(e.get("weak_badge", ""))
 	if wb != "":
 		parts.append("[%s]" % wb)
-	lbl.text = "  ".join(parts)
+	lbl.text = "\n".join(parts)   # one item per line: narrow labels do not run into the next enemy's
 	lbl.visible = not parts.is_empty()
 	lbl.modulate = col
 
+# First time each virus shows up this session, show one short how-to tip.
+const ENEMY_TIPS: Dictionary = {
+	"adware": "ADWARE GREYS OUT YOUR PROMPTS",
+	"ransomware": "RANSOMWARE LOCKS PROMPTS",
+	"phishing": "PHISHING FADES. HIT IT WHEN VISIBLE",
+	"blob": "BLOB: DODGE THE ACID SHOT",
+	"spike": "SPIKEBUG DASHES DOWN A LANE",
+	"tank": "TANK: HEAVY SHELL, WATCH THE LANE",
+	"drone": "DRONE FIRES RAPID PULSES",
+	"snoozle": "SNOOZLE: 2X DAMAGE WHILE ASLEEP",
+	"backlog": "BACKLOG GROWS OVER TIME. BE FAST",
+	"blotch": "BLOTCH GREYS PROMPTS",
+	"mothball": "MOTHBALL DROPS SPIKE TRAPS",
+	"klaxon": "KLAXON ECHOES: EXPECT A DOUBLE SHOT",
+	"nightjar": "NIGHTJAR GOES DARK. USE LANTERN",
+	"husk": "HUSK IS ARMORED. USE BREAKER",
+}
+static var _tips_seen: Dictionary = {}
+
 func _spawn_enemy(idx: int, v_id: String, row: int, col: int) -> void:
+	if ENEMY_TIPS.has(v_id) and not _tips_seen.has(v_id) and not _tut_shield:
+		_tips_seen[v_id] = true
+		battle_tip.emit(str(ENEMY_TIPS[v_id]))
 	var v_data = VirusDatabase.get_virus(v_id)
 	var art_id = v_data.get("art", v_id)
 	var v_frames = BnAtlas.get_virus_frames(art_id)
@@ -3444,12 +3805,15 @@ func _spawn_enemy(idx: int, v_id: String, row: int, col: int) -> void:
 	status_lbl.name = "EnemyStatusLabel"
 	status_lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	status_lbl.text = ""
-	status_lbl.font_size = 13
+	status_lbl.font_size = 42
+	status_lbl.pixel_size = 0.011
+	status_lbl.no_depth_test = true
 	status_lbl.modulate = Color(0.95, 0.85, 0.45)
 	status_lbl.outline_modulate = Color(0.01, 0.03, 0.08, 1.0)
-	status_lbl.outline_size = 4
+	status_lbl.outline_size = 8
 	status_lbl.render_priority = 3
-	status_lbl.position = Vector3(0, 0.40, 0.02)
+	status_lbl.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM   # extra lines grow upward, away from the HP number
+	status_lbl.position = Vector3(0, 0.30 + float(idx % 2) * 0.34, 0.02)   # stagger so neighbours do not overlap; _layout_enemy_labels() fixes the rest
 	hp_bar_root.add_child(status_lbl)
 	
 	spr.add_child(hp_bar_root)
@@ -3472,6 +3836,7 @@ func _spawn_enemy(idx: int, v_id: String, row: int, col: int) -> void:
 		"weak": str(v_data.get("weak", "")),
 		"resist": str(v_data.get("resist", "")),
 		"weak_badge": VirusDatabase.format_weakness_badge(v_id),
+		"counter_hint": _counter_hint_for(v_data, v_id),
 		"armor": is_armored,
 		"boss": bool(v_data.get("boss", false)),
 		"ram": bool(v_data.get("ram", false)),
@@ -3517,6 +3882,26 @@ func _spawn_enemy(idx: int, v_id: String, row: int, col: int) -> void:
 	hp_lbl.text = _format_enemy_hp_label(enemy_record)   # TUNING may have changed the HP
 	enemies.append(enemy_record)
 	_update_enemy_status_label(enemy_record)
+
+func _tile_mult(kind: String) -> float:
+	if hero_row < 0 or hero_row >= panel_nodes.size() or hero_col < 0 or hero_col >= panel_nodes[hero_row].size():
+		return 1.0
+	match str(panel_nodes[hero_row][hero_col].get("state", "normal")):
+		"high":
+			return 1.3 if kind == "dealt" else 1.25
+		"cover":
+			return 0.75 if kind == "dealt" else 0.6
+	return 1.0
+
+func _place_high_ground_sandbox() -> void:
+	var cells: Array[Vector2i] = []
+	for r in range(mini(player_max_row + 1, panel_nodes.size())):
+		for c in range(panel_nodes[r].size()):
+			if str(panel_nodes[r][c].get("state", "normal")) == "normal":
+				cells.append(Vector2i(r, c))
+	cells.shuffle()
+	for i in mini(3, cells.size()):
+		set_panel_state(cells[i].x, cells[i].y, "high" if i < 2 else "cover")
 
 func _place_spike_trap_on_player_grid() -> void:
 	var candidates: Array[Vector2i] = []
@@ -3722,6 +4107,8 @@ func _start_enemy_attack(e: Dictionary) -> void:
 			var echo_name := "%s ECHO" % e["name"].to_upper()
 			e["counter_window"] = maxf(float(e.get("counter_window", 0.0)), echo_dur)
 			threat_telegraphed.emit(echo_name, echo_dur)
+			SoundManager.play_trojan_alarm()   # make the second shot easy to notice
+			spawn_floating_text(grid_to_world_3d(hero_row, echo_col) + Vector3(0.0, 2.2, 0.0), "ECHO! AGAIN!", Color(1.0, 0.55, 0.25), true)
 			if is_instance_valid(e["sprite"]):
 				e["sprite"].play("attack")
 				_battle_timer(0.35).timeout.connect(func():
@@ -3859,6 +4246,8 @@ func _spawn_enemy_attack_vfx(e: Dictionary, target_cols: Array, tele_type: Strin
 			var b_mesh := BoxMesh.new()
 			b_mesh.size = Vector3(sweep_w, 0.65, 1.35)
 			blade.mesh = b_mesh
+			mat.emission_energy_multiplier = 2.0   # was 4.2: blew the whole lane out to white
+			mat.albedo_color.a = 0.72
 			blade.material_override = mat
 			atk_node.add_child(blade)
 			
@@ -3870,15 +4259,15 @@ func _spawn_enemy_attack_vfx(e: Dictionary, target_cols: Array, tele_type: Strin
 			e_mat.albedo_color = accent_col
 			e_mat.emission_enabled = true
 			e_mat.emission = accent_col
-			e_mat.emission_energy_multiplier = 4.8
+			e_mat.emission_energy_multiplier = 3.0
 			edge.material_override = e_mat
 			edge.position = Vector3(0.0, 0.0, 0.62)
 			atk_node.add_child(edge)
 			
 			vfx_root.add_child(atk_node)
-			spawn_floating_text(grid_to_world_3d(origin_r, origin_c) + Vector3(0.0, 2.0, 0.0), "⚡ %s SWEEP!" % str(e.get("name", "BOSS")).to_upper(), Color(1.0, 0.85, 0.25), true)
+			spawn_floating_text(grid_to_world_3d(origin_r, origin_c) + Vector3(0.0, 3.0, 0.0), "⚡ %s SWEEP!" % str(e.get("name", "BOSS")).to_upper(), Color(1.0, 0.85, 0.25), true)
 			SoundManager.play_charged()
-			add_trauma(0.20)
+			add_trauma(0.10)   # was 0.20: the sweep warning felt too loud (playtest)
 			for sc in target_cols:
 				for sr in [0, 2]:
 					if sr < rows:
@@ -4022,6 +4411,7 @@ func _execute_trojan_dash(e: Dictionary) -> void:
 					_vibrate(55)
 					SoundManager.play_parry()
 					BattleVoice.play(self, "parry_success")
+					_tut_parry_done = true
 					parry_success.emit()
 					var h_pos = grid_to_world_3d(hero_row, hero_col)
 					h_pos.y += 0.95
@@ -4139,6 +4529,9 @@ func _create_telegraph_box(r: int, c: int, duration: float, damage: int, deals_d
 		"owner_idx": owner_idx,
 		"greys": greys,
 		"threat_name": threat_name,
+		# The tip must match the attack that is coming now, not the enemy's general tip.
+		"hint": ("SWEEP: STEP TO A SAFE LANE OR PARRY" if threat_name.to_upper().ends_with("SWEEP") else _hint_for_owner(owner_idx)),
+		"is_sweep": threat_name.to_upper().ends_with("SWEEP"),   # quieter look, see _update_telegraphs()
 		"parry_notified": false,
 		"mesh": box_mesh,
 		"timing_ring": timing_ring,
@@ -4161,8 +4554,8 @@ func _update_telegraphs(delta: float) -> void:
 			if mat:
 				if is_parry:
 					mat.albedo_color = Color(0.18, 1.0, 0.48, 0.88)
-					mat.emission = Color(0.32, 1.8, 0.62)
-					mat.emission_energy_multiplier = 4.2
+					mat.emission = Color(0.25, 1.0, 0.45)
+					mat.emission_energy_multiplier = 2.0   # was 4.2: counter window whited out the lane
 				else:
 					mat.albedo_color = Color(1.0, 0.12 + pct * 0.25, 0.2, 0.45 + pct * 0.35)
 					mat.emission = Color(1.0, 0.22 + pct * 0.55, 0.18)
@@ -4170,6 +4563,19 @@ func _update_telegraphs(delta: float) -> void:
 		
 		var t_ring := t.get("timing_ring", null) as MeshInstance3D
 		var tgt_ring := t.get("target_ring", null) as MeshInstance3D
+		# Boss sweep covers 2 whole lanes. A full set of glowing rings on every tile was too loud:
+		# keep the rings only on the agent's own tile and dim the other tiles.
+		if bool(t.get("is_sweep", false)):
+			var on_hero: bool = int(t["row"]) == hero_row and int(t["col"]) == hero_col
+			if is_instance_valid(t_ring):
+				t_ring.visible = on_hero
+			if is_instance_valid(tgt_ring):
+				tgt_ring.visible = on_hero
+			if not on_hero and is_instance_valid(t["mesh"]):
+				var smat := t["mesh"].material_override as StandardMaterial3D
+				if smat:
+					smat.albedo_color.a *= 0.6
+					smat.emission_energy_multiplier *= 0.5
 		if is_instance_valid(t_ring):
 			var tm_mat := t_ring.material_override as StandardMaterial3D
 			if is_parry:
@@ -4177,9 +4583,9 @@ func _update_telegraphs(delta: float) -> void:
 				var s: float = lerpf(0.48, 0.28, p_prog)
 				t_ring.scale = Vector3(s, 1.0, s)
 				if tm_mat:
-					tm_mat.albedo_color = Color(0.45, 1.0, 0.55, 0.98)
-					tm_mat.emission = Color(0.45, 1.85, 0.55)
-					tm_mat.emission_energy_multiplier = 4.6
+					tm_mat.albedo_color = Color(0.45, 1.0, 0.55, 0.8)
+					tm_mat.emission = Color(0.45, 1.0, 0.55)
+					tm_mat.emission_energy_multiplier = 2.4
 			else:
 				var windup_span: float = maxf(0.05, max_t - PARRY_WINDOW_SEC)
 				var windup_prog: float = clampf(1.0 - ((rem_t - PARRY_WINDOW_SEC) / windup_span), 0.0, 1.0)
@@ -4290,7 +4696,10 @@ func _clear_enemies() -> void:
 	enemies.clear()
 
 func _damage_hero(amount_in: int) -> void:
+	if not is_battle_active:
+		return   # no hits outside a running battle (stops a stale hit from firing EMERGENCY PORT-OUT)
 	var amount: int = int(round(float(amount_in) * BattleTuning.get_f("enemy_dmg_scale")))
+	amount = int(round(float(amount) * _tile_mult("taken")))   # high ground / cover
 	BattleTuning.log_event("HERO HIT", "took %d (base %d)  HP %d" % [amount, amount_in, Global.hp])
 	if Global.god_mode:
 		spawn_floating_text(grid_to_world_3d(hero_row, hero_col) + Vector3(0, 0.95, 0), "GOD", Color(1.0, 0.9, 0.3), false)
@@ -4401,7 +4810,16 @@ func _damage_enemy(idx: int, amount: int, prompt_name: String = "", prompt_tag: 
 	var e = enemies[idx]
 	if not e["alive"]:
 		return
+	if _tut_shield and not _tut_parry_done:
+		battle_tip.emit("SHIELDED! PARRY ITS ATTACK FIRST")
+		SoundManager.play_hit()
+		return
+	if _tut_shield and _tut_parry_done and int(e.get("hp", 0)) <= 15 and not _cur_hit_charged and prompt_name != "__parry":
+		battle_tip.emit("HOLD SHOT TO CHARGE, RELEASE TO FINISH")
+		SoundManager.play_hit()
+		return
 	amount = maxi(1, int(round(float(amount) * BattleTuning.get_f("player_dmg_scale"))))
+	amount = int(round(float(amount) * _tile_mult("dealt")))   # high ground / cover
 	BattleTuning.log_event("ENEMY HIT", "%s [%d] took %d%s  HP %d/%d" % [str(e["id"]), idx, amount, (" via " + prompt_name) if prompt_name != "" else "", int(e["hp"]), int(e["max_hp"])])
 	
 	var e_pos = grid_to_world_3d(e["row"], e["col"])

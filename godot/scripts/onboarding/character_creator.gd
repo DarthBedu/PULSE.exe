@@ -23,7 +23,7 @@ signal open_agent_creator_requested
 @onready var tab_hair: Button = $CustomizationCard/Margin/VBox/CategoryTabs/TabHair
 @onready var tab_color: Button = $CustomizationCard/Margin/VBox/CategoryTabs/TabColor
 @onready var tab_outfit: Button = $CustomizationCard/Margin/VBox/CategoryTabs/TabOutfit
-@onready var options_container: HBoxContainer = $CustomizationCard/Margin/VBox/OptionsContainer
+@onready var options_container: HFlowContainer = $CustomizationCard/Margin/VBox/OptionsContainer
 @onready var confirm_look_btn: Button = $CustomizationCard/Margin/VBox/ConfirmLookBtn
 
 # Dialogue & Interactive Controls
@@ -49,15 +49,24 @@ signal open_agent_creator_requested
 const IRIS_TEX = preload("res://assets/sprites/agent/iris/iris_px_south.png")
 const BN_ASSETS = preload("res://assets/sprites/bn_assets.png")
 
-# Visual Swatch Palette (no text)
-const PALETTE_COLORS = [
-	Color(0.0, 0.9, 1.0),   # Cyan
-	Color(1.0, 0.85, 0.2),  # Gold
-	Color(1.0, 0.25, 0.55), # Magenta
-	Color(0.2, 0.95, 0.45), # Green
-	Color(0.9, 0.92, 0.98), # Platinum
-	Color(0.2, 0.22, 0.28)  # Obsidian
-]
+# Old outfit ids from before the f_/m_ split (same as character_creation.gd)
+const LEGACY_OUTFITS := ["combat", "hoodie", "coat"]
+
+# Short button labels for parts.json face/hair ids (outfits use the manifest label)
+const FACE_LABELS := {
+	"base": "Classic", "bright": "Bright", "sharp": "Sharp",
+	"male": "Cool", "male_bright": "Bright", "male_sharp": "Sharp"
+}
+const HAIR_LABELS := {
+	"base": "Short", "male_short": "Short", "long": "Long",
+	"ponytail": "Ponytail", "spiky": "Spiky", "buzz": "Buzz"
+}
+
+# Tap-label pickers on the customization card
+const PICKER_TITLES := {"face": "FACE", "hair": "HAIR", "outfit": "OUTFIT", "color": "COLOUR"}
+const PICKER_ROW_H := 52.0
+const PICKER_ROW_GAP := 4.0
+const PICKER_LIST_MAX_H := 200.0
 
 # State Variables
 enum Step {
@@ -81,7 +90,9 @@ enum Step {
 	NEWS_BLOCKED_MSG,
 	NEWS_BLOCKED_IRIS,
 	TROJAN_INTERMISSION,
-	PORT_IN_PROMPT
+	PORT_IN_PROMPT,
+	AGE_PARENT_NOTE,   # extra line after "12 or under" (added at the end so the other values do not move)
+	SKIP_NOTE   # parent / privacy note shown by SKIP SETUP when the age was not asked yet
 }
 
 var current_step: Step = Step.INTRODUCTION_LINES
@@ -90,19 +101,31 @@ var is_typing: bool = false
 var typewriter_tween: Tween
 var breath_tween: Tween
 
-var op_name: String = "Lan"
-var ag_name: String = "Mega"
+## Fixed dialogue box height. Tall enough for two rows of answer buttons, so the box does not
+## jump up and down between steps (it was 240 and grew to about 295 for the interest question).
+const DIALOG_H := 300.0
+
+const DEFAULT_OP_NAME := "Player"
+const DEFAULT_AGENT_NAME := "Nova"
+var op_name: String = DEFAULT_OP_NAME
+var ag_name: String = DEFAULT_AGENT_NAME
 
 var current_body: String = "base"
 var current_outfit: String = "f_combat"
 var current_face: String = "bright"
 var current_hair: String = "spiky"
-var current_hair_color: Color = Color(0.0, 0.9, 1.0)
+var current_hair_color_id: String = "midnight"
 var current_persona: String = "Friendly"
 var _last_look: Dictionary = {}
 
+## The age choices. "unknown" = not asked (SKIP SETUP); it is treated like the youngest group.
+const AGE_YOUNG := "12 or under"
+const AGE_UNKNOWN := "unknown"
+var _skip_in_progress: bool = false
+var _persona_picked: bool = false
+
 var answers: Dictionary = {
-	"age": "13 - 17",
+	"age": "unknown",
 	"gender": "♂",
 	"interest": "Gaming",
 	"persona": "Friendly"
@@ -113,6 +136,8 @@ var agent_portrait: Texture2D
 var agent_full_comp: Texture2D
 
 var active_custom_tab: String = "gender"
+var _open_picker: String = ""  # category whose list is open ("" = none). Only one at a time.
+var _rebuild_queued: bool = false
 var _last_advance_ms: int = 0
 var _port_in_pulse_tween: Tween = null
 
@@ -122,10 +147,11 @@ const INTRODUCTION_SCRIPT: Array[String] = [
 	"I am [color=#ffd700]IRIS[/color], the first assistant program created.",
 	"I can see that this is not your first boot in this app.",
 	"Anyway, we need an [color=#ffd700]Agent[/color] partner to help run your day.",
-	"Let's wake your Agent up now. Before that, what should I call you?"
+	"Let's wake your Agent up now. Before that, what should I call you? Pick a nickname - don't use your real name."
 ]
 
 func _ready() -> void:
+	dialogue_box.custom_minimum_size.y = DIALOG_H
 	_style_panels()
 	_create_iris_portrait()
 	_connect_controls()
@@ -154,25 +180,40 @@ func _process(delta: float) -> void:
 	var target_bottom = -36.0
 	if k_height > 60.0 or (input_hbox.visible and name_input.has_focus()):
 		target_bottom = -maxf(k_height + 20.0, 260.0)
+	# While a name is typed, park the panel high on the screen. Some phones (e.g. Samsung
+	# keyboards with a toolbar row) report a keyboard height that is too small, which left
+	# the panel behind the keyboard. A fixed high spot is always above any keyboard.
+	if input_hbox.visible:
+		var safe_bottom: float = -(vp_h * 0.58)   # panel bottom edge at 42% of the screen height
+		target_bottom = safe_bottom
 	
 	dialogue_box.offset_bottom = lerpf(dialogue_box.offset_bottom, target_bottom, delta * 15.0)
-	dialogue_box.offset_top = dialogue_box.offset_bottom - 240.0
+	dialogue_box.offset_top = dialogue_box.offset_bottom - DIALOG_H
 
 func _position_elements() -> void:
 	var vp_size = get_viewport_rect().size
 	var cx = vp_size.x * 0.5
 	# Position IRIS grounded comfortably right above the dialogue box
-	var dbox_top = vp_size.y - 280.0
-	var feet_y = dbox_top - 36.0
-	var cy = feet_y - 95.0
+	var dbox_top = vp_size.y - 36.0 - DIALOG_H
+	# Tall phones left a big empty area above IRIS. Scale the 128 px frame (figure is about 95 px tall:
+	# head 45 px above and shoes 50 px below the frame centre) by whole steps so she fills more of the
+	# free space. Her shoes stay just above the dialogue box.
+	var s: float = clampf(floor((dbox_top - 130.0) / 95.0), 2.5, 4.0)
+	var k: float = s / 2.5   # the spotlight and floor were drawn for scale 2.5
+	var cy = dbox_top - 10.0 - 50.0 * s
+	var feet_y = cy + 38.0 * s   # floor line, same place on her legs as before
 	
 	stage_sprite.position = Vector2(cx, cy)
-	stage_sprite.scale = Vector2(2.5, 2.5)
+	stage_sprite.scale = Vector2(s, s)
 	
-	spotlight.position = Vector2(cx - 150, cy - 200)
-	stasis_beam.position = Vector2(cx - 75, cy - 160)
-	stasis_floor.position = Vector2(cx - 110, feet_y - 4)
-	floor_rings.position = Vector2(cx - 130, feet_y)
+	spotlight.position = Vector2(cx - 150 * k, cy - 200 * k)
+	spotlight.size = Vector2(300, 270) * k
+	stasis_beam.position = Vector2(cx - 75 * k, cy - 160 * k)
+	stasis_beam.size = Vector2(150, 220) * k
+	stasis_floor.position = Vector2(cx - 110 * k, feet_y - 4)
+	stasis_floor.size = Vector2(220 * k, 4)
+	floor_rings.position = Vector2(cx - 130 * k, feet_y)
+	floor_rings.size = Vector2(260 * k, 2)
 	binary_particles.position = Vector2(cx, feet_y + 30)
 
 func start_onboarding() -> void:
@@ -182,6 +223,10 @@ func start_onboarding() -> void:
 	INTRODUCTION_sub_step = 0
 	_last_look = {}
 	_last_advance_ms = 0
+	_skip_in_progress = false
+	_persona_picked = false
+	answers["age"] = AGE_UNKNOWN   # a replayed setup asks again
+	skip_btn.visible = true
 	is_typing = false
 	if typewriter_tween:
 		typewriter_tween.kill()
@@ -192,8 +237,11 @@ func start_onboarding() -> void:
 	
 	_position_elements()
 	
-	op_name = Global.operator_name if Global.operator_name != "" else "Lan"
-	ag_name = Global.agent_name if Global.agent_name != "" else "Mega"
+	# Old placeholder names (Lan, Mega, IRIS.EXE) count as "not chosen yet".
+	# IRIS.EXE is the guide's own name, so the Agent must never default to it.
+	var _old_defaults := ["", "Lan", "Mega", "IRIS.EXE"]
+	op_name = DEFAULT_OP_NAME if Global.operator_name in _old_defaults else Global.operator_name
+	ag_name = DEFAULT_AGENT_NAME if Global.agent_name in _old_defaults else Global.agent_name
 
 	tech_womb.visible = true
 	custom_card.visible = false
@@ -258,7 +306,7 @@ func _progress_flow() -> void:
 			else:
 				current_step = Step.NAME_OP
 				_type_line(INTRODUCTION_SCRIPT[INTRODUCTION_SCRIPT.size() - 1])
-				_show_input("What is your name?", op_name)
+				_show_input("Pick a nickname - don't use your real name", op_name)
 		Step.NAME_OP_ACK:
 			current_step = Step.NAME_AGENT
 			_show_speaker("iris")
@@ -273,6 +321,11 @@ func _progress_flow() -> void:
 		Step.LOOK_IRIS_ACK:
 			current_step = Step.Q_AGE
 			_ask_age()
+		Step.AGE_PARENT_NOTE:
+			current_step = Step.Q_INTERESTS
+			_ask_interests()
+		Step.SKIP_NOTE:
+			_finish_quick_start()
 		Step.Q_PERSONA_EXPLAIN:
 			current_step = Step.Q_PERSONA_CHOOSE
 			_show_speaker("iris")
@@ -284,6 +337,7 @@ func _progress_flow() -> void:
 				"Calm"
 			], func(choice):
 				current_persona = choice
+				_persona_picked = true
 				answers["persona"] = current_persona
 				current_step = Step.PERSONA_ACK
 				_show_speaker("iris")
@@ -317,9 +371,13 @@ func _show_input(placeholder: String, default_text: String) -> void:
 	name_input.grab_focus()
 
 func _on_input_confirmed() -> void:
+	if not input_hbox.visible:
+		return   # the keyboard Done key and CONFIRM can both fire for one name
 	SoundManager.play_confirm()
 	var val = name_input.text.strip_edges()
 	input_hbox.visible = false
+	name_input.release_focus()
+	DisplayServer.virtual_keyboard_hide()
 	
 	if current_step == Step.NAME_OP:
 		op_name = val if val != "" else "User"
@@ -352,11 +410,16 @@ func _enter_tech_womb() -> void:
 	)
 
 func resume_after_customization(look_dict: Dictionary) -> void:
-	_last_look = AgentLookCompositor.normalize(look_dict)
+	var raw: Dictionary = look_dict.duplicate()
+	var out_id := str(raw.get("outfit", ""))
+	if out_id in LEGACY_OUTFITS:
+		raw["outfit"] = ("m_" if str(raw.get("body", "base")) == "male" else "f_") + out_id
+	_last_look = AgentLookCompositor.normalize(raw)
 	current_body = str(_last_look.get("body", current_body))
 	current_outfit = str(_last_look.get("outfit", current_outfit))
 	current_face = str(_last_look.get("face", current_face))
 	current_hair = str(_last_look.get("hair", current_hair))
+	current_hair_color_id = str(_last_look.get("hairColor", current_hair_color_id))
 
 	_update_composite_avatar()
 
@@ -369,123 +432,217 @@ func resume_after_customization(look_dict: Dictionary) -> void:
 	portrait_rect.texture = agent_portrait
 	_type_line("Is this me? I can see my hands now, [color=#ffd700]%s[/color]!" % op_name)
 
+## The old tab row is hidden. A tab call now just opens that category's list
+## (or closes all lists for "gender").
 func _switch_custom_tab(tab_name: String) -> void:
 	active_custom_tab = tab_name
-	var tabs_map = {
-		"gender": tab_gender,
-		"face": tab_face,
-		"hair": tab_hair,
-		"color": tab_color,
-		"outfit": tab_outfit
-	}
-	for k in tabs_map.keys():
-		var btn = tabs_map[k]
-		if k == tab_name:
-			btn.modulate = Color(0.2, 0.95, 1.0)
-		else:
-			btn.modulate = Color(0.7, 0.7, 0.7)
-	
+	_open_picker = "" if tab_name == "gender" else tab_name
+	_queue_rebuild()
+
+## Tap label pressed: open this category's list and close any other one.
+## Tapping the label of the open list closes it.
+func _toggle_picker(cat: String) -> void:
+	SoundManager.play_advance()
+	active_custom_tab = cat
+	_open_picker = "" if _open_picker == cat else cat
+	_queue_rebuild()
+
+## Rebuild after the current input event is done (never free the pressed button mid-signal).
+func _queue_rebuild() -> void:
+	if _rebuild_queued:
+		return
+	_rebuild_queued = true
+	_rebuild_customizer.call_deferred()
+
+## Card content: GENDER buttons, one tap label per category (2 x 2), then the open list.
+func _rebuild_customizer() -> void:
+	_rebuild_queued = false
 	for child in options_container.get_children():
+		options_container.remove_child(child)
 		child.queue_free()
-	
-	match tab_name:
-		"gender":
-			# Big ♂ and ♀ symbols (Requirement 6)
-			for g in [{"id": "base", "sym": "♀"}, {"id": "male", "sym": "♂"}]:
-				var b = Button.new()
-				b.text = g["sym"]
-				b.custom_minimum_size = Vector2(70, 44)
-				b.add_theme_font_size_override("font_size", 20)
-				_style_pill(b, current_body == g["id"])
-				var gid = g["id"]
-				b.pressed.connect(func():
-					current_body = gid
-					if gid == "male":
-						current_face = "male"
-						current_outfit = "male_suit"
-						current_hair = "buzz"
-					else:
-						current_face = "bright"
-						current_outfit = "f_combat"
-						current_hair = "spiky"
-					SoundManager.play_confirm()
-					_update_composite_avatar()
-					_switch_custom_tab("gender")
-				)
-				options_container.add_child(b)
-		"face":
-			# Clean plain text, no emojis (Requirements 7 & 8)
-			for f in [{"id": "bright", "label": "Bright"}, {"id": "sharp", "label": "Sharp"}, {"id": "base", "label": "Classic"}, {"id": "male", "label": "Cool"}]:
-				var b = Button.new()
-				b.text = f["label"]
-				b.custom_minimum_size = Vector2(65, 38)
-				b.add_theme_font_size_override("font_size", 11)
-				_style_pill(b, current_face == f["id"])
-				var fid = f["id"]
-				b.pressed.connect(func():
-					current_face = fid
-					SoundManager.play_confirm()
-					_update_composite_avatar()
-					_switch_custom_tab("face")
-				)
-				options_container.add_child(b)
-		"hair":
-			# Clean plain text, no emojis
-			for h in [{"id": "spiky", "label": "Spiky"}, {"id": "long", "label": "Long"}, {"id": "ponytail", "label": "Ponytail"}, {"id": "base", "label": "Short"}, {"id": "buzz", "label": "Buzz"}]:
-				var b = Button.new()
-				b.text = h["label"]
-				b.custom_minimum_size = Vector2(60, 38)
-				b.add_theme_font_size_override("font_size", 10)
-				_style_pill(b, current_hair == h["id"])
-				var hid = h["id"]
-				b.pressed.connect(func():
-					current_hair = hid
-					SoundManager.play_confirm()
-					_update_composite_avatar()
-					_switch_custom_tab("hair")
-				)
-				options_container.add_child(b)
-		"color":
-			# Visual color swatches (no text! Requirement 5)
-			for c_col in PALETTE_COLORS:
-				var swatch = Button.new()
-				swatch.custom_minimum_size = Vector2(40, 40)
-				var sb = StyleBoxFlat.new()
-				sb.bg_color = c_col
-				sb.set_corner_radius_all(6)
-				if current_hair_color == c_col:
-					sb.border_width_left = 3
-					sb.border_width_top = 3
-					sb.border_width_right = 3
-					sb.border_width_bottom = 3
-					sb.border_color = Color.WHITE
-				swatch.add_theme_stylebox_override("normal", sb)
-				swatch.add_theme_stylebox_override("hover", sb)
-				swatch.add_theme_stylebox_override("pressed", sb)
-				var col_val = c_col
-				swatch.pressed.connect(func():
-					current_hair_color = col_val
-					SoundManager.play_confirm()
-					_update_composite_avatar()
-					_switch_custom_tab("color")
-				)
-				options_container.add_child(swatch)
-		"outfit":
-			# Clean plain text, no emojis
-			for o in [{"id": "combat", "label": "Combat"}, {"id": "hoodie", "label": "Hoodie"}, {"id": "coat", "label": "Coat"}, {"id": "male_suit", "label": "Suit"}, {"id": "base", "label": "Casual"}]:
-				var b = Button.new()
-				b.text = o["label"]
-				b.custom_minimum_size = Vector2(60, 38)
-				b.add_theme_font_size_override("font_size", 10)
-				_style_pill(b, current_outfit == o["id"])
-				var oid = o["id"]
-				b.pressed.connect(func():
-					current_outfit = oid
-					SoundManager.play_confirm()
-					_update_composite_avatar()
-					_switch_custom_tab("outfit")
-				)
-				options_container.add_child(b)
+
+	var box := VBoxContainer.new()
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	box.add_theme_constant_override("separation", 6)
+	options_container.add_child(box)
+
+	# GENDER stays as two big buttons
+	var g_row := HBoxContainer.new()
+	g_row.add_theme_constant_override("separation", 6)
+	var g_lbl := Label.new()
+	g_lbl.text = "GENDER"
+	g_lbl.custom_minimum_size = Vector2(80, 52)
+	g_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	g_lbl.add_theme_font_size_override("font_size", 14)
+	g_row.add_child(g_lbl)
+	for g in [{"id": "base", "sym": "♀"}, {"id": "male", "sym": "♂"}]:
+		var b := Button.new()
+		b.text = g["sym"]
+		b.custom_minimum_size = Vector2(70, 52)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.add_theme_font_size_override("font_size", 20)
+		_style_pill(b, current_body == g["id"])
+		var gid: String = g["id"]
+		b.pressed.connect(func(): _on_gender_picked(gid))
+		g_row.add_child(b)
+	box.add_child(g_row)
+
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 6)
+	grid.add_theme_constant_override("v_separation", 6)
+	for cat in ["face", "hair", "outfit", "color"]:
+		grid.add_child(_make_picker_label(cat))
+	box.add_child(grid)
+
+	if _open_picker != "":
+		box.add_child(_make_picker_list(_open_picker))
+
+## Gender sets the body and resets face, outfit and hair to that body's defaults.
+func _on_gender_picked(gid: String) -> void:
+	current_body = gid
+	if gid == "male":
+		current_face = "male"
+		current_outfit = "male_suit"
+		current_hair = "buzz"
+	else:
+		current_face = "bright"
+		current_outfit = "f_combat"
+		current_hair = "spiky"
+	SoundManager.play_confirm()
+	active_custom_tab = "gender"
+	_open_picker = ""
+	_update_composite_avatar()
+	_queue_rebuild()
+
+## One tappable label, e.g. "OUTFIT: Office Skirt  v".
+func _make_picker_label(cat: String) -> Button:
+	var b := Button.new()
+	var arrow := "^" if _open_picker == cat else "v"
+	b.text = "%s: %s  %s" % [str(PICKER_TITLES.get(cat, cat.to_upper())), _current_choice_label(cat), arrow]
+	b.custom_minimum_size = Vector2(120, 52)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	# Safety only: a very long name trims with "..." instead of pushing the card off screen.
+	b.clip_text = true
+	b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	b.add_theme_font_size_override("font_size", 14)
+	if cat == "color":
+		for c in _choices_for("color"):
+			if str(c["id"]) == current_hair_color_id:
+				b.icon = _color_chip(c["chip"])
+				break
+	_style_pill(b, _open_picker == cat)
+	b.pressed.connect(func(): _toggle_picker(cat))
+	return b
+
+## Full-width list of every option in the category, 52 tall rows, current one highlighted.
+func _make_picker_list(cat: String) -> ScrollContainer:
+	var choices := _choices_for(cat)
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var rows := VBoxContainer.new()
+	rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rows.add_theme_constant_override("separation", PICKER_ROW_GAP)
+	scroll.add_child(rows)
+	var cur := _current_id(cat)
+	var sel_idx := -1
+	for i in choices.size():
+		var c: Dictionary = choices[i]
+		var cid := str(c["id"])
+		var b := Button.new()
+		b.text = str(c["label"])
+		b.custom_minimum_size = Vector2(0, PICKER_ROW_H)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.add_theme_font_size_override("font_size", 14)
+		if c.has("chip"):
+			b.icon = _color_chip(c["chip"])
+		_style_pill(b, cid == cur)
+		if cid == cur:
+			sel_idx = i
+		b.pressed.connect(func(): _on_option_picked(cat, cid))
+		rows.add_child(b)
+	var n := choices.size()
+	var full_h := n * PICKER_ROW_H + maxf(0.0, n - 1.0) * PICKER_ROW_GAP
+	scroll.custom_minimum_size = Vector2(0, minf(PICKER_LIST_MAX_H, full_h))
+	if sel_idx > 0:
+		_scroll_to_row(scroll, sel_idx)
+	return scroll
+
+## Bring the current option into view once the list has its size (one frame later).
+func _scroll_to_row(scroll: ScrollContainer, idx: int) -> void:
+	await get_tree().process_frame
+	if is_instance_valid(scroll):
+		scroll.scroll_vertical = int(maxf(0.0, idx * (PICKER_ROW_H + PICKER_ROW_GAP) - PICKER_ROW_H))
+
+func _on_option_picked(cat: String, pid: String) -> void:
+	if cat == "color":
+		current_hair_color_id = pid
+	else:
+		set("current_" + cat, pid)
+	SoundManager.play_confirm()
+	active_custom_tab = cat
+	_open_picker = ""
+	_update_composite_avatar()
+	_queue_rebuild()
+
+func _current_id(cat: String) -> String:
+	if cat == "color":
+		return current_hair_color_id
+	return str(get("current_" + cat))
+
+func _current_choice_label(cat: String) -> String:
+	var cur := _current_id(cat)
+	for c in _choices_for(cat):
+		if str(c["id"]) == cur:
+			return str(c["label"])
+	return cur
+
+## Options for one category, built from parts.json for the current body
+## (same idea as _add_part_options in character_creation.gd). PixelLab pl_* parts stay hidden.
+## Each entry is {id, label}; colours also carry "chip" (the swatch colour).
+func _choices_for(cat: String) -> Array:
+	var out: Array = []
+	if cat == "color":
+		for entry in AgentLookCompositor.list_for("hairColor"):
+			if not (entry is Dictionary):
+				continue
+			var cid := str(entry.get("id", ""))
+			if cid == "":
+				continue
+			out.append({"id": cid, "label": str(entry.get("label", cid)), "chip": _swatch_color(entry)})
+		return out
+	for part in AgentLookCompositor.list_for(cat, current_body):
+		if not (part is Dictionary):
+			continue
+		var pid := str(part.get("id", ""))
+		if pid == "" or pid.begins_with("pl_"):
+			continue
+		var label := str(part.get("label", pid))
+		if cat == "face":
+			label = str(FACE_LABELS.get(pid, label))
+		elif cat == "hair":
+			label = str(HAIR_LABELS.get(pid, label))
+		out.append({"id": pid, "label": label})
+	return out
+
+## Small colour chip for the COLOUR label and list rows (thin light edge so dark colours show).
+func _color_chip(col: Color) -> ImageTexture:
+	var img := Image.create_empty(18, 18, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0.85, 0.95, 1.0, 0.9))
+	img.fill_rect(Rect2i(1, 1, 16, 16), col)
+	return ImageTexture.create_from_image(img)
+
+## The first colour of the entry's first ramp (ramps run light to dark).
+func _swatch_color(entry: Dictionary) -> Color:
+	var ramps: Dictionary = entry.get("ramps", {})
+	for k in ramps.keys():
+		var arr: Array = ramps[k]
+		if not arr.is_empty():
+			return Color.from_string(str(arr[0]), Color.GRAY)
+	return Color.GRAY
 
 func _on_confirm_look_pressed() -> void:
 	SoundManager.play_confirm()
@@ -506,10 +663,19 @@ func _on_confirm_look_pressed() -> void:
 func _ask_age() -> void:
 	_show_speaker("iris")
 	_type_line("How old are you, [color=#ffd700]%s[/color]?" % op_name)
-	_show_choices(["Under 12", "13 - 17", "18+"], func(choice):
+	_show_choices([AGE_YOUNG, "13 - 17", "18+"], func(choice):
 		answers["age"] = choice
-		current_step = Step.Q_GENDER
-		_ask_gender()
+		# Gender is already chosen in the look creator. Do not ask again (the old
+		# second question overwrote the look). Record it from the chosen body.
+		answers["gender"] = "♂" if current_body == "male" else "♀"
+		if choice == AGE_YOUNG:
+			# Short privacy / parent note for young players, then carry on as normal.
+			current_step = Step.AGE_PARENT_NOTE
+			_show_speaker("iris")
+			_type_line("Thanks! Please play with a [color=#ffd700]parent or guardian[/color] nearby. Never type your full name, address, school or passwords here.")
+			return
+		current_step = Step.Q_INTERESTS
+		_ask_interests()
 	)
 
 func _ask_gender() -> void:
@@ -545,8 +711,8 @@ func _show_choices(choices: Array, on_select: Callable) -> void:
 	for c in choices:
 		var btn = Button.new()
 		btn.text = c
-		btn.custom_minimum_size = Vector2(80, 36)
-		btn.add_theme_font_size_override("font_size", 12)
+		btn.custom_minimum_size = Vector2(120, 52)
+		btn.add_theme_font_size_override("font_size", 14)
 		_style_pill(btn, false)
 		btn.pressed.connect(func():
 			SoundManager.play_confirm()
@@ -689,10 +855,19 @@ func _update_composite_avatar() -> void:
 		if speaker_name.text.find(ag_name.to_upper()) != -1:
 			portrait_rect.texture = agent_portrait
 
+## Look from the choices on this screen; _last_look only fills the keys not chosen here
+## (skin, eyes, outfitColor, persona ...).
 func _current_look() -> Dictionary:
-	if not _last_look.is_empty():
-		return _last_look
-	return AgentLookCompositor.normalize({"body": current_body, "outfit": current_outfit, "face": current_face, "hair": current_hair, "persona": current_persona})
+	var raw: Dictionary = _last_look.duplicate()
+	raw.erase("hair_color")
+	raw["body"] = current_body
+	raw["outfit"] = current_outfit
+	raw["face"] = current_face
+	raw["hair"] = current_hair
+	raw["hairColor"] = current_hair_color_id
+	if not raw.has("persona"):
+		raw["persona"] = current_persona
+	return AgentLookCompositor.normalize(raw)
 
 func _get_part_texture(res_path: String) -> Texture2D:
 	if ResourceLoader.exists(res_path):
@@ -724,6 +899,12 @@ func _connect_controls() -> void:
 	tab_hair.pressed.connect(func(): _switch_custom_tab("hair"))
 	tab_color.pressed.connect(func(): _switch_custom_tab("color"))
 	tab_outfit.pressed.connect(func(): _switch_custom_tab("outfit"))
+	# Build the pickers each time the card is shown, with every list closed.
+	custom_card.visibility_changed.connect(func():
+		if custom_card.visible:
+			_open_picker = ""
+			_queue_rebuild()
+	)
 
 func _style_pill(btn: Button, is_selected: bool) -> void:
 	var sb = StyleBoxFlat.new()
@@ -792,24 +973,71 @@ func _style_panels() -> void:
 	intermission_banner.add_theme_stylebox_override("panel", b_sb)
 
 # Requirement 12: Debug Quick-Start / Random Character creation
+## SKIP SETUP: fill in only what was not done yet. Names already typed and a look already
+## chosen are kept. The age is stored as "unknown" (never a made-up age).
 func debug_quick_start() -> void:
-	op_name = "Lan"
-	ag_name = "Mega"
-	current_body = "male" if randf() > 0.5 else "base"
-	current_outfit = "m_combat" if current_body == "male" else "f_combat"
-	current_face = "bright"
-	current_hair = "spiky"
-	current_hair_color = PALETTE_COLORS.pick_random()
-	current_persona = "Brave"
-	_last_look = {}
+	_capture_typed_name()
+	if op_name.strip_edges() == "":
+		op_name = DEFAULT_OP_NAME
+	if ag_name.strip_edges() == "":
+		ag_name = DEFAULT_AGENT_NAME
+	if _last_look.is_empty():
+		# No look picked yet: make a random one (same as before).
+		current_body = "male" if randf() > 0.5 else "base"
+		current_outfit = "m_combat" if current_body == "male" else "f_combat"
+		current_face = "bright"
+		current_hair = "spiky"
+		var hair_cols: Array = AgentLookCompositor.list_for("hairColor")
+		if not hair_cols.is_empty():
+			current_hair_color_id = str(hair_cols.pick_random().get("id", "midnight"))
+	if not _persona_picked:
+		current_persona = "Brave"
+	var age := str(answers.get("age", AGE_UNKNOWN))
+	if not (age in [AGE_YOUNG, "13 - 17", "18+"]):
+		age = AGE_UNKNOWN
 	answers = {
-		"age": "13 - 17",
+		"age": age,
 		"gender": "♂" if current_body == "male" else "♀",
-		"interest": "Gaming",
-		"persona": "Brave"
+		"interest": str(answers.get("interest", "Gaming")),
+		"persona": current_persona
 	}
 	_on_port_in_action_pressed()
 
 func _on_skip_pressed() -> void:
+	if _skip_in_progress or port_in_action_btn.disabled:
+		return
 	SoundManager.play_confirm()
+	_skip_in_progress = true
+	_capture_typed_name()
+	var age := str(answers.get("age", AGE_UNKNOWN))
+	if age in [AGE_YOUNG, "13 - 17", "18+"] or current_step == Step.AGE_PARENT_NOTE:
+		_finish_quick_start()   # age known, or the note is already on screen
+		return
+	# Age not asked yet ("unknown"): show the same parent / privacy note as for "12 or under" first.
+	# Clear the screen so only the note shows; one more tap finishes the skip.
+	skip_btn.visible = false
+	input_hbox.visible = false
+	name_input.release_focus()
+	DisplayServer.virtual_keyboard_hide()
+	choice_container.visible = false
+	action_prompt_btn.visible = false
+	port_in_action_btn.visible = false
+	custom_card.visible = false
+	current_step = Step.SKIP_NOTE
+	_show_speaker("iris")
+	_type_line("Skipping setup. Please play with a [color=#ffd700]parent or guardian[/color] nearby. Never type your full name, address, school or passwords here.")
+
+func _finish_quick_start() -> void:
 	debug_quick_start()
+
+## A name still in the text box (typed, but CONFIRM not pressed yet) counts as typed.
+func _capture_typed_name() -> void:
+	if not input_hbox.visible:
+		return
+	var typed := name_input.text.strip_edges()
+	if typed == "":
+		return
+	if current_step == Step.NAME_OP:
+		op_name = typed
+	elif current_step == Step.NAME_AGENT:
+		ag_name = typed
