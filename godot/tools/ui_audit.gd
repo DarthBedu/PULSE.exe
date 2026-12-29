@@ -17,6 +17,7 @@ const SCREENS: Array = [
 	"res://scenes/tabs/shop_tab.tscn",
 	"res://scenes/tabs/talk_tab.tscn",
 	"res://scenes/tabs/tensor_grid_hub.tscn",
+	"res://scenes/tabs/net.tscn",
 	"res://scenes/ui/theme_drawer.tscn",
 	"res://scenes/ui/bottom_dock.tscn",
 	"res://scenes/ui/top_nav_bar.tscn",
@@ -37,6 +38,9 @@ const SCREENS: Array = [
 var report: PackedStringArray = PackedStringArray()
 
 func _ready() -> void:
+	var sm: Node = get_node_or_null("/root/SaveManager")
+	if sm != null:
+		sm.set("saves_blocked", true)
 	printerr("AUDIT start")
 	DirAccess.make_dir_recursive_absolute(OUT_DIR)
 	var win := get_window()
@@ -78,10 +82,20 @@ func _audit(path: String) -> void:
 	# Screens that stay hidden until opened: open them so the render shows what the player sees.
 	if inst.has_method("open_creator"):
 		inst.call("open_creator", false)
-	if OS.get_cmdline_user_args().has("--floor"):
-		for i in range(4):
+	elif name_s == "theme_drawer" and inst.has_method("open"):
+		inst.call("open")
+	elif name_s == "settings_modal" and inst.has_method("open"):
+		inst.call("open")
+	elif name_s == "order_drawer" and inst.has_method("open"):
+		inst.call("open", ["Cannon", "Spread", "Sword", "Barrier", "Heal", "Jump"])
+	elif name_s == "story_dialogue" and inst.has_method("play_chapter"):
+		inst.call("play_chapter", 1)
+	if name_s != "main":
+		for i in range(2):
 			await get_tree().process_frame
-		UiFloor.apply_tree(inst)
+		var uim: Node = get_node_or_null("/root/UIManager")
+		if uim != null and uim.has_method("style_ui_subtree"):
+			uim.call("style_ui_subtree", inst)
 	for i in range(14):
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw

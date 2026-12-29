@@ -48,6 +48,7 @@ static func dock_bottom(root: Control, full_height: bool = false, top_gap: float
 	var panel: Control = cc.get_child(0) as Control
 	if panel == null:
 		return
+	panel.set_meta("modal_opaque", true)
 	var vp: Vector2 = root.get_viewport_rect().size
 	var safe: Vector4 = safe_insets(root)
 	var bottom: float = safe.w + GAP

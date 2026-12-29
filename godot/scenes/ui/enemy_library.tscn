@@ -1,0 +1,172 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/enemy_library.gd" id="1_lib"]
+[ext_resource type="PackedScene" path="res://scenes/ui/components/grid_enemy_card.tscn" id="2_enemy_card"]
+[ext_resource type="PackedScene" path="res://scenes/ui/components/grid_tile_card.tscn" id="3_tile_card"]
+[ext_resource type="PackedScene" path="res://scenes/ui/tile_guide_overlay.tscn" id="4_tile_guide"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
+bg_color = Color(0.0295, 0.046, 0.0825, 1)
+border_width_top = 2
+border_color = Color(0.15, 0.8, 0.95, 1)
+
+[node name="EnemyLibrary" type="Control"]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_lib")
+
+[node name="Bg" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.01, 0.02, 0.05, 0.96)
+
+[node name="Panel" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+
+[node name="Margin" type="MarginContainer" parent="Panel"]
+layout_mode = 2
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 14
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 14
+
+[node name="RootVBox" type="VBoxContainer" parent="Panel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Header" type="HBoxContainer" parent="Panel/Margin/RootVBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="BackBtn" type="Button" parent="Panel/Margin/RootVBox/Header"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(84, 42)
+layout_mode = 2
+text = "← BACK"
+
+[node name="Title" type="Label" parent="Panel/Margin/RootVBox/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.25, 0.9, 1, 1)
+theme_override_font_sizes/font_size = 16
+text = "≡ ENEMY LIBRARY"
+
+[node name="CountLbl" type="Label" parent="Panel/Margin/RootVBox/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.88, 0.35, 1)
+theme_override_font_sizes/font_size = 13
+text = "0 / 16 DEFEATED"
+
+[node name="SubLbl" type="Label" parent="Panel/Margin/RootVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.65, 0.76, 0.88, 1)
+theme_override_font_sizes/font_size = 13
+text = "Fight enemies to scan HP, Armor, Damage & unlock live Skill Simulations."
+autowrap_mode = 3
+
+[node name="TabRow" type="HBoxContainer" parent="Panel/Margin/RootVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="TabVirusesBtn" type="Button" parent="Panel/Margin/RootVBox/TabRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "◈ VIRUSES"
+
+[node name="TabTilesBtn" type="Button" parent="Panel/Margin/RootVBox/TabRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "⊞ GRID TILES"
+
+[node name="Scroll" type="ScrollContainer" parent="Panel/Margin/RootVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+scroll_deadzone = 16
+
+[node name="ListVBox" type="VBoxContainer" parent="Panel/Margin/RootVBox/Scroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="VirusesList" type="VBoxContainer" parent="Panel/Margin/RootVBox/Scroll/ListVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="SampleEnemy1" parent="Panel/Margin/RootVBox/Scroll/ListVBox/VirusesList" instance=ExtResource("2_enemy_card")]
+layout_mode = 2
+
+[node name="SampleEnemy2" parent="Panel/Margin/RootVBox/Scroll/ListVBox/VirusesList" instance=ExtResource("2_enemy_card")]
+layout_mode = 2
+
+[node name="TilesList" type="VBoxContainer" parent="Panel/Margin/RootVBox/Scroll/ListVBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="OpenTileGuideBtn" type="Button" parent="Panel/Margin/RootVBox/Scroll/ListVBox/TilesList"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+text = "≡ OPEN SWIPEABLE TILE GUIDE"
+
+[node name="BonusHeader" type="Label" parent="Panel/Margin/RootVBox/Scroll/ListVBox/TilesList"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.3, 1, 0.58, 1)
+theme_override_font_sizes/font_size = 14
+text = "GRID BONUSES (4)"
+
+[node name="BonusCards" type="VBoxContainer" parent="Panel/Margin/RootVBox/Scroll/ListVBox/TilesList"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="SampleBonusTile" parent="Panel/Margin/RootVBox/Scroll/ListVBox/TilesList/BonusCards" instance=ExtResource("3_tile_card")]
+layout_mode = 2
+
+[node name="HazardHeader" type="Label" parent="Panel/Margin/RootVBox/Scroll/ListVBox/TilesList"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.42, 0.38, 1)
+theme_override_font_sizes/font_size = 14
+text = "GRID HAZARDS (5)"
+
+[node name="HazardCards" type="VBoxContainer" parent="Panel/Margin/RootVBox/Scroll/ListVBox/TilesList"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="SampleHazardTile" parent="Panel/Margin/RootVBox/Scroll/ListVBox/TilesList/HazardCards" instance=ExtResource("3_tile_card")]
+layout_mode = 2
+
+[node name="TileGuideOverlay" parent="." instance=ExtResource("4_tile_guide")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1

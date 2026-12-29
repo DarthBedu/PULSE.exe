@@ -1,0 +1,154 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/battle_tutorial_overlay.gd" id="1_tut"]
+[ext_resource type="PackedScene" uid="uid://bwvmroxloebn6" path="res://scenes/character/character_portrait.tscn" id="2_portrait"]
+[ext_resource type="FontFile" path="res://assets/fonts/JetBrainsMono-Bold.ttf" id="3_mono"]
+[ext_resource type="FontFile" path="res://assets/fonts/Barlow-Medium.ttf" id="4_bahn"]
+[ext_resource type="FontFile" path="res://assets/fonts/Anton-Regular.ttf" id="5_impact"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_card"]
+content_margin_left = 12.0
+content_margin_top = 10.0
+content_margin_right = 12.0
+content_margin_bottom = 10.0
+bg_color = Color(0.03, 0.07, 0.14, 0.96)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.25, 0.9, 1, 0.95)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+shadow_color = Color(0, 0, 0, 0.55)
+shadow_size = 10
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_confirm"]
+bg_color = Color(0.18, 0.88, 0.56, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.75, 1, 0.88, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[node name="BattleTutorialOverlay" type="Control"]
+process_mode = 3
+visible = false
+z_index = 90
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+script = ExtResource("1_tut")
+
+[node name="IrisTutorialCard" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 14.0
+offset_top = 340.0
+offset_right = 466.0
+offset_bottom = 490.0
+mouse_filter = 1
+theme_override_styles/panel = SubResource("StyleBoxFlat_card")
+
+[node name="HBox" type="HBoxContainer" parent="IrisTutorialCard"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="Portrait" parent="IrisTutorialCard/HBox" instance=ExtResource("2_portrait")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(82, 82)
+layout_mode = 2
+size_flags_vertical = 4
+show_frame = true
+
+[node name="VBox" type="VBoxContainer" parent="IrisTutorialCard/HBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="TopRow" type="HBoxContainer" parent="IrisTutorialCard/HBox/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="HeaderLbl" type="Label" parent="IrisTutorialCard/HBox/VBox/TopRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.32, 0.92, 1, 1)
+theme_override_fonts/font = ExtResource("3_mono")
+theme_override_font_sizes/font_size = 12
+text = "IRIS // TENSOR GUIDE"
+
+[node name="StepBadge" type="Label" parent="IrisTutorialCard/HBox/VBox/TopRow"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.85, 0.95, 1, 1)
+theme_override_fonts/font = ExtResource("3_mono")
+theme_override_font_sizes/font_size = 12
+text = "1 / 4"
+
+[node name="BodyLbl" type="RichTextLabel" parent="IrisTutorialCard/HBox/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_colors/default_color = Color(0.95, 0.98, 1, 1)
+theme_override_fonts/normal_font = ExtResource("4_bahn")
+theme_override_font_sizes/normal_font_size = 15
+bbcode_enabled = true
+text = "Tap the highlighted area to continue."
+fit_content = true
+scroll_active = false
+autowrap_mode = 3
+
+[node name="HintLbl" type="Label" parent="IrisTutorialCard/HBox/VBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.78, 0.28, 1)
+theme_override_fonts/font = ExtResource("3_mono")
+theme_override_font_sizes/font_size = 12
+text = "Tap the highlighted area to continue."
+autowrap_mode = 3
+
+[node name="ContinueLbl" type="Label" parent="IrisTutorialCard/HBox/VBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.55, 0.88, 1, 0.9)
+theme_override_fonts/font = ExtResource("3_mono")
+theme_override_font_sizes/font_size = 11
+text = "TAP TO CONTINUE ▸"
+horizontal_alignment = 2
+
+[node name="ConfirmBtn" type="Button" parent="IrisTutorialCard/HBox/VBox"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 46)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.02, 0.08, 0.05, 1)
+theme_override_colors/font_pressed_color = Color(0.02, 0.08, 0.05, 1)
+theme_override_colors/font_hover_color = Color(0.02, 0.08, 0.05, 1)
+theme_override_fonts/font = ExtResource("5_impact")
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("StyleBoxFlat_confirm")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_confirm")
+theme_override_styles/hover = SubResource("StyleBoxFlat_confirm")
+theme_override_styles/focus = SubResource("StyleBoxFlat_confirm")
+text = "ENGAGE"

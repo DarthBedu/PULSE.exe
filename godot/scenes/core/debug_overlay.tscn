@@ -3,16 +3,16 @@
 [ext_resource type="Script" path="res://scripts/core/debug_overlay.gd" id="1_debug"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_dbg"]
-bg_color = Color(0.04, 0.06, 0.09, 0.96)
+bg_color = Color(0.055, 0.065, 0.10, 0.96)
 border_width_left = 2
 border_width_top = 2
 border_width_right = 2
 border_width_bottom = 2
-border_color = Color(1, 0.8, 0.2, 0.9)
-corner_radius_top_left = 8
-corner_radius_top_right = 8
-corner_radius_bottom_right = 8
-corner_radius_bottom_left = 8
+border_color = Color(0.95, 0.76, 0.28, 0.92)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
 
 [node name="DebugOverlay" type="CanvasLayer"]
 layer = 100
@@ -28,232 +28,283 @@ grow_vertical = 2
 mouse_filter = 2
 
 [node name="MinPill" type="Button" parent="RootControl"]
-custom_minimum_size = Vector2(64, 30)
+custom_minimum_size = Vector2(42, 32)
 layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
+anchor_top = 0.0
 anchor_right = 1.0
-offset_left = -74.0
-offset_top = 56.0
-offset_right = -10.0
-offset_bottom = 86.0
+anchor_bottom = 0.0
+offset_left = -140.0
+offset_top = 8.0
+offset_right = -98.0
+offset_bottom = 40.0
 grow_horizontal = 0
+grow_vertical = 1
+modulate = Color(1, 1, 1, 0.58)
+focus_mode = 0
 theme_override_colors/font_color = Color(1, 0.85, 0.2, 1)
 theme_override_font_sizes/font_size = 11
-text = "⚙️ DBG"
+text = "DBG"
 
 [node name="MainPanel" type="PanelContainer" parent="RootControl"]
 visible = false
-custom_minimum_size = Vector2(440, 520)
+clip_contents = true
 layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -220.0
-offset_top = -260.0
-offset_right = 220.0
-offset_bottom = 260.0
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 10.0
+offset_top = 42.0
+offset_right = -10.0
+offset_bottom = -64.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_dbg")
 
 [node name="Margin" type="MarginContainer" parent="RootControl/MainPanel"]
 layout_mode = 2
-theme_override_constants/margin_left = 14
-theme_override_constants/margin_top = 12
-theme_override_constants/margin_right = 14
-theme_override_constants/margin_bottom = 12
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 10
 
 [node name="VBox" type="VBoxContainer" parent="RootControl/MainPanel/Margin"]
 layout_mode = 2
-theme_override_constants/separation = 8
+size_flags_horizontal = 3
+theme_override_constants/separation = 7
 
 [node name="HeaderHBox" type="HBoxContainer" parent="RootControl/MainPanel/Margin/VBox"]
 layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
 
 [node name="Title" type="Label" parent="RootControl/MainPanel/Margin/VBox/HeaderHBox"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(1, 0.85, 0.2, 1)
 theme_override_font_sizes/font_size = 13
-text = "⚙️ S24+ FIELD DEBUGGER"
+text = "⌘ FIELD DEBUGGER"
+vertical_alignment = 1
+clip_text = true
 
 [node name="CloseBtn" type="Button" parent="RootControl/MainPanel/Margin/VBox/HeaderHBox"]
-custom_minimum_size = Vector2(32, 28)
+custom_minimum_size = Vector2(74, 30)
 layout_mode = 2
-text = "✕"
+focus_mode = 0
+theme_override_font_sizes/font_size = 12
+text = "✕ CLOSE"
 
 [node name="StatsLabel" type="Label" parent="RootControl/MainPanel/Margin/VBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.2, 0.9, 0.8, 1)
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.28, 0.92, 0.82, 1)
 theme_override_font_sizes/font_size = 11
-text = "⚡ 60 FPS | 🧠 95.0 MB"
+text = "⚡ 60 FPS | ◈ 95.0 MB"
+autowrap_mode = 3
 
 [node name="HSeparator" type="HSeparator" parent="RootControl/MainPanel/Margin/VBox"]
 layout_mode = 2
 
-[node name="ActionGrid" type="GridContainer" parent="RootControl/MainPanel/Margin/VBox"]
+[node name="BodyScroll" type="ScrollContainer" parent="RootControl/MainPanel/Margin/VBox"]
 layout_mode = 2
-theme_override_constants/h_separation = 8
-theme_override_constants/v_separation = 8
+size_flags_horizontal = 3
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="BodyVBox" type="VBoxContainer" parent="RootControl/MainPanel/Margin/VBox/BodyScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="ActionGrid" type="GridContainer" parent="RootControl/MainPanel/Margin/VBox/BodyScroll/BodyVBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 6
 columns = 2
 
-[node name="TokensBtn" type="Button" parent="RootControl/MainPanel/Margin/VBox/ActionGrid"]
+[node name="TokensBtn" type="Button" parent="RootControl/MainPanel/Margin/VBox/BodyScroll/BodyVBox/ActionGrid"]
 custom_minimum_size = Vector2(0, 34)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 12
-text = "+500 🪙 Tokens"
+theme_override_font_sizes/font_size = 11
+text = "+500 ◈ Tokens"
+clip_text = true
 
-[node name="HealBtn" type="Button" parent="RootControl/MainPanel/Margin/VBox/ActionGrid"]
+[node name="HealBtn" type="Button" parent="RootControl/MainPanel/Margin/VBox/BodyScroll/BodyVBox/ActionGrid"]
 custom_minimum_size = Vector2(0, 34)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 12
-text = "💚 Restore Full HP"
+theme_override_font_sizes/font_size = 11
+text = "⊕ Full HP"
+clip_text = true
 
-[node name="GodmodeBtn" type="Button" parent="RootControl/MainPanel/Margin/VBox/ActionGrid"]
+[node name="GodmodeBtn" type="Button" parent="RootControl/MainPanel/Margin/VBox/BodyScroll/BodyVBox/ActionGrid"]
 custom_minimum_size = Vector2(0, 34)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 12
-text = "🛡️ God: OFF"
+theme_override_font_sizes/font_size = 11
+text = "◇ God: OFF"
+clip_text = true
 
-[node name="CopyBtn" type="Button" parent="RootControl/MainPanel/Margin/VBox/ActionGrid"]
+[node name="CopyBtn" type="Button" parent="RootControl/MainPanel/Margin/VBox/BodyScroll/BodyVBox/ActionGrid"]
 custom_minimum_size = Vector2(0, 34)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.3, 1, 0.6, 1)
-theme_override_font_sizes/font_size = 12
-text = "📋 Copy Log"
+theme_override_font_sizes/font_size = 11
+text = "≡ Copy Log"
+clip_text = true
 
-[node name="WaveLabel" type="Label" parent="RootControl/MainPanel/Margin/VBox"]
+[node name="WaveLabel" type="Label" parent="RootControl/MainPanel/Margin/VBox/BodyScroll/BodyVBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.7, 0.7, 0.8, 1)
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.7, 0.74, 0.84, 1)
 theme_override_font_sizes/font_size = 11
 text = "WARP TO ENCOUNTER WAVE:"
+clip_text = true
 
-[node name="WaveGrid" type="GridContainer" parent="RootControl/MainPanel/Margin/VBox"]
+[node name="WaveGrid" type="GridContainer" parent="RootControl/MainPanel/Margin/VBox/BodyScroll/BodyVBox"]
 layout_mode = 2
+size_flags_horizontal = 3
 theme_override_constants/h_separation = 6
-columns = 6
+theme_override_constants/v_separation = 6
+columns = 3
 
-[node name="W0Btn" type="Button" parent="RootControl/MainPanel/Margin/VBox/WaveGrid"]
+[node name="W0Btn" type="Button" parent="RootControl/MainPanel/Margin/VBox/BodyScroll/BodyVBox/WaveGrid"]
 custom_minimum_size = Vector2(0, 32)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 10
 text = "W1: Trojan"
+clip_text = true
 
-[node name="W1Btn" type="Button" parent="RootControl/MainPanel/Margin/VBox/WaveGrid"]
+[node name="W1Btn" type="Button" parent="RootControl/MainPanel/Margin/VBox/BodyScroll/BodyVBox/WaveGrid"]
 custom_minimum_size = Vector2(0, 32)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 10
 text = "W2: Cross"
+clip_text = true
 
-[node name="W2Btn" type="Button" parent="RootControl/MainPanel/Margin/VBox/WaveGrid"]
+[node name="W2Btn" type="Button" parent="RootControl/MainPanel/Margin/VBox/BodyScroll/BodyVBox/WaveGrid"]
 custom_minimum_size = Vector2(0, 32)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 10
 text = "W3: Moth"
+clip_text = true
 
-[node name="W3Btn" type="Button" parent="RootControl/MainPanel/Margin/VBox/WaveGrid"]
+[node name="W3Btn" type="Button" parent="RootControl/MainPanel/Margin/VBox/BodyScroll/BodyVBox/WaveGrid"]
 custom_minimum_size = Vector2(0, 32)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(1, 0.4, 0.8, 1)
 theme_override_font_sizes/font_size = 10
 text = "W4: LACUNA"
+clip_text = true
 
-[node name="W4Btn" type="Button" parent="RootControl/MainPanel/Margin/VBox/WaveGrid"]
+[node name="W4Btn" type="Button" parent="RootControl/MainPanel/Margin/VBox/BodyScroll/BodyVBox/WaveGrid"]
 custom_minimum_size = Vector2(0, 32)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.6, 0.4, 1, 1)
 theme_override_font_sizes/font_size = 10
 text = "W5: Nightjar"
+clip_text = true
 
-[node name="W5Btn" type="Button" parent="RootControl/MainPanel/Margin/VBox/WaveGrid"]
+[node name="W5Btn" type="Button" parent="RootControl/MainPanel/Margin/VBox/BodyScroll/BodyVBox/WaveGrid"]
 custom_minimum_size = Vector2(0, 32)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(1.2, 1, 0.3, 1)
+theme_override_colors/font_color = Color(1, 0.88, 0.35, 1)
 theme_override_font_sizes/font_size = 10
 text = "W6: UNDONE"
+clip_text = true
 
-[node name="StoryLabel" type="Label" parent="RootControl/MainPanel/Margin/VBox"]
+[node name="StoryLabel" type="Label" parent="RootControl/MainPanel/Margin/VBox/BodyScroll/BodyVBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.7, 0.7, 0.8, 1)
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.7, 0.74, 0.84, 1)
 theme_override_font_sizes/font_size = 11
-text = "TEST STORY DIALOGUES & DECK:"
+text = "STORY DIALOGUES & DECK:"
+clip_text = true
 
-[node name="StoryGrid" type="GridContainer" parent="RootControl/MainPanel/Margin/VBox"]
+[node name="StoryGrid" type="GridContainer" parent="RootControl/MainPanel/Margin/VBox/BodyScroll/BodyVBox"]
 layout_mode = 2
+size_flags_horizontal = 3
 theme_override_constants/h_separation = 6
-columns = 5
+theme_override_constants/v_separation = 6
+columns = 3
 
-[node name="Ch1Btn" type="Button" parent="RootControl/MainPanel/Margin/VBox/StoryGrid"]
+[node name="Ch1Btn" type="Button" parent="RootControl/MainPanel/Margin/VBox/BodyScroll/BodyVBox/StoryGrid"]
 custom_minimum_size = Vector2(0, 32)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 11
-text = "📖 Ch 1"
+text = "≡ Ch 1"
+clip_text = true
 
-[node name="Ch2Btn" type="Button" parent="RootControl/MainPanel/Margin/VBox/StoryGrid"]
+[node name="Ch2Btn" type="Button" parent="RootControl/MainPanel/Margin/VBox/BodyScroll/BodyVBox/StoryGrid"]
 custom_minimum_size = Vector2(0, 32)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 11
-text = "📖 Ch 2"
+text = "≡ Ch 2"
+clip_text = true
 
-[node name="Ch3Btn" type="Button" parent="RootControl/MainPanel/Margin/VBox/StoryGrid"]
+[node name="Ch3Btn" type="Button" parent="RootControl/MainPanel/Margin/VBox/BodyScroll/BodyVBox/StoryGrid"]
 custom_minimum_size = Vector2(0, 32)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(1, 0.4, 0.8, 1)
 theme_override_font_sizes/font_size = 11
-text = "📖 Ch 3"
+text = "≡ Ch 3"
+clip_text = true
 
-[node name="DeckBtn" type="Button" parent="RootControl/MainPanel/Margin/VBox/StoryGrid"]
+[node name="DeckBtn" type="Button" parent="RootControl/MainPanel/Margin/VBox/BodyScroll/BodyVBox/StoryGrid"]
 custom_minimum_size = Vector2(0, 32)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 11
-text = "📁 Deck"
+text = "≡ Deck"
+clip_text = true
 
-[node name="SectorBtn" type="Button" parent="RootControl/MainPanel/Margin/VBox/StoryGrid"]
+[node name="SectorBtn" type="Button" parent="RootControl/MainPanel/Margin/VBox/BodyScroll/BodyVBox/StoryGrid"]
 custom_minimum_size = Vector2(0, 32)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.2, 0.9, 0.8, 1)
 theme_override_font_sizes/font_size = 11
-text = "🌐 Sector"
+text = "◎ Sector"
+clip_text = true
 
-[node name="HSeparator2" type="HSeparator" parent="RootControl/MainPanel/Margin/VBox"]
+[node name="HSeparator2" type="HSeparator" parent="RootControl/MainPanel/Margin/VBox/BodyScroll/BodyVBox"]
 layout_mode = 2
 
-[node name="LogLabel" type="Label" parent="RootControl/MainPanel/Margin/VBox"]
+[node name="LogLabel" type="Label" parent="RootControl/MainPanel/Margin/VBox/BodyScroll/BodyVBox"]
 layout_mode = 2
+size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.6, 0.7, 0.8, 1)
 theme_override_font_sizes/font_size = 11
 text = "LIVE SYSTEM & COMBAT LOGS:"
+clip_text = true
 
-[node name="LogScroll" type="ScrollContainer" parent="RootControl/MainPanel/Margin/VBox"]
+[node name="LogScroll" type="ScrollContainer" parent="RootControl/MainPanel/Margin/VBox/BodyScroll/BodyVBox"]
+custom_minimum_size = Vector2(0, 120)
 layout_mode = 2
+size_flags_horizontal = 3
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
 
-[node name="LogDisplay" type="RichTextLabel" parent="RootControl/MainPanel/Margin/VBox/LogScroll"]
+[node name="LogDisplay" type="RichTextLabel" parent="RootControl/MainPanel/Margin/VBox/BodyScroll/BodyVBox/LogScroll"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 theme_override_colors/default_color = Color(0.8, 0.85, 0.9, 1)
 theme_override_font_sizes/normal_font_size = 10
 bbcode_enabled = true
-fit_content = true
-autowrap_mode = 2
 text = "[Ready] Logs active."
+fit_content = true
+autowrap_mode = 3

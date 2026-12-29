@@ -1,54 +1,100 @@
 extends Control
 
-@onready var buy_tab_btn: Button = $VBox/TopRow/BuyTabBtn
-@onready var inv_tab_btn: Button = $VBox/TopRow/InvTabBtn
-@onready var token_label: Label = $VBox/TopRow/TokenLabel
+const SHOP_ITEM_CARD_SCENE: PackedScene = preload("res://scenes/ui/components/agent_shop_item_card.tscn")
+const ShopItemCardScript = preload("res://scripts/ui/components/agent_shop_item_card.gd")
 
-@onready var filter_all: Button = $VBox/FilterScroll/FilterRow/AllBtn
-@onready var filter_strike: Button = $VBox/FilterScroll/FilterRow/StrikeBtn
-@onready var filter_guard: Button = $VBox/FilterScroll/FilterRow/GuardBtn
-@onready var filter_patch: Button = $VBox/FilterScroll/FilterRow/PatchBtn
-@onready var filter_boost: Button = $VBox/FilterScroll/FilterRow/BoostBtn
-@onready var filter_disrupt: Button = $VBox/FilterScroll/FilterRow/DisruptBtn
-@onready var filter_upgrades: Button = $VBox/FilterScroll/FilterRow/UpgradesBtn
+@onready var buy_tab_btn: Button = %BuyTabBtn
+@onready var inv_tab_btn: Button = %InvTabBtn
+@onready var token_label: Label = %TokenLabel
 
-@onready var items_grid: GridContainer = $VBox/Scroll/ItemsGrid
+@onready var filter_all: Button = %AllBtn
+@onready var filter_strike: Button = %StrikeBtn
+@onready var filter_guard: Button = %GuardBtn
+@onready var filter_patch: Button = %PatchBtn
+@onready var filter_boost: Button = %BoostBtn
+@onready var filter_disrupt: Button = %DisruptBtn
+@onready var filter_upgrades: Button = %UpgradesBtn
+
+@onready var items_grid: GridContainer = %ItemsGrid
+@onready var _offline_lbl: Label = %OfflineLabel
+@onready var _empty_lbl: Label = %EmptyLabel
 
 # Detail Modal
-@onready var modal: Control = $DetailModal
-@onready var modal_name: Label = $DetailModal/CenterContainer/PanelContainer/Margin/Box/Name
-@onready var modal_tag: Label = $DetailModal/CenterContainer/PanelContainer/Margin/Box/Tag
-@onready var modal_desc: Label = $DetailModal/CenterContainer/PanelContainer/Margin/Box/Desc
-@onready var modal_owned: Label = $DetailModal/CenterContainer/PanelContainer/Margin/Box/Owned
-@onready var modal_buy1: Button = $DetailModal/CenterContainer/PanelContainer/Margin/Box/BtnRow/Buy1Btn
-@onready var modal_buy5: Button = $DetailModal/CenterContainer/PanelContainer/Margin/Box/BtnRow/Buy5Btn
-@onready var modal_close: Button = $DetailModal/CenterContainer/PanelContainer/Margin/Box/CloseBtn
+@onready var modal: Control = %DetailModal
+@onready var modal_name: Label = %Name
+@onready var modal_tag: Label = %Tag
+@onready var modal_desc: Label = %Desc
+@onready var modal_owned: Label = %Owned
+@onready var modal_buy1: Button = %Buy1Btn
+@onready var modal_buy5: Button = %Buy5Btn
+@onready var modal_close: Button = %CloseBtn
+
+@onready var _shopkeeper_stage: PanelContainer = %ShopkeeperStage
+@onready var _shopkeeper_name_pill: PanelContainer = %NamePill
+@onready var _shopkeeper_name_lbl: Label = %ShopkeeperNameLbl
+@onready var _shopkeeper_dlg_card: PanelContainer = %DlgCard
+@onready var _shopkeeper_bg_tex: TextureRect = %BgTex
+@onready var _shopkeeper_emotion_lbl: Label = %EmotionLbl
+@onready var _shopkeeper_text_lbl: RichTextLabel = %DialogueText
+@onready var _shopkeeper_next_btn: Button = %NextBtn
+@onready var _shopkeeper_chat_btn: Button = %ChatBtn
 
 var current_view_mode: String = "buy" # "buy" or "inventory"
 var current_filter: String = "ALL"
 var selected_item_id: String = ""
+var _shop_persona: String = "kairo" # "kairo" or "hex"
 
-# Subroutines catalog
-const UPGRADE_ITEMS = [
-	{"id": "hp_memory", "name": "HP Memory +20", "price": 100, "desc": "Permanently increases maximum HP by 20."},
-	{"id": "buster_up", "name": "Pulse Shot +2", "price": 120, "desc": "Increases Pulse Shot damage by +2."},
-	{"id": "charge_up", "name": "Compute Booster", "price": 150, "desc": "Fills Compute Dial 15% faster in battle."}
-]
+# Shopkeeper Stage (compact banner + emotional dialogue + first-time tutorial)
+const SHOPKEEPER_ART_PATH := "res://assets/sprites/shop/shopkeeper_counter.png"
+
+var _tutorial_active: bool = false
+var _tutorial_idx: int = 0
+var _banter_idx: int = 0
+var _upgrade_recycler: ShopUpgradeRecyclerHelper = null
+
+func _ensure_upgrade_recycler() -> ShopUpgradeRecyclerHelper:
+	if _upgrade_recycler == null:
+		_upgrade_recycler = ShopUpgradeRecyclerHelper.new(self)
+	return _upgrade_recycler
 
 func _get_accent_color() -> Color:
-	if Global.theme_id == "cyan":
-		return Color(0.2, 0.9, 1.0)
-	return Global.get_current_theme().get("primary", Color(0.2, 0.9, 1.0))
+	if _shop_persona == "hex":
+		return Color(0.45, 0.72, 1.0)
+	return Color(0.95, 0.74, 0.34)
+
+func configure_shop_persona(persona: String) -> void:
+	_shop_persona = persona if persona in ["kairo", "hex"] else "kairo"
+	var accent := _get_accent_color()
+	if _shopkeeper_name_lbl:
+		_shopkeeper_name_lbl.text = "HEX // MOD FORGE" if _shop_persona == "hex" else "KAIRO // PROMPT MART"
+		_shopkeeper_name_lbl.add_theme_color_override("font_color", accent)
+	if _shopkeeper_bg_tex:
+		_shopkeeper_bg_tex.modulate = Color(0.76, 0.84, 1.0, 1.0) if _shop_persona == "hex" else Color(1.0, 0.96, 0.92, 1.0)
+	for panel: PanelContainer in [_shopkeeper_stage, _shopkeeper_name_pill, _shopkeeper_dlg_card]:
+		if panel:
+			var sb: StyleBox = panel.get_theme_stylebox("panel")
+			if sb is StyleBoxFlat:
+				var dup := (sb as StyleBoxFlat).duplicate() as StyleBoxFlat
+				dup.border_color = Color(accent.r, accent.g, accent.b, 0.85)
+				panel.add_theme_stylebox_override("panel", dup)
+	if not _tutorial_active and Global.is_net_shop_online():
+		if _shop_persona == "hex":
+			_set_shopkeeper_dialogue("⌘ FORGE", Color(0.45, 0.78, 1.0), "Core boost bench is hot. Permanent HP, Buster, and Compute upgrades—tuned straight into your Agent.")
+		else:
+			_set_shopkeeper_dialogue("◆ WARM", Color(1.0, 0.85, 0.35), "Fresh Prompts on the counter! Tap any card below to inspect or restock.")
+	_update_filter_styles()
 
 func _ready() -> void:
-	# Item list on top; filters and Buy/Inventory sit at the bottom, right above the dock (thumb zone).
-	var vb: Node = get_node_or_null("VBox")
-	if vb:
-		for nm in ["FilterScroll", "TopRow"]:
-			var n: Node = vb.get_node_or_null(nm)
-			if n:
-				vb.move_child(n, vb.get_child_count() - 1)
-	SheetKit.dock_bottom($DetailModal)   # item details open as a bottom sheet
+	SheetKit.dock_bottom(modal, false, 56.0, func(): modal.visible = false)   # item details open as a bottom sheet
+	if _shopkeeper_bg_tex and _shopkeeper_bg_tex.texture is Texture2D:
+		var atlas := AtlasTexture.new()
+		atlas.atlas = _shopkeeper_bg_tex.texture
+		atlas.region = Rect2(10, 20, 172, 166)
+		_shopkeeper_bg_tex.texture = atlas
+	if _shopkeeper_chat_btn:
+		_shopkeeper_chat_btn.pressed.connect(_on_chat_pressed)
+	if _shopkeeper_next_btn:
+		_shopkeeper_next_btn.pressed.connect(_advance_shop_tutorial)
 	buy_tab_btn.pressed.connect(func(): _switch_view("buy"))
 	inv_tab_btn.pressed.connect(func(): _switch_view("inventory"))
 	
@@ -65,30 +111,42 @@ func _ready() -> void:
 	modal_close.pressed.connect(func(): modal.visible = false)
 	
 	Global.stats_changed.connect(func(_hp, _max_hp, tokens, _exp):
-		token_label.text = "🪙 %d Tk" % tokens
+		token_label.text = "◈ %d Tk" % tokens
 	)
 	Global.theme_changed.connect(func(_tid):
 		_switch_view(current_view_mode)
 	)
 	
-	token_label.text = "🪙 %d Tk" % Global.tokens
+	token_label.text = "◈ %d Tk" % Global.tokens
 	_switch_view("buy")
 
 func _switch_view(mode: String) -> void:
 	current_view_mode = mode
 	var accent := _get_accent_color()
+	_ensure_upgrade_recycler().update_tab_styles(mode, accent)
 	if mode == "buy":
-		buy_tab_btn.modulate = accent
-		inv_tab_btn.modulate = Color(0.7, 0.7, 0.7)
-	else:
-		buy_tab_btn.modulate = Color(0.7, 0.7, 0.7)
-		inv_tab_btn.modulate = accent
+		if not _tutorial_active and Global.is_net_shop_online():
+			_set_shopkeeper_dialogue("◆ WARM", Color(1.0, 0.85, 0.35), "Fresh stock's on the counter! Buy once to unlock forever—stock up to fill your Loadout slots.")
+	elif mode == "inventory":
+		if not _tutorial_active:
+			_set_shopkeeper_dialogue("≡ CONCERNED", Color(0.65, 0.85, 1.0), "Your unlocked Prompts & stock. Only stocked copies spawn in battle! Restock or Upgrade anytime.")
+	elif mode == "upgrade":
+		if not _tutorial_active:
+			_set_shopkeeper_dialogue("⌘ UPGRADE", Color(0.45, 0.88, 1.0), "Spend Tokens + virus materials to forge Mk II & Mk III perks. Lower grades stay usable too!")
+	elif mode == "recycle":
+		if not _tutorial_active:
+			_set_shopkeeper_dialogue("♻ RECYCLE", Color(1.0, 0.78, 0.30), "Got spare duplicates? Trade 5 stocked Prompts + 20 Tk for a Rare Prompt and a Flux Coil!")
 	_update_filter_styles()
 	refresh_shop()
 
 func _set_filter(flt: String) -> void:
 	current_filter = flt
 	_update_filter_styles()
+	if not _tutorial_active and current_view_mode == "buy" and Global.is_net_shop_online():
+		if flt == "UPGRADES":
+			_set_shopkeeper_dialogue("▲ PROUD", Color(1.0, 0.55, 0.3), "Permanent hardware mods! These stay wired into your Agent across every sector.")
+		elif flt != "ALL":
+			_set_shopkeeper_dialogue("⚡ HYPED", Color(0.25, 0.92, 1.0), "Filtering by %s! Smart—matching enemy weaknesses melts their HP." % flt.to_upper())
 	refresh_shop()
 
 func _update_filter_styles() -> void:
@@ -102,52 +160,78 @@ func _update_filter_styles() -> void:
 		"Disrupt": filter_disrupt,
 		"UPGRADES": filter_upgrades
 	}
-	for k in btns.keys():
-		var b: Button = btns[k]
-		if b:
-			b.modulate = accent if k == current_filter else Color(0.7, 0.7, 0.7)
+	PulseUiKit.style_filter_pills(btns, current_filter, accent)
 
 func refresh_shop() -> void:
-	token_label.text = "🪙 %d Tk" % Global.tokens
+	token_label.text = "◈ %d Tk" % Global.tokens
+	if Global.is_net_shop_online() and not StoryManager.has_seen("shop_intro_seen") and not _tutorial_active:
+		_start_shop_tutorial()
+	elif not Global.is_net_shop_online() and not _tutorial_active:
+		_set_shopkeeper_dialogue("≡ CONCERNED", Color(1.0, 0.55, 0.45), "Signal's still jammed... Clear the Gatekeeper virus in the PULSE app to bring my counter back online!")
 	for child in items_grid.get_children():
+		items_grid.remove_child(child)
 		child.queue_free()
-	
+
+	if _ensure_upgrade_recycler().render_mode(current_view_mode):
+		return
 	if current_view_mode == "buy":
+		if not Global.is_net_shop_online():
+			if _offline_lbl:
+				_offline_lbl.visible = true
+			if _empty_lbl:
+				_empty_lbl.visible = false
+			items_grid.visible = false
+			return
+		if _offline_lbl:
+			_offline_lbl.visible = false
 		if current_filter == "UPGRADES":
 			_render_upgrades_catalog()
 		else:
 			_render_prompts_catalog()
 	else:
+		if _offline_lbl:
+			_offline_lbl.visible = false
 		_render_inventory()
 
-	if items_grid.get_child_count() == 0:
-		var empty_lbl = Label.new()
-		empty_lbl.text = "No items in this category yet."
-		empty_lbl.modulate = Color(0.65, 0.75, 0.85)
-		empty_lbl.add_theme_font_size_override("font_size", 11)
-		items_grid.add_child(empty_lbl)
+	var is_empty := items_grid.get_child_count() == 0
+	items_grid.visible = not is_empty
+	if _empty_lbl:
+		_empty_lbl.visible = is_empty
 
 func _render_prompts_catalog() -> void:
 	for pid in PromptData.ORDER:
-		var pinfo = PromptData.get_prompt(pid)
-		var p_tag = pinfo.get("tag", "Strike")
+		var pinfo: Dictionary = PromptData.get_effective_prompt(pid)
+		var p_tag: String = str(pinfo.get("tag", "Strike"))
 		if current_filter != "ALL" and p_tag != current_filter:
 			continue
-		
-		var card = _create_item_card(pid, pinfo.get("name", pid), p_tag, int(pinfo.get("price", 15)), false)
+		var owned: int = int(Global.collection.get(pid, 0))
+		var eff: String = str(pinfo.get("perk", pinfo.get("effect", "")))
+		var g_lbl: String = str(pinfo.get("grade_label", "Mk I"))
+		var cost_pct: int = int(round(float(pinfo.get("compute_cost", 70.0))))
+		var short_desc: String = "⚡%d%% · %s" % [cost_pct, eff]
+		var owned_str: String = ("x%d" % owned) if owned > 0 else ("UNLOCKED" if PromptUpgradeService.is_unlocked(pid) else "")
+		var unit_price: int = InventoryManager.get_prompt_price(pid, 1)
+		var card = _create_item_card(pid, "%s %s" % [str(pinfo.get("name", pid)), g_lbl], p_tag, unit_price, false, short_desc, owned_str)
 		items_grid.add_child(card)
+
+func _get_upgrade_price(up: Dictionary) -> int:
+	return InventoryManager.get_upgrade_price(str(up.get("id", "")))
 
 func _render_upgrades_catalog() -> void:
-	for up in UPGRADE_ITEMS:
-		var card = _create_item_card(up["id"], up["name"], "Boost", int(up["price"]), true)
-		items_grid.add_child(card)
+	for up in InventoryManager.UPGRADE_ITEMS:
+		var cnt := _get_upgrade_count(up["id"])
+		var max_lv := int(up.get("max_level", 10))
+		var lv_str := "Lv %d/%d" % [cnt, max_lv]
+		var udesc := str(up.get("desc", "Permanent hardware upgrade."))
+		if cnt >= max_lv:
+			var card = _create_grid_card(up["id"], up["name"], "Boost", "MAXED", Color(0.42, 0.92, 0.62), true, udesc, lv_str)
+			items_grid.add_child(card)
+		else:
+			var card = _create_item_card(up["id"], up["name"], "Boost", _get_upgrade_price(up), true, udesc, lv_str)
+			items_grid.add_child(card)
 
 func _get_upgrade_count(up_id: String) -> int:
-	match up_id:
-		"hp_memory": return Global.hp_memory_count
-		"buster_up": return Global.buster_power_count
-		"charge_up": return Global.compute_boost_count
-	return 0
+	return InventoryManager.get_upgrade_count(up_id)
 
 func _render_inventory() -> void:
 	Global.normalize_collection()
@@ -164,168 +248,160 @@ func _render_inventory() -> void:
 			if count <= 0:
 				continue
 			var pinfo = PromptData.get_prompt(pid)
-			var p_tag = pinfo.get("tag", "Strike")
+			var p_tag = str(pinfo.get("tag", "Strike"))
 			if current_filter != "ALL" and p_tag != current_filter:
 				continue
-			var card = _create_inventory_card(pid, pinfo.get("name", pid), p_tag, count, false)
+			var eff := str(pinfo.get("effect", pinfo.get("what", "")))
+			var card = _create_inventory_card(pid, str(pinfo.get("name", pid)), p_tag, count, false, eff)
 			items_grid.add_child(card)
 
 	if current_filter == "ALL" or current_filter == "UPGRADES":
-		for up in UPGRADE_ITEMS:
+		for up in InventoryManager.UPGRADE_ITEMS:
 			var installed := _get_upgrade_count(up["id"])
 			if installed > 0:
-				var u_card = _create_inventory_card(up["id"], up["name"], "Boost", installed, true)
+				var u_card = _create_inventory_card(up["id"], up["name"], "Boost", installed, true, str(up.get("desc", "")))
 				items_grid.add_child(u_card)
 
-func _create_item_card(id: String, item_name: String, tag: String, price: int, is_upgrade: bool) -> PanelContainer:
-	return _create_grid_card(id, item_name, tag, "🪙 %d Tk" % price, Color(1.0, 0.85, 0.25), is_upgrade)
+func _create_item_card(id: String, item_name: String, tag: String, price: int, is_upgrade: bool, desc_text: String = "", owned_text: String = "") -> PanelContainer:
+	return _create_grid_card(id, item_name, tag, "◈ %d Tk" % price, Color(1.0, 0.84, 0.38), is_upgrade, desc_text, owned_text)
 
-func _create_inventory_card(id: String, item_name: String, tag: String, count: int, is_upgrade: bool = false) -> PanelContainer:
-	return _create_grid_card(id, item_name, tag, "x%d" % count, Color(0.3, 0.9, 0.5), is_upgrade)
+func _create_inventory_card(id: String, item_name: String, tag: String, count: int, is_upgrade: bool = false, desc_text: String = "") -> PanelContainer:
+	return _create_grid_card(id, item_name, tag, "OWNED x%d" % count, Color(0.42, 0.92, 0.62), is_upgrade, desc_text, "x%d" % count)
 
-func _create_grid_card(id: String, item_name: String, tag: String, bottom_text: String, bottom_color: Color, is_upgrade: bool) -> PanelContainer:
-	var panel = PanelContainer.new()
-	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	panel.custom_minimum_size = Vector2(0, 96)
-	panel.mouse_filter = Control.MOUSE_FILTER_PASS
-	var p_color = PromptData.TAG_COLORS.get(tag, Color.WHITE)
-	
-	var style = StyleBoxFlat.new()
-	style.bg_color = Color(0.06, 0.1, 0.18, 0.95)
-	style.border_width_left = 1
-	style.border_width_top = 1
-	style.border_width_right = 1
-	style.border_width_bottom = 2
-	style.border_color = p_color
-	style.set_corner_radius_all(4)
-	panel.add_theme_stylebox_override("panel", style)
-	
-	var vbox = VBoxContainer.new()
-	vbox.alignment = BoxContainer.ALIGNMENT_CENTER
-	vbox.add_theme_constant_override("separation", 2)
-	vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	
-	var chip_tex = BnAtlas.get_chip_texture(id)
-	if chip_tex:
-		var tr = TextureRect.new()
-		tr.texture = chip_tex
-		tr.custom_minimum_size = Vector2(28, 24)
-		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		vbox.add_child(tr)
-	
-	var name_lbl = Label.new()
-	name_lbl.text = item_name
-	name_lbl.clip_text = true
-	name_lbl.add_theme_font_size_override("font_size", 11)
-	name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	vbox.add_child(name_lbl)
-	
-	var tag_lbl = Label.new()
-	tag_lbl.text = tag
-	tag_lbl.modulate = p_color
-	tag_lbl.add_theme_font_size_override("font_size", 11)
-	tag_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	vbox.add_child(tag_lbl)
-	
-	var sub_lbl = Label.new()
-	sub_lbl.text = bottom_text
-	sub_lbl.modulate = bottom_color
-	sub_lbl.add_theme_font_size_override("font_size", 11)
-	sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	vbox.add_child(sub_lbl)
-	
-	panel.add_child(vbox)
-	
-	var tap_state := {"active": false, "pos": Vector2.ZERO}
-	panel.gui_input.connect(func(event: InputEvent):
-		if event is InputEventMouseButton and event.device == InputEvent.DEVICE_ID_EMULATION:
-			return
-		if (event is InputEventScreenTouch) or (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT):
-			if event.pressed:
-				tap_state["active"] = true
-				tap_state["pos"] = event.position
-			elif tap_state["active"]:
-				tap_state["active"] = false
-				if (event.position - tap_state["pos"]).length() < 16.0:
-					_show_detail_modal(id, is_upgrade)
-	)
-	return panel
+func _create_grid_card(id: String, item_name: String, tag: String, bottom_text: String, bottom_color: Color, is_upgrade: bool, desc_text: String = "", owned_text: String = "") -> PanelContainer:
+	var card := SHOP_ITEM_CARD_SCENE.instantiate() as ShopItemCardScript
+	card.setup(id, item_name, tag, bottom_text, bottom_color, is_upgrade, desc_text, owned_text)
+	card.tapped.connect(_show_detail_modal)
+	return card
 
 func _show_detail_modal(id: String, is_upgrade: bool) -> void:
 	var canon_id := id if is_upgrade else PromptData.normalize_name(id)
 	selected_item_id = canon_id
 	var unit_price: int = 15
 	if is_upgrade:
-		for up in UPGRADE_ITEMS:
+		for up in InventoryManager.UPGRADE_ITEMS:
 			if up["id"] == canon_id:
-				unit_price = int(up["price"])
+				var cnt := _get_upgrade_count(canon_id)
+				var max_lv := int(up.get("max_level", 10))
+				unit_price = _get_upgrade_price(up)
 				modal_name.text = up["name"]
 				modal_tag.text = "Permanent Subroutine"
 				modal_tag.modulate = PromptData.TAG_COLORS.get("Boost", Color.WHITE)
 				modal_desc.text = up["desc"]
-				modal_owned.text = "Installed: %d | Price: %d Tk" % [_get_upgrade_count(canon_id), unit_price]
-				modal_buy1.text = "BUY (🪙 %d Tk)" % unit_price
-				modal_buy1.disabled = (Global.tokens < unit_price)
+				if cnt >= max_lv:
+					modal_owned.text = "Installed: %d / %d (MAXED)" % [cnt, max_lv]
+					modal_buy1.text = "MAXED"
+					modal_buy1.disabled = true
+				else:
+					modal_owned.text = "Installed: %d / %d | Price: %d Tk" % [cnt, max_lv, unit_price]
+					modal_buy1.text = "BUY (◈ %d Tk)" % unit_price
+					modal_buy1.disabled = (Global.tokens < unit_price)
 				modal_buy5.visible = false
 				modal_buy5.disabled = true
 				break
 	else:
-		var pinfo = PromptData.get_prompt(canon_id)
-		modal_name.text = str(pinfo.get("name", canon_id))
-		var tag = str(pinfo.get("tag", "Strike"))
-		var kind = str(pinfo.get("kind", "Attack"))
-		var effect = str(pinfo.get("effect", ""))
-		var what = str(pinfo.get("what", "Standard battle prompt."))
-		modal_tag.text = "Tag: %s | %s" % [tag, kind]
+		var pinfo: Dictionary = PromptData.get_effective_prompt(canon_id)
+		var g_lbl: String = str(pinfo.get("grade_label", "Mk I"))
+		var cost_pct: int = int(round(float(pinfo.get("compute_cost", 70.0))))
+		modal_name.text = "%s (%s) %s" % [str(pinfo.get("name", canon_id)), PromptData.get_ai_name(canon_id), g_lbl]
+		var tag: String = str(pinfo.get("tag", "Strike"))
+		var kind: String = str(pinfo.get("kind", "Attack"))
+		var perk: String = str(pinfo.get("perk", pinfo.get("effect", "")))
+		var helper: String = PromptData.get_helper_text(canon_id)
+		modal_tag.text = "Tag: %s | %s | ⚡%d%% Compute" % [tag, kind, cost_pct]
 		modal_tag.modulate = PromptData.TAG_COLORS.get(tag, Color.WHITE)
-		modal_desc.text = ("%s — %s" % [effect, what]) if effect != "" else what
-		var owned = int(Global.collection.get(canon_id, 0))
-		modal_owned.text = "Owned: %d in inventory" % owned
-		unit_price = int(pinfo.get("price", 15))
-		modal_buy1.text = "BUY 1 (🪙 %d Tk)" % unit_price
-		modal_buy5.text = "BUY 5 (🪙 %d Tk)" % (unit_price * 5)
-		modal_buy1.disabled = (Global.tokens < unit_price)
-		modal_buy5.disabled = (Global.tokens < unit_price * 5)
+		modal_desc.text = "%s\n%s: %s" % [helper, g_lbl, perk]
+		var owned: int = int(Global.collection.get(canon_id, 0))
+		var max_owned: int = int(pinfo.get("max_owned", 99))
+		modal_owned.text = "Stock: %d / %d  (%s)" % [owned, max_owned, "Unlocked Forever" if PromptUpgradeService.is_unlocked(canon_id) else "Unlocks on buy"]
+		unit_price = InventoryManager.get_prompt_price(canon_id, 1)
+		var bulk_price: int = InventoryManager.get_prompt_price(canon_id, 5)
+		if owned >= max_owned:
+			modal_buy1.text = "MAXED"
+			modal_buy5.text = "BUY 5 (◈ %d Tk)" % bulk_price
+			modal_buy1.disabled = true
+			modal_buy5.disabled = true
+		else:
+			modal_buy1.text = "BUY 1 (◈ %d Tk)" % unit_price
+			modal_buy5.text = "BUY 5 (◈ %d Tk)" % bulk_price
+			modal_buy1.disabled = (Global.tokens < unit_price)
+			modal_buy5.disabled = (owned + 5 > max_owned or Global.tokens < bulk_price)
 		modal_buy5.visible = true
 	
 	modal.visible = true
 	SoundManager.play_select()
 
 func _buy_item(qty: int) -> void:
-	var price = 0
-	var is_upgrade = false
-	for up in UPGRADE_ITEMS:
-		if up["id"] == selected_item_id:
-			price = up["price"]
-			is_upgrade = true
-			break
-	
-	if not is_upgrade:
-		var pinfo = PromptData.get_prompt(selected_item_id)
-		price = pinfo.get("price", 15) * qty
-	
-	if Global.tokens >= price:
-		Global.tokens -= price
-		if is_upgrade:
-			if selected_item_id == "hp_memory":
-				Global.max_hp += 20
-				Global.hp = Global.max_hp
-				Global.hp_memory_count += 1
-			elif selected_item_id == "buster_up":
-				Global.buster_power += 2
-				Global.buster_power_count += 1
-			elif selected_item_id == "charge_up":
-				Global.compute_boost_count += 1
-		else:
-			Global.add_prompt_to_collection(selected_item_id, qty)
-		
+	var is_upgrade := not InventoryManager.get_upgrade_def(selected_item_id).is_empty()
+	var res: Dictionary = InventoryManager.buy_upgrade(selected_item_id) if is_upgrade else InventoryManager.buy_prompt(selected_item_id, qty)
+	if bool(res.get("ok", false)):
 		SoundManager.play_confirm()
-		token_label.text = "🪙 %d Tk" % Global.tokens
-		Global.stats_changed.emit(Global.hp, Global.max_hp, Global.tokens, Global.exp_points)
-		SaveManager.save_game()
+		token_label.text = "◈ %d Tk" % InventoryManager.get_tokens()
 		modal.visible = false
+		if not _tutorial_active:
+			if is_upgrade:
+				_set_shopkeeper_dialogue("▲ PROUD", Color(0.35, 0.95, 0.65), "Mod installed! Feel that? Your Agent's already running hotter!")
+			else:
+				_set_shopkeeper_dialogue("✦ EXCITED", Color(0.25, 0.92, 1.0), "Pleasure doing business! Packed x%d straight into your battle bag." % qty)
 		refresh_shop()
 	else:
 		SoundManager.play_hurt()
+		if not _tutorial_active and str(res.get("reason", "")) == "tokens":
+			_set_shopkeeper_dialogue("◇ SHEEPISH", Color(1.0, 0.75, 0.45), "Ooh, looks like you're short on Tokens for that one. Clear a sector or two and come right back!")
+
+func _set_shopkeeper_dialogue(emotion: String, color: Color, line: String) -> void:
+	if _shopkeeper_emotion_lbl:
+		_shopkeeper_emotion_lbl.text = emotion
+		_shopkeeper_emotion_lbl.add_theme_color_override("font_color", color)
+	if _shopkeeper_text_lbl:
+		_shopkeeper_text_lbl.text = DialogueManager.highlight_keywords(line)
+
+func _start_shop_tutorial() -> void:
+	_tutorial_active = true
+	_tutorial_idx = 0
+	if _shopkeeper_next_btn:
+		_shopkeeper_next_btn.visible = true
+	if _shopkeeper_chat_btn:
+		_shopkeeper_chat_btn.disabled = true
+	_show_tutorial_beat()
+
+func _get_tutorial_beats() -> Array:
+	return DialogueManager.get_lines("shop_tutorial")
+
+func _get_banter_lines() -> Array:
+	return DialogueManager.get_lines("shop_banter")
+
+func _show_tutorial_beat() -> void:
+	var beats := _get_tutorial_beats()
+	if _tutorial_idx < 0 or _tutorial_idx >= beats.size():
+		return
+	var beat: Dictionary = beats[_tutorial_idx]
+	_set_shopkeeper_dialogue(str(beat["emotion"]), beat["color"], DialogueManager.format_text(str(beat["text"])))
+	if _shopkeeper_next_btn:
+		_shopkeeper_next_btn.text = "GOT IT ✓" if _tutorial_idx == beats.size() - 1 else "NEXT ▸"
+
+func _advance_shop_tutorial() -> void:
+	if not _tutorial_active:
+		return
+	SoundManager.play_select()
+	var beats := _get_tutorial_beats()
+	_tutorial_idx += 1
+	if _tutorial_idx >= beats.size():
+		_tutorial_active = false
+		if _shopkeeper_next_btn:
+			_shopkeeper_next_btn.visible = false
+		if _shopkeeper_chat_btn:
+			_shopkeeper_chat_btn.disabled = false
+		StoryManager.mark_seen("shop_intro_seen")
+		_set_shopkeeper_dialogue("◆ WARM", Color(1.0, 0.85, 0.35), "Take your time! Tap any Prompt or Upgrade below whenever you're ready.")
+	else:
+		_show_tutorial_beat()
+
+func _on_chat_pressed() -> void:
+	if _tutorial_active:
+		return
+	SoundManager.play_select()
+	var banter := _get_banter_lines()
+	var b: Dictionary = banter[_banter_idx % banter.size()]
+	_banter_idx += 1
+	_set_shopkeeper_dialogue(str(b["emotion"]), b["color"], DialogueManager.format_text(str(b["text"])))

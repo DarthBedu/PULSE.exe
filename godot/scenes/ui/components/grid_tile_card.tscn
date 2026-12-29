@@ -1,0 +1,62 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/components/grid_tile_card.gd" id="1_tile_card"]
+[ext_resource type="Script" path="res://scripts/ui/components/grid_tile_preview.gd" id="2_preview"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tile_card"]
+content_margin_left = 10.0
+content_margin_top = 10.0
+content_margin_right = 10.0
+content_margin_bottom = 10.0
+bg_color = Color(0.05, 0.08, 0.15, 0.95)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.25, 1, 0.55, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[node name="GridTileCard" type="PanelContainer"]
+theme_override_styles/panel = SubResource("StyleBoxFlat_tile_card")
+script = ExtResource("1_tile_card")
+
+[node name="Row" type="HBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="TilePreview" type="Control" parent="Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(68, 56)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("2_preview")
+
+[node name="Col" type="VBoxContainer" parent="Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 3
+
+[node name="NameLbl" type="Label" parent="Row/Col"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.25, 1, 0.55, 1)
+theme_override_font_sizes/font_size = 14
+text = "HEAL TILE"
+
+[node name="EffectLbl" type="Label" parent="Row/Col"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "Restores HP over time while standing on it."
+autowrap_mode = 3
+
+[node name="TipLbl" type="Label" parent="Row/Col"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.88, 0.45, 1)
+theme_override_font_sizes/font_size = 13
+text = "TIP: Step here between enemy volleys to recover integrity without spending a Patch prompt."
+autowrap_mode = 3

@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="AgentProfile" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/agent_profile.gd" id="1_agent"]
+
+[resource]
+script = ExtResource("1_agent")
+id = "irene"
+display_name = "Irene"
+role = "Striker"
+accent_color = Color(0.2, 0.9, 1, 1)
+portrait_path = "res://assets/sprites/characters/irene/portrait.png"
+model_path = "res://assets/sprites/characters/irene/model.png"
+battle_path = "res://assets/sprites/characters/irene/battle.png"
+ultimate_name = "Gunblazed"
+ultimate_desc = "Unleashes a rapid high-impact barrage across the enemy row."
+base_hp = 100
+base_atk = 10
+voice_pitch = 1.0
+base_crit = 0.08
+base_def = 0.0
+base_strike_atk = 0.1
+base_disrupt_atk = 0.0
+base_strike_res = 0.0
+base_disrupt_res = 0.0

@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/components/agent_picker_row.gd" id="1_row"]
+
+[node name="AgentPickerRow" type="Button"]
+custom_minimum_size = Vector2(0, 44)
+theme_override_font_sizes/font_size = 14
+text = "Cannon [STRIKE] 40 DMG  (Stock: x5)"
+alignment = 0
+clip_text = true
+script = ExtResource("1_row")

@@ -1,18 +1,171 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/agent_tab.gd" id="1_agent"]
+[ext_resource type="PackedScene" uid="uid://bwvmroxloebn6" path="res://scenes/character/character_portrait.tscn" id="3_portrait"]
+[ext_resource type="PackedScene" path="res://scenes/character/character_model.tscn" id="4_model"]
+[ext_resource type="PackedScene" path="res://scenes/ui/ability_demo_panel.tscn" id="5_demo"]
+[ext_resource type="PackedScene" path="res://scenes/ui/components/agent_loadout_slot_btn.tscn" id="6_slot_btn"]
+[ext_resource type="PackedScene" path="res://scenes/ui/components/agent_picker_row.tscn" id="7_picker_row"]
+[ext_resource type="PackedScene" path="res://scenes/ui/components/agent_loadout_preset_card.tscn" id="8_preset_card"]
+[ext_resource type="PackedScene" path="res://scenes/ui/components/agent_case_scrap_card.tscn" id="9_scrap_card"]
+[ext_resource type="PackedScene" path="res://scenes/ui/components/agent_stat_card.tscn" id="10_stat_card"]
+[ext_resource type="PackedScene" path="res://scenes/ui/components/quest_log_panel.tscn" id="11_quest_panel"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_persona_card"]
+content_margin_left = 12.0
+content_margin_top = 12.0
+content_margin_right = 12.0
+content_margin_bottom = 12.0
+bg_color = Color(0.157, 0.165, 0.231, 0.96)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 2
+border_color = Color(0.239, 0.722, 0.690, 0.85)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_card"]
-bg_color = Color(0.06, 0.09, 0.16, 0.95)
+bg_color = Color(0.157, 0.165, 0.231, 0.96)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
-border_color = Color(0.18, 0.35, 0.6, 0.8)
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_right = 4
-corner_radius_bottom_left = 4
+border_color = Color(0.29, 0.28, 0.40, 0.90)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_story_banner"]
+content_margin_left = 10.0
+content_margin_top = 8.0
+content_margin_right = 10.0
+content_margin_bottom = 8.0
+bg_color = Color(0.14, 0.11, 0.03, 0.96)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.82, 0.25, 0.95)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_stats_accent"]
+content_margin_left = 10.0
+content_margin_top = 10.0
+content_margin_right = 10.0
+content_margin_bottom = 10.0
+bg_color = Color(0.06, 0.09, 0.18, 0.95)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 2
+border_color = Color(0.2, 0.9, 1, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_stats_blue"]
+content_margin_left = 10.0
+content_margin_top = 10.0
+content_margin_right = 10.0
+content_margin_bottom = 10.0
+bg_color = Color(0.06, 0.09, 0.18, 0.95)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 2
+border_color = Color(0.2, 0.5, 0.9, 0.8)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_draft_bar"]
+content_margin_left = 10.0
+content_margin_top = 10.0
+content_margin_right = 10.0
+content_margin_bottom = 10.0
+bg_color = Color(0.06, 0.09, 0.18, 0.95)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 2
+border_color = Color(1, 0.85, 0.25, 0.85)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_el_strike"]
+content_margin_left = 10.0
+content_margin_top = 10.0
+content_margin_right = 10.0
+content_margin_bottom = 10.0
+bg_color = Color(0.06, 0.09, 0.18, 0.95)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 2
+border_color = Color(1, 0.62, 0.25, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_el_disrupt"]
+content_margin_left = 10.0
+content_margin_top = 10.0
+content_margin_right = 10.0
+content_margin_bottom = 10.0
+bg_color = Color(0.06, 0.09, 0.18, 0.95)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 2
+border_color = Color(0.72, 0.62, 1, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_el_red"]
+content_margin_left = 10.0
+content_margin_top = 10.0
+content_margin_right = 10.0
+content_margin_bottom = 10.0
+bg_color = Color(0.06, 0.09, 0.18, 0.95)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 2
+border_color = Color(1, 0.4, 0.4, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_el_green"]
+content_margin_left = 10.0
+content_margin_top = 10.0
+content_margin_right = 10.0
+content_margin_bottom = 10.0
+bg_color = Color(0.06, 0.09, 0.18, 0.95)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 2
+border_color = Color(0.3, 0.9, 0.55, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
 
 [node name="AgentTab" type="Control"]
 layout_mode = 3
@@ -36,52 +189,8 @@ grow_horizontal = 2
 grow_vertical = 2
 theme_override_constants/separation = 8
 
-[node name="SubNav" type="HBoxContainer" parent="VBox"]
-custom_minimum_size = Vector2(0, 44)
-layout_mode = 2
-theme_override_constants/separation = 4
-
-[node name="PersonaBtn" type="Button" parent="VBox/SubNav"]
-custom_minimum_size = Vector2(0, 44)
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 11
-text = "PERSONA"
-clip_text = true
-
-[node name="LookBtn" type="Button" parent="VBox/SubNav"]
-custom_minimum_size = Vector2(0, 44)
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 11
-text = "LOOK"
-clip_text = true
-
-[node name="LoadoutsBtn" type="Button" parent="VBox/SubNav"]
-custom_minimum_size = Vector2(0, 44)
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 11
-text = "LOADOUTS"
-clip_text = true
-
-[node name="CaseBtn" type="Button" parent="VBox/SubNav"]
-custom_minimum_size = Vector2(0, 44)
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 11
-text = "CASE FILE"
-clip_text = true
-
-[node name="SettingsBtn" type="Button" parent="VBox/SubNav"]
-custom_minimum_size = Vector2(0, 44)
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 11
-text = "SETTINGS"
-clip_text = true
-
 [node name="Scroll" type="ScrollContainer" parent="VBox"]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
@@ -89,89 +198,214 @@ horizontal_scroll_mode = 0
 [node name="Content" type="VBoxContainer" parent="VBox/Scroll"]
 layout_mode = 2
 size_flags_horizontal = 3
+size_flags_vertical = 3
 theme_override_constants/separation = 10
 
 [node name="PersonaPage" type="VBoxContainer" parent="VBox/Scroll/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 8
+
+[node name="AgentCard" type="PanelContainer" parent="VBox/Scroll/Content/PersonaPage"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_persona_card")
+
+[node name="Row" type="HBoxContainer" parent="VBox/Scroll/Content/PersonaPage/AgentCard"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="PersonaPortrait" parent="VBox/Scroll/Content/PersonaPage/AgentCard/Row" instance=ExtResource("3_portrait")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(140, 170)
+layout_mode = 2
+character_id = "active"
+show_frame = false
+
+[node name="Col" type="VBoxContainer" parent="VBox/Scroll/Content/PersonaPage/AgentCard/Row"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 8
+alignment = 1
+
+[node name="PersonaNameLbl" type="Label" parent="VBox/Scroll/Content/PersonaPage/AgentCard/Row/Col"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.2, 0.9, 1, 1)
+theme_override_font_sizes/font_size = 20
+text = "Irene"
+autowrap_mode = 3
+
+[node name="PersonaInfoLbl" type="Label" parent="VBox/Scroll/Content/PersonaPage/AgentCard/Row/Col"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.8, 0.9, 1, 1)
+theme_override_font_sizes/font_size = 14
+text = "OPERATOR: Player
+PET HP: 100 / 100
+TOKENS: 250"
+autowrap_mode = 3
+
+[node name="SwitchAgentBtn" type="Button" parent="VBox/Scroll/Content/PersonaPage"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 46)
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "SWITCH AGENT >>"
+
+[node name="CaseFileBtn" type="Button" parent="VBox/Scroll/Content/PersonaPage"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 46)
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "≡ CASE FILE (STORY SCRAPS)"
 
 [node name="OpTitle" type="Label" parent="VBox/Scroll/Content/PersonaPage"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.2, 0.85, 1, 1)
-theme_override_font_sizes/font_size = 11
+theme_override_font_sizes/font_size = 13
 text = "OPERATOR NAME:"
 
 [node name="OpInput" type="LineEdit" parent="VBox/Scroll/Content/PersonaPage"]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 15
 text = "Player"
+max_length = 16
 
 [node name="AgentTitle" type="Label" parent="VBox/Scroll/Content/PersonaPage"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.2, 0.85, 1, 1)
-theme_override_font_sizes/font_size = 11
+theme_override_font_sizes/font_size = 13
 text = "AGENT NAME:"
 
 [node name="AgentInput" type="LineEdit" parent="VBox/Scroll/Content/PersonaPage"]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
-theme_override_font_sizes/font_size = 12
-text = "Nova"
+theme_override_font_sizes/font_size = 15
+text = "Irene"
+max_length = 16
+
+[node name="Spacer" type="Control" parent="VBox/Scroll/Content/PersonaPage"]
+layout_mode = 2
+size_flags_vertical = 3
 
 [node name="SaveBtn" type="Button" parent="VBox/Scroll/Content/PersonaPage"]
-custom_minimum_size = Vector2(0, 44)
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 56)
 layout_mode = 2
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 14
 text = "SAVE IDENTITY"
 
 [node name="LookPage" type="VBoxContainer" parent="VBox/Scroll/Content"]
+unique_name_in_owner = true
 visible = false
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 10
 alignment = 1
 
-[node name="PortraitRect" type="TextureRect" parent="VBox/Scroll/Content/LookPage"]
-texture_filter = 1
-custom_minimum_size = Vector2(128, 128)
+[node name="PortraitRect" type="Control" parent="VBox/Scroll/Content/LookPage"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(160, 180)
 layout_mode = 2
 size_flags_horizontal = 4
-expand_mode = 1
-stretch_mode = 5
+
+[node name="LookModel" parent="VBox/Scroll/Content/LookPage/PortraitRect" instance=ExtResource("4_model")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(160, 180)
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+character_id = "active"
 
 [node name="EditBtn" type="Button" parent="VBox/Scroll/Content/LookPage"]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(200, 44)
 layout_mode = 2
 size_flags_horizontal = 4
-theme_override_font_sizes/font_size = 12
-text = "EDIT LOOK >>"
+theme_override_font_sizes/font_size = 14
+text = "SWITCH AGENT >>"
+
+[node name="AbilityDemoPanel" parent="VBox/Scroll/Content/LookPage" instance=ExtResource("5_demo")]
+unique_name_in_owner = true
+layout_mode = 2
 
 [node name="LoadoutsPage" type="VBoxContainer" parent="VBox/Scroll/Content"]
+unique_name_in_owner = true
 visible = false
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 8
 
 [node name="Title" type="Label" parent="VBox/Scroll/Content/LoadoutsPage"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.2, 0.85, 1, 1)
-theme_override_font_sizes/font_size = 11
-text = "ACTIVE COMBAT LOADOUT (5 SLOTS):"
+theme_override_font_sizes/font_size = 13
+text = "BATTLE PROMPT LOADOUT (10 / 10)"
 
 [node name="SynergyLabel" type="Label" parent="VBox/Scroll/Content/LoadoutsPage"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.7, 0.85, 0.95, 1)
-theme_override_font_sizes/font_size = 11
-text = "Put 3 matching chips in slots 1-3 for a SUPER COMBO!"
+theme_override_font_sizes/font_size = 14
+text = "Put 3 matching prompts in slots 1-3 for a SUPER COMBO!"
 autowrap_mode = 3
 
 [node name="SlotEditor" type="VBoxContainer" parent="VBox/Scroll/Content/LoadoutsPage"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 6
 
+[node name="SlotHeadLbl" type="Label" parent="VBox/Scroll/Content/LoadoutsPage/SlotEditor"]
+modulate = Color(0.75, 0.85, 0.95, 1)
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "Reusable Deck: Prompts recharge after every battle! Own duplicates to stack more copies."
+autowrap_mode = 3
+
+[node name="SlotGrid" type="GridContainer" parent="VBox/Scroll/Content/LoadoutsPage/SlotEditor"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 6
+columns = 2
+
+[node name="SampleSlot1" parent="VBox/Scroll/Content/LoadoutsPage/SlotEditor/SlotGrid" instance=ExtResource("6_slot_btn")]
+layout_mode = 2
+
+[node name="SampleSlot2" parent="VBox/Scroll/Content/LoadoutsPage/SlotEditor/SlotGrid" instance=ExtResource("6_slot_btn")]
+layout_mode = 2
+
+[node name="SampleSlot3" parent="VBox/Scroll/Content/LoadoutsPage/SlotEditor/SlotGrid" instance=ExtResource("6_slot_btn")]
+layout_mode = 2
+
+[node name="AddPromptBtn" type="Button" parent="VBox/Scroll/Content/LoadoutsPage/SlotEditor"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "+ ADD PROMPT (5 / 10)"
+
+[node name="SlotsFullLbl" type="Label" parent="VBox/Scroll/Content/LoadoutsPage/SlotEditor"]
+unique_name_in_owner = true
+modulate = Color(0.65, 0.85, 0.95, 1)
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "10 / 10 SLOTS FULL — Tap any slot to swap"
+horizontal_alignment = 1
+
 [node name="PickerPanel" type="PanelContainer" parent="VBox/Scroll/Content/LoadoutsPage"]
+unique_name_in_owner = true
 visible = false
 layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_card")
@@ -192,33 +426,59 @@ layout_mode = 2
 theme_override_constants/separation = 6
 
 [node name="PickerTitle" type="Label" parent="VBox/Scroll/Content/LoadoutsPage/PickerPanel/Margin/VBox/Header"]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(1, 0.85, 0.25, 1)
-theme_override_font_sizes/font_size = 11
+theme_override_font_sizes/font_size = 13
 text = "CHOOSE PROMPT FOR SLOT #1:"
 
 [node name="CancelBtn" type="Button" parent="VBox/Scroll/Content/LoadoutsPage/PickerPanel/Margin/VBox/Header"]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(44, 40)
 layout_mode = 2
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 14
 text = "✕"
 
 [node name="PickerList" type="VBoxContainer" parent="VBox/Scroll/Content/LoadoutsPage/PickerPanel/Margin/VBox"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 4
+
+[node name="SampleRow1" parent="VBox/Scroll/Content/LoadoutsPage/PickerPanel/Margin/VBox/PickerList" instance=ExtResource("7_picker_row")]
+layout_mode = 2
+
+[node name="SampleRow2" parent="VBox/Scroll/Content/LoadoutsPage/PickerPanel/Margin/VBox/PickerList" instance=ExtResource("7_picker_row")]
+layout_mode = 2
+
+[node name="RemoveSlotBtn" type="Button" parent="VBox/Scroll/Content/LoadoutsPage/PickerPanel/Margin/VBox"]
+unique_name_in_owner = true
+visible = false
+modulate = Color(1, 0.45, 0.45, 1)
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "✕ REMOVE SLOT #1"
 
 [node name="PresetsTitle" type="Label" parent="VBox/Scroll/Content/LoadoutsPage"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.2, 0.85, 1, 1)
-theme_override_font_sizes/font_size = 11
+theme_override_font_sizes/font_size = 13
 text = "SAVED LOADOUT PRESETS (6):"
 
 [node name="LoadoutList" type="VBoxContainer" parent="VBox/Scroll/Content/LoadoutsPage"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 6
 
+[node name="SamplePreset1" parent="VBox/Scroll/Content/LoadoutsPage/LoadoutList" instance=ExtResource("8_preset_card")]
+layout_mode = 2
+
+[node name="SamplePreset2" parent="VBox/Scroll/Content/LoadoutsPage/LoadoutList" instance=ExtResource("8_preset_card")]
+layout_mode = 2
+
 [node name="CasePage" type="VBoxContainer" parent="VBox/Scroll/Content"]
+unique_name_in_owner = true
 visible = false
 layout_mode = 2
 size_flags_horizontal = 3
@@ -227,35 +487,62 @@ theme_override_constants/separation = 8
 [node name="Title" type="Label" parent="VBox/Scroll/Content/CasePage"]
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.85, 0.25, 1)
-theme_override_font_sizes/font_size = 11
+theme_override_font_sizes/font_size = 13
 text = "CASE FILE // RECOVERED STORY SCRAPS:"
 
+[node name="CaseBackBtn" type="Button" parent="VBox/Scroll/Content/CasePage"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 14
+text = "← BACK TO PROFILE"
+
+[node name="CaseEmptyLbl" type="Label" parent="VBox/Scroll/Content/CasePage"]
+unique_name_in_owner = true
+visible = false
+modulate = Color(0.65, 0.75, 0.85, 1)
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "No story scraps decoded yet. Clear sectors to recover fragments."
+autowrap_mode = 3
+
 [node name="ScrapsList" type="VBoxContainer" parent="VBox/Scroll/Content/CasePage"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 6
 
+[node name="SampleScrap1" parent="VBox/Scroll/Content/CasePage/ScrapsList" instance=ExtResource("9_scrap_card")]
+layout_mode = 2
+
+[node name="SampleScrap2" parent="VBox/Scroll/Content/CasePage/ScrapsList" instance=ExtResource("9_scrap_card")]
+layout_mode = 2
+
 [node name="SettingsPage" type="VBoxContainer" parent="VBox/Scroll/Content"]
+unique_name_in_owner = true
 visible = false
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 10
 
 [node name="ChirpChk" type="CheckBox" parent="VBox/Scroll/Content/SettingsPage"]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 14
 text = "Enable Text Chirp Sounds"
 
 [node name="BatteryChk" type="CheckBox" parent="VBox/Scroll/Content/SettingsPage"]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 14
 text = "Low Processor / Battery Saver"
 
 [node name="ThemeTitle" type="Label" parent="VBox/Scroll/Content/SettingsPage"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.2, 0.85, 1, 1)
-theme_override_font_sizes/font_size = 11
+theme_override_font_sizes/font_size = 13
 text = "COLOR THEME:"
 
 [node name="Themes" type="GridContainer" parent="VBox/Scroll/Content/SettingsPage"]
@@ -265,29 +552,580 @@ theme_override_constants/v_separation = 6
 columns = 2
 
 [node name="CyanBtn" type="Button" parent="VBox/Scroll/Content/SettingsPage/Themes"]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 14
 text = "Cyan Cyber"
 
 [node name="GoldBtn" type="Button" parent="VBox/Scroll/Content/SettingsPage/Themes"]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 14
 text = "Solar Gold"
 
 [node name="CrimsonBtn" type="Button" parent="VBox/Scroll/Content/SettingsPage/Themes"]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 14
 text = "Crimson Blaze"
 
 [node name="UndernetBtn" type="Button" parent="VBox/Scroll/Content/SettingsPage/Themes"]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 14
 text = "Deep Net Void"
+
+[node name="StatsPage" type="VBoxContainer" parent="VBox/Scroll/Content"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+
+[node name="StatsStoryBanner" type="PanelContainer" parent="VBox/Scroll/Content/StatsPage"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_story_banner")
+
+[node name="BannerLbl" type="Label" parent="VBox/Scroll/Content/StatsPage/StatsStoryBanner"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.92, 0.6, 1)
+theme_override_font_sizes/font_size = 11
+text = "★ STORY STEP: Allocate your Stat Upgrade Points (- / + or ★ AUTO-RECOMMEND), then tap ✓ APPLY to continue!"
+autowrap_mode = 3
+
+[node name="HeadCard" type="PanelContainer" parent="VBox/Scroll/Content/StatsPage"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_stats_accent")
+
+[node name="HRow" type="HBoxContainer" parent="VBox/Scroll/Content/StatsPage/HeadCard"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="StatsPortrait" parent="VBox/Scroll/Content/StatsPage/HeadCard/HRow" instance=ExtResource("3_portrait")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(76, 94)
+layout_mode = 2
+character_id = "active"
+show_frame = false
+
+[node name="HCol" type="VBoxContainer" parent="VBox/Scroll/Content/StatsPage/HeadCard/HRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 4
+alignment = 1
+
+[node name="StatsLvlLbl" type="Label" parent="VBox/Scroll/Content/StatsPage/HeadCard/HRow/HCol"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.2, 0.9, 1, 1)
+theme_override_font_sizes/font_size = 18
+text = "Irene  //  LV 1 / 10"
+autowrap_mode = 3
+
+[node name="StatsExpBar" type="ProgressBar" parent="VBox/Scroll/Content/StatsPage/HeadCard/HRow/HCol"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 12)
+layout_mode = 2
+show_percentage = false
+
+[node name="StatsExpLbl" type="Label" parent="VBox/Scroll/Content/StatsPage/HeadCard/HRow/HCol"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7, 0.8, 0.95, 1)
+theme_override_font_sizes/font_size = 12
+text = "EXP 0 / 100"
+autowrap_mode = 3
+
+[node name="StatsPtsLbl" type="Label" parent="VBox/Scroll/Content/StatsPage/HeadCard/HRow/HCol"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.85, 0.3, 1)
+theme_override_font_sizes/font_size = 15
+text = "UPGRADE POINTS: 0"
+autowrap_mode = 3
+
+[node name="QuickActionsRow" type="HBoxContainer" parent="VBox/Scroll/Content/StatsPage"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="RecommendBtn" type="Button" parent="VBox/Scroll/Content/StatsPage/QuickActionsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_override_font_sizes/font_size = 12
+text = "★ AUTO-RECOMMEND"
+
+[node name="ElementsGuideBtn" type="Button" parent="VBox/Scroll/Content/StatsPage/QuickActionsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(116, 44)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 12
+text = "? ELEMENTS"
+
+[node name="CombatProfileCard" type="PanelContainer" parent="VBox/Scroll/Content/StatsPage"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_stats_blue")
+
+[node name="VBox" type="VBoxContainer" parent="VBox/Scroll/Content/StatsPage/CombatProfileCard"]
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="ProfileTitleLbl" type="Label" parent="VBox/Scroll/Content/StatsPage/CombatProfileCard/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.2, 0.9, 1, 1)
+theme_override_font_sizes/font_size = 14
+text = "COMBAT PROFILE (LIVE PREVIEW)"
+
+[node name="HpRow" type="HBoxContainer" parent="VBox/Scroll/Content/StatsPage/CombatProfileCard/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="K" type="Label" parent="VBox/Scroll/Content/StatsPage/CombatProfileCard/VBox/HpRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.75, 0.85, 1, 1)
+theme_override_font_sizes/font_size = 13
+text = "⊕ HP (INTEGRITY)"
+autowrap_mode = 3
+
+[node name="ProfHpVal" type="Label" parent="VBox/Scroll/Content/StatsPage/CombatProfileCard/VBox/HpRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 13
+text = "100 / 100"
+horizontal_alignment = 2
+
+[node name="AtkRow" type="HBoxContainer" parent="VBox/Scroll/Content/StatsPage/CombatProfileCard/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="K" type="Label" parent="VBox/Scroll/Content/StatsPage/CombatProfileCard/VBox/AtkRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.75, 0.85, 1, 1)
+theme_override_font_sizes/font_size = 13
+text = "◆ SHOT / ULT"
+autowrap_mode = 3
+
+[node name="ProfAtkVal" type="Label" parent="VBox/Scroll/Content/StatsPage/CombatProfileCard/VBox/AtkRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 13
+text = "10 / 50 (x1.00)"
+horizontal_alignment = 2
+
+[node name="CritRow" type="HBoxContainer" parent="VBox/Scroll/Content/StatsPage/CombatProfileCard/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="K" type="Label" parent="VBox/Scroll/Content/StatsPage/CombatProfileCard/VBox/CritRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.75, 0.85, 1, 1)
+theme_override_font_sizes/font_size = 13
+text = "★ CRIT CHANCE"
+autowrap_mode = 3
+
+[node name="ProfCritVal" type="Label" parent="VBox/Scroll/Content/StatsPage/CombatProfileCard/VBox/CritRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 13
+text = "5% (x2)"
+horizontal_alignment = 2
+
+[node name="DefRow" type="HBoxContainer" parent="VBox/Scroll/Content/StatsPage/CombatProfileCard/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="K" type="Label" parent="VBox/Scroll/Content/StatsPage/CombatProfileCard/VBox/DefRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.75, 0.85, 1, 1)
+theme_override_font_sizes/font_size = 13
+text = "◇ DMG REDUCTION"
+autowrap_mode = 3
+
+[node name="ProfDefVal" type="Label" parent="VBox/Scroll/Content/StatsPage/CombatProfileCard/VBox/DefRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 13
+text = "0%"
+horizontal_alignment = 2
+
+[node name="StrikeRow" type="HBoxContainer" parent="VBox/Scroll/Content/StatsPage/CombatProfileCard/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="K" type="Label" parent="VBox/Scroll/Content/StatsPage/CombatProfileCard/VBox/StrikeRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.75, 0.85, 1, 1)
+theme_override_font_sizes/font_size = 13
+text = "▲ STRIKE ATK / RES"
+autowrap_mode = 3
+
+[node name="ProfStrikeVal" type="Label" parent="VBox/Scroll/Content/StatsPage/CombatProfileCard/VBox/StrikeRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 13
+text = "+0% / -0%"
+horizontal_alignment = 2
+
+[node name="DisruptRow" type="HBoxContainer" parent="VBox/Scroll/Content/StatsPage/CombatProfileCard/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="K" type="Label" parent="VBox/Scroll/Content/StatsPage/CombatProfileCard/VBox/DisruptRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.75, 0.85, 1, 1)
+theme_override_font_sizes/font_size = 13
+text = "⚡ DISRUPT ATK / RES"
+autowrap_mode = 3
+
+[node name="ProfDisruptVal" type="Label" parent="VBox/Scroll/Content/StatsPage/CombatProfileCard/VBox/DisruptRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 13
+text = "+0% / -0%"
+horizontal_alignment = 2
+
+[node name="DraftBarCard" type="PanelContainer" parent="VBox/Scroll/Content/StatsPage"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_draft_bar")
+
+[node name="DRow" type="HBoxContainer" parent="VBox/Scroll/Content/StatsPage/DraftBarCard"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="ApplyBtn" type="Button" parent="VBox/Scroll/Content/StatsPage/DraftBarCard/DRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_override_font_sizes/font_size = 14
+text = "✓ APPLY UPGRADES"
+
+[node name="ClearDraftBtn" type="Button" parent="VBox/Scroll/Content/StatsPage/DraftBarCard/DRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(96, 48)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 14
+text = "↺ CLEAR"
+
+[node name="CoreAttrTitle" type="Label" parent="VBox/Scroll/Content/StatsPage"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.2, 0.9, 1, 1)
+theme_override_font_sizes/font_size = 14
+text = "CORE ATTRIBUTES"
+
+[node name="StatVit" parent="VBox/Scroll/Content/StatsPage" instance=ExtResource("10_stat_card")]
+unique_name_in_owner = true
+layout_mode = 2
+stat_key = "vit"
+
+[node name="StatAtk" parent="VBox/Scroll/Content/StatsPage" instance=ExtResource("10_stat_card")]
+unique_name_in_owner = true
+layout_mode = 2
+stat_key = "atk"
+
+[node name="StatCrit" parent="VBox/Scroll/Content/StatsPage" instance=ExtResource("10_stat_card")]
+unique_name_in_owner = true
+layout_mode = 2
+stat_key = "crit"
+
+[node name="StatDef" parent="VBox/Scroll/Content/StatsPage" instance=ExtResource("10_stat_card")]
+unique_name_in_owner = true
+layout_mode = 2
+stat_key = "def"
+
+[node name="ElemMasteryTitle" type="Label" parent="VBox/Scroll/Content/StatsPage"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.2, 0.9, 1, 1)
+theme_override_font_sizes/font_size = 14
+text = "ELEMENTAL MASTERY"
+
+[node name="StatStrikeAtk" parent="VBox/Scroll/Content/StatsPage" instance=ExtResource("10_stat_card")]
+unique_name_in_owner = true
+layout_mode = 2
+stat_key = "strike_atk"
+
+[node name="StatDisruptAtk" parent="VBox/Scroll/Content/StatsPage" instance=ExtResource("10_stat_card")]
+unique_name_in_owner = true
+layout_mode = 2
+stat_key = "disrupt_atk"
+
+[node name="StatStrikeRes" parent="VBox/Scroll/Content/StatsPage" instance=ExtResource("10_stat_card")]
+unique_name_in_owner = true
+layout_mode = 2
+stat_key = "strike_res"
+
+[node name="StatDisruptRes" parent="VBox/Scroll/Content/StatsPage" instance=ExtResource("10_stat_card")]
+unique_name_in_owner = true
+layout_mode = 2
+stat_key = "disrupt_res"
+
+[node name="ResetAllBtn" type="Button" parent="VBox/Scroll/Content/StatsPage"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 14
+text = "RESET ALL (100 Tk)"
+
+[node name="ElementsPage" type="VBoxContainer" parent="VBox/Scroll/Content"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+
+[node name="ElementsBackBtn" type="Button" parent="VBox/Scroll/Content/ElementsPage"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 14
+text = "← BACK TO STATS"
+
+[node name="ElementsHeaderLbl" type="Label" parent="VBox/Scroll/Content/ElementsPage"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.2, 0.9, 1, 1)
+theme_override_font_sizes/font_size = 18
+text = "ENEMY ELEMENTS: HOW IT WORKS"
+autowrap_mode = 3
+
+[node name="Sec1" type="PanelContainer" parent="VBox/Scroll/Content/ElementsPage"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_el_strike")
+
+[node name="VBox" type="VBoxContainer" parent="VBox/Scroll/Content/ElementsPage/Sec1"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Title" type="Label" parent="VBox/Scroll/Content/ElementsPage/Sec1/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.62, 0.25, 1)
+theme_override_font_sizes/font_size = 16
+text = "1. THERE ARE TWO ELEMENTS"
+autowrap_mode = 3
+
+[node name="Body" type="Label" parent="VBox/Scroll/Content/ElementsPage/Sec1/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.85, 0.93, 1, 1)
+theme_override_font_sizes/font_size = 13
+text = "STRIKE ▲ (hard hits, force) and DISRUPT ⚡ (glitches, interference).
+Every damaging Battle Prompt has one of them (its tag). Support prompts (Patch, Guard, Boost) have no element."
+autowrap_mode = 3
+
+[node name="Sec2" type="PanelContainer" parent="VBox/Scroll/Content/ElementsPage"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_el_disrupt")
+
+[node name="VBox" type="VBoxContainer" parent="VBox/Scroll/Content/ElementsPage/Sec2"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Title" type="Label" parent="VBox/Scroll/Content/ElementsPage/Sec2/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72, 0.62, 1, 1)
+theme_override_font_sizes/font_size = 16
+text = "2. ENEMIES: WEAK AND RESIST"
+autowrap_mode = 3
+
+[node name="Body" type="Label" parent="VBox/Scroll/Content/ElementsPage/Sec2/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.85, 0.93, 1, 1)
+theme_override_font_sizes/font_size = 13
+text = "Each enemy can be WEAK to an element: your prompt of that element deals 2x damage and staggers it.
+It can also RESIST an element: that prompt deals only 60% damage.
+No weakness or resist means normal damage. Check the badge on an enemy, or the Enemy Library."
+autowrap_mode = 3
+
+[node name="Sec3" type="PanelContainer" parent="VBox/Scroll/Content/ElementsPage"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_el_red")
+
+[node name="VBox" type="VBoxContainer" parent="VBox/Scroll/Content/ElementsPage/Sec3"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Title" type="Label" parent="VBox/Scroll/Content/ElementsPage/Sec3/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.4, 0.4, 1)
+theme_override_font_sizes/font_size = 16
+text = "3. ENEMY ATTACK ELEMENT"
+autowrap_mode = 3
+
+[node name="Body" type="Label" parent="VBox/Scroll/Content/ElementsPage/Sec3/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.85, 0.93, 1, 1)
+theme_override_font_sizes/font_size = 13
+text = "Most enemies also attack with an element (shown in the table below). Their hits count as that element against you.
+Your RESIST stat for that element cuts the damage you take. DEFENSE cuts damage from everything."
+autowrap_mode = 3
+
+[node name="ElemSec4Card" type="PanelContainer" parent="VBox/Scroll/Content/ElementsPage"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_stats_accent")
+
+[node name="VBox" type="VBoxContainer" parent="VBox/Scroll/Content/ElementsPage/ElemSec4Card"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="ElemSec4Title" type="Label" parent="VBox/Scroll/Content/ElementsPage/ElemSec4Card/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.2, 0.9, 1, 1)
+theme_override_font_sizes/font_size = 16
+text = "4. YOUR UPGRADES (AGENT > STATS)"
+autowrap_mode = 3
+
+[node name="ElemSec4Body" type="Label" parent="VBox/Scroll/Content/ElementsPage/ElemSec4Card/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.85, 0.93, 1, 1)
+theme_override_font_sizes/font_size = 13
+text = "ATTACK adds damage to every hit.
+STRIKE / DISRUPT ATTACK adds extra damage only to prompts of that element: put points where you use the most.
+STRIKE / DISRUPT RESIST reduces damage from enemies of that element.
+You have: Strike atk +0%, Disrupt atk +0%, Strike resist -0%, Disrupt resist -0%."
+autowrap_mode = 3
+
+[node name="Sec5" type="PanelContainer" parent="VBox/Scroll/Content/ElementsPage"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_el_green")
+
+[node name="VBox" type="VBoxContainer" parent="VBox/Scroll/Content/ElementsPage/Sec5"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Title" type="Label" parent="VBox/Scroll/Content/ElementsPage/Sec5/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.3, 0.9, 0.55, 1)
+theme_override_font_sizes/font_size = 16
+text = "5. QUICK TIPS"
+autowrap_mode = 3
+
+[node name="Body" type="Label" parent="VBox/Scroll/Content/ElementsPage/Sec5/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.85, 0.93, 1, 1)
+theme_override_font_sizes/font_size = 13
+text = "• Weak enemy: use a prompt of its weak element for 2x damage.
+• Resisting enemy: use the other element.
+• Armored enemies: break the armor with a charged shot or a prompt first.
+• A crit (CRITICAL stat) multiplies the hit again, so weakness + crit hits very hard.
+
+Check the Bestiary (Enemy Library) to inspect each enemy's Attack Element, Weakness, and Resist."
+autowrap_mode = 3
+
+[node name="QuestsPage" type="VBoxContainer" parent="VBox/Scroll/Content"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 8
+
+[node name="QuestLogPanel" parent="VBox/Scroll/Content/QuestsPage" instance=ExtResource("11_quest_panel")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="SubNav" type="HBoxContainer" parent="VBox"]
+custom_minimum_size = Vector2(0, 50)
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="PersonaBtn" type="Button" parent="VBox/SubNav"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 50)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 12
+text = "PROFILE"
+clip_text = true
+
+[node name="LookBtn" type="Button" parent="VBox/SubNav"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 50)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 12
+text = "AGENT"
+clip_text = true
+
+[node name="LoadoutsBtn" type="Button" parent="VBox/SubNav"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 50)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 12
+text = "LOADOUTS"
+clip_text = true
+
+[node name="CaseBtn" type="Button" parent="VBox/SubNav"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 50)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 12
+text = "CASE FILE"
+clip_text = true
+
+[node name="StatsBtn" type="Button" parent="VBox/SubNav"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 50)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 12
+text = "STATS"
+clip_text = true
+
+[node name="ElementsBtn" type="Button" parent="VBox/SubNav"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 50)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 12
+text = "ELEMENTS"
+clip_text = true
+
+[node name="QuestsBtn" type="Button" parent="VBox/SubNav"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 50)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 12
+text = "QUESTS"
+clip_text = true

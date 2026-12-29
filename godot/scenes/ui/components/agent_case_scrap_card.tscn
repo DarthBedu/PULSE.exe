@@ -1,0 +1,39 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/components/agent_case_scrap_card.gd" id="1_scrap"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_scrap"]
+content_margin_left = 10.0
+content_margin_top = 8.0
+content_margin_right = 10.0
+content_margin_bottom = 8.0
+bg_color = Color(0.06, 0.1, 0.18, 0.9)
+border_width_left = 2
+border_color = Color(1, 0.85, 0.25, 0.8)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[node name="AgentCaseScrapCard" type="PanelContainer"]
+theme_override_styles/panel = SubResource("StyleBoxFlat_scrap")
+script = ExtResource("1_scrap")
+
+[node name="VBox" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 3
+
+[node name="TitleLbl" type="Label" parent="VBox"]
+unique_name_in_owner = true
+modulate = Color(1, 0.85, 0.25, 1)
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "[CH.1] FRAGMENT 01"
+autowrap_mode = 3
+
+[node name="BodyLbl" type="Label" parent="VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "Recovered encrypted memory fragment."
+autowrap_mode = 3

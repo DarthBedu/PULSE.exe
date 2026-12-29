@@ -225,3 +225,15 @@ Stand-in sprites are used until art requests 05 to 16 (`office\art\requests`) ar
 - Chapter unlocks (levels 2 to 7, reminders, to-dos, days opened) are first guesses. Not play-tested.
 - The Undernet (3 nets) opens after chapter 4; the Deep Core is story-only.
 - Balance of the bosses is not tested by hand.
+
+## Lore: Battle Simulation (2026-11-29)
+- All fights against enemies (viruses) take place inside a **sandboxed environment**: a Battle Simulation that isolates the threat from the real system. The old Sandbox mode is now called **Battle Simulation**.
+- Port In (sector map) is disabled. The only battle modes are **Story**, **Scan** and **Battle Simulation**.
+
+
+## Lore: Sandbox containment (2026-11-29)
+- When a virus is scanned or found, IRIS sets up a sandbox environment to contain it, so the player and the agent can eliminate the enemy safely.
+- CH 1.3: after the Loadout #1 purge, IRIS tours the app tabs (dock highlight), then asks the agent to reach Level 5 before the next step.
+- CH 1.4 (Power Up): reach Lv 5. Every level gives 3 upgrade points to spend in AGENT > STATS (Integrity, Attack, Critical, Defense, Strike/Disrupt attack and resist).
+- CH 1.5: Task Sector Gatekeeper trial (Gatekeeper boss, Rootkit, Keylogger), built for Lv 5. Clearing it unlocks Chapter 2 and the Net Prompt Shop.
+

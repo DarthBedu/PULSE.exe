@@ -6,69 +6,80 @@ class_name ThemeDrawer
 signal theme_drawer_closed
 signal settings_requested
 
-@onready var backdrop: ColorRect = $Backdrop
-@onready var panel: PanelContainer = $Center/PanelContainer
-@onready var close_btn: Button = $Center/PanelContainer/VBox/TitleRow/CloseBtn
-@onready var sound_btn: Button = $Center/PanelContainer/VBox/SoundRow/SoundBtn
-@onready var open_settings_btn: Button = get_node_or_null("Center/PanelContainer/VBox/SettingsRow/OpenSettingsBtn")
-@onready var grid_action: GridContainer = $Center/PanelContainer/VBox/GridAction
-@onready var grid_tactical: GridContainer = $Center/PanelContainer/VBox/GridTactical
+const THEME_CARD_SCENE: PackedScene = preload("res://scenes/ui/components/desk_theme_card.tscn")
+const DeskThemeCardScript = preload("res://scripts/ui/components/desk_theme_card.gd")
+
+@onready var backdrop: ColorRect = %Backdrop
+@onready var panel: PanelContainer = %PanelContainer
+@onready var title_lbl: Label = %TitleLbl
+@onready var close_btn: Button = %CloseBtn
+@onready var sound_btn: Button = %SoundBtn
+@onready var open_settings_btn: Button = %OpenSettingsBtn
+@onready var grid_action: GridContainer = %GridAction
+@onready var grid_tactical: GridContainer = %GridTactical
 
 const THEME_DEFS: Array[Dictionary] = [
 	# Kinetic & Action
 	{
 		"id": "hyper_pop",
-		"tag": "PERSONA 5 / ZZZ",
+		"tag": "KINETIC / POP-PUNK",
 		"name": "1. HYPER-POP",
 		"desc": "-6° angled slabs, comic ink shadows, electric gold & hot pink.",
 		"group": "action"
 	},
 	{
 		"id": "acid_rave",
-		"tag": "JET SET / WIPEOUT",
+		"tag": "STREET / VELOCITY",
 		"name": "2. ACID RAVE",
 		"desc": "Toxic green + purple, curved pill blisters, racing checkerboard.",
 		"group": "action"
 	},
 	{
 		"id": "synthwave",
-		"tag": "KATANA ZERO / OUTRUN",
+		"tag": "NEON / VHS-84",
 		"name": "3. SYNTHWAVE",
 		"desc": "Hot magenta vector grid, cassette tape labels, 80s VHS glow.",
 		"group": "action"
 	},
 	{
 		"id": "neo_pet",
-		"tag": "HANDHELD PET / OP-1",   # was a Capcom series name
+		"tag": "HANDHELD / SYNTH-DECK",
 		"name": "4. NEO-PET",
 		"desc": "Chunky plastic handheld shell, candy keys, physical drop ledges.",
 		"group": "action"
 	},
 	# Tactical & Hardware
 	{
+		"id": "warm_dusk",
+		"tag": "SIGNATURE / EYE-COMFORT",
+		"name": "★ WARM DUSK (DEFAULT)",
+		"desc": "Dusk Tokyo slate, warm lantern amber & dusk teal. Built for zero eye strain.",
+		"group": "tactical"
+	},
+	{
 		"id": "tactical_rig",
-		"tag": "ARKNIGHTS / ARMORED CORE",
+		"tag": "CARBON / SPEC-OPS",
 		"name": "5. TACTICAL RIG",
 		"desc": "45° chamfer polygons, carbon plates, hazard chevrons.",
 		"group": "tactical"
 	},
 	{
 		"id": "eva_mecha",
-		"tag": "EVANGELION / MAGI",
-		"name": "6. EVA MECHA",
+		"tag": "ALERT / COMMAND HUD",
+		"name": "6. REDLINE MECHA",
 		"desc": "Emergency alarm red-orange, tactical telemetry, tension HUD.",
 		"group": "tactical"
 	},
 	{
 		"id": "one_bit",
-		"tag": "PLAYDATE / OBRA DINN",
+		"tag": "DITHER / MONO-INK",
 		"name": "7. 1-BIT PUNK",
 		"desc": "Bayer dither dots, stark negative space, crisp monochrome.",
 		"group": "tactical"
 	},
 	{
 		"id": "void_archive",
-		"tag": "SIGNALIS / VA-11 HALL-A",
+		"tag": "CRT / AMBER TERMINAL",
 		"name": "8. VOID ARCHIVE",
 		"desc": "PC-98 wireframes, CRT scanlines, amber phosphor, dossier tape.",
 		"group": "tactical"
@@ -79,6 +90,8 @@ var _cards: Dictionary = {}
 
 func _ready() -> void:
 	visible = false
+	if panel:
+		panel.set_meta("modal_opaque", true)
 	backdrop.gui_input.connect(_on_backdrop_input)
 	close_btn.pressed.connect(close)
 	sound_btn.pressed.connect(_on_sound_toggle)
@@ -87,77 +100,33 @@ func _ready() -> void:
 			close()
 			settings_requested.emit()
 		)
-	
-	if Global.font_display:
-		$Center/PanelContainer/VBox/TitleRow/TitleLbl.add_theme_font_override("font", Global.font_display)
+
+	if Global.font_display and title_lbl:
+		title_lbl.add_theme_font_override("font", Global.font_display)
 	if Global.font_tech:
 		close_btn.add_theme_font_override("font", Global.font_tech)
 		sound_btn.add_theme_font_override("font", Global.font_tech)
-	
+
 	_build_cards()
 	Global.theme_changed.connect(_on_theme_changed)
 	_update_sound_btn()
 
 func _build_cards() -> void:
+	for grid in [grid_action, grid_tactical]:
+		if grid:
+			for c in grid.get_children():
+				c.queue_free()
+	_cards.clear()
 	for def in THEME_DEFS:
-		var parent = grid_action if def.group == "action" else grid_tactical
-		var card = _create_card_button(def)
+		var parent: GridContainer = grid_action if def.group == "action" else grid_tactical
+		var card: DeskThemeCardScript = THEME_CARD_SCENE.instantiate() as DeskThemeCardScript
 		parent.add_child(card)
+		card.setup(def)
+		card.pressed_theme.connect(_on_card_pressed)
 		_cards[def.id] = card
-
-func _create_card_button(def: Dictionary) -> Button:
-	var btn := Button.new()
-	btn.custom_minimum_size = Vector2(0, 76)
-	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	
-	var vbox := VBoxContainer.new()
-	vbox.set_anchors_preset(Control.PRESET_FULL_RECT)
-	vbox.offset_left = 10
-	vbox.offset_top = 8
-	vbox.offset_right = -10
-	vbox.offset_bottom = -8
-	vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	vbox.add_theme_constant_override("separation", 2)
-	
-	var tag_lbl := Label.new()
-	tag_lbl.text = def.tag
-	tag_lbl.name = "Tag"
-	tag_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if Global.font_mono:
-		tag_lbl.add_theme_font_override("font", Global.font_mono)
-	tag_lbl.add_theme_font_size_override("font_size", 9)
-	vbox.add_child(tag_lbl)
-	
-	var name_lbl := Label.new()
-	name_lbl.text = def.name
-	name_lbl.name = "Name"
-	name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if Global.font_display:
-		name_lbl.add_theme_font_override("font", Global.font_display)
-	name_lbl.add_theme_font_size_override("font_size", 13)
-	name_lbl.add_theme_color_override("font_color", Color.WHITE)
-	vbox.add_child(name_lbl)
-	
-	var desc_lbl := Label.new()
-	desc_lbl.text = def.desc
-	desc_lbl.name = "Desc"
-	desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	desc_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if Global.font_tech:
-		desc_lbl.add_theme_font_override("font", Global.font_tech)
-	desc_lbl.add_theme_font_size_override("font_size", 9)
-	desc_lbl.add_theme_color_override("font_color", Color(0.65, 0.72, 0.85))
-	vbox.add_child(desc_lbl)
-	
-	btn.add_child(vbox)
-	btn.pressed.connect(func(): _on_card_pressed(def.id))
-	return btn
 
 func open() -> void:
 	visible = true
-	if not panel:
-		panel = get_node_or_null("Center/PanelContainer")
 	_update_card_styles()
 	_update_sound_btn()
 	if panel and is_inside_tree():
@@ -192,52 +161,28 @@ func _on_theme_changed(_new_theme: String) -> void:
 
 func _update_card_styles() -> void:
 	var th: Dictionary = Global.get_current_theme()
-	var pri: Color = th.get("primary", Color(0.2, 0.85, 1.0))
-	var acc: Color = th.get("accent", Color(1.0, 0.0, 0.33))
-	var bg: Color = th.get("bg", Color(0.04, 0.05, 0.08))
-	var rad: int = int(th.get("corner_radius", 6))
-	var bw: int = int(th.get("border_width", 2))
-	
+	var norm_id: String = Global.theme_id
+	if norm_id == "cyan": norm_id = "neo_pet"
+	elif norm_id == "crimson": norm_id = "eva_mecha"
+	elif norm_id == "undernet": norm_id = "synthwave"
+	elif norm_id == "gold": norm_id = "hyper_pop"
+	elif norm_id == "": norm_id = "warm_dusk"
 	for theme_id in _cards:
-		var btn: Button = _cards[theme_id]
-		var is_active: bool = (theme_id == Global.theme_id)
-		
-		var sb := StyleBoxFlat.new()
-		sb.set_corner_radius_all(rad)
-		sb.border_width_left = bw
-		sb.border_width_top = bw
-		sb.border_width_right = bw
-		sb.border_width_bottom = bw
-		
-		if is_active:
-			sb.bg_color = bg.lerp(acc, 0.18)
-			sb.border_color = pri
-			sb.shadow_color = pri.lerp(Color.BLACK, 0.4)
-			sb.shadow_size = 6
-		else:
-			sb.bg_color = bg.darkened(0.2)
-			sb.border_color = Color(1, 1, 1, 0.12)
-			sb.shadow_size = 0
-		
-		btn.add_theme_stylebox_override("normal", sb)
-		btn.add_theme_stylebox_override("hover", sb)
-		btn.add_theme_stylebox_override("pressed", sb)
-		btn.add_theme_stylebox_override("focus", sb)
-		
-		var tag: Label = btn.get_node_or_null("VBox/Tag") as Label
-		if tag:
-			tag.add_theme_color_override("font_color", pri if is_active else Color(0.5, 0.6, 0.7))
+		var card: DeskThemeCardScript = _cards[theme_id]
+		if is_instance_valid(card):
+			card.set_active(theme_id == norm_id, th)
 
 func _on_sound_toggle() -> void:
 	Global.chirp_enabled = not Global.chirp_enabled
+	SaveManager.save_game()
 	_update_sound_btn()
 	if Global.chirp_enabled:
 		SoundManager.play_confirm()
 
 func _update_sound_btn() -> void:
 	if Global.chirp_enabled:
-		sound_btn.text = "AUDIO: ON 🔊"
+		sound_btn.text = "CHIRPS: ON ◈"
 		sound_btn.add_theme_color_override("font_color", Color(0.2, 0.95, 0.5))
 	else:
-		sound_btn.text = "AUDIO: MUTED 🔇"
+		sound_btn.text = "CHIRPS: OFF ⊗"
 		sound_btn.add_theme_color_override("font_color", Color(0.7, 0.7, 0.7))

@@ -1,0 +1,337 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/deep_scan_overlay.gd" id="1_deep_scan"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
+bg_color = Color(0.0295, 0.046, 0.0825, 1)
+border_width_top = 2
+border_color = Color(0.2, 0.85, 1, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_log_box"]
+content_margin_left = 10.0
+content_margin_top = 8.0
+content_margin_right = 10.0
+content_margin_bottom = 8.0
+bg_color = Color(0.03, 0.06, 0.11, 0.95)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.2, 0.75, 0.95, 0.65)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_cell"]
+bg_color = Color(0.05, 0.09, 0.15, 0.95)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.16, 0.28, 0.42, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[node name="DeepScanOverlay" type="Control"]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_deep_scan")
+
+[node name="Bg" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.01, 0.02, 0.05, 0.96)
+
+[node name="Panel" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+
+[node name="Margin" type="MarginContainer" parent="Panel"]
+layout_mode = 2
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 14
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 14
+
+[node name="RootVBox" type="VBoxContainer" parent="Panel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Header" type="HBoxContainer" parent="Panel/Margin/RootVBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="BackBtn" type="Button" parent="Panel/Margin/RootVBox/Header"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(84, 44)
+layout_mode = 2
+text = "← BACK"
+
+[node name="Title" type="Label" parent="Panel/Margin/RootVBox/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.25, 0.9, 1, 1)
+theme_override_font_sizes/font_size = 16
+text = "◎ DEEP SCAN // APP CORE"
+
+[node name="StreakLbl" type="Label" parent="Panel/Margin/RootVBox/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.88, 0.35, 1)
+theme_override_font_sizes/font_size = 13
+text = "STREAK: 0 (BEST: 0)"
+
+[node name="DailyLbl" type="Label" parent="Panel/Margin/RootVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.55, 0.95, 0.72, 1)
+theme_override_font_sizes/font_size = 13
+text = "SWEEPS LEFT: 3 / 3 (1 encounter/sweep • Refreshes every 1h)"
+
+[node name="LogBox" type="PanelContainer" parent="Panel/Margin/RootVBox"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_log_box")
+
+[node name="LogVBox" type="VBoxContainer" parent="Panel/Margin/RootVBox/LogBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="LogLbl" type="Label" parent="Panel/Margin/RootVBox/LogBox/LogVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.88, 0.95, 1, 1)
+theme_override_font_sizes/font_size = 13
+text = "Deep Scan Field online. Tap radar nodes to triangulate the hidden hostile!"
+autowrap_mode = 3
+
+[node name="InterceptBtn" type="Button" parent="Panel/Margin/RootVBox/LogBox/LogVBox"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+text = "⚡ INTERCEPT (INTEL ONLY)"
+
+[node name="RadarGrid" type="GridContainer" parent="Panel/Margin/RootVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+columns = 4
+
+[node name="Cell0" type="Button" parent="Panel/Margin/RootVBox/RadarGrid"]
+custom_minimum_size = Vector2(0, 68)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("StyleBoxFlat_cell")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_cell")
+theme_override_styles/hover = SubResource("StyleBoxFlat_cell")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_cell")
+text = "·"
+
+[node name="Cell1" type="Button" parent="Panel/Margin/RootVBox/RadarGrid"]
+custom_minimum_size = Vector2(0, 68)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("StyleBoxFlat_cell")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_cell")
+theme_override_styles/hover = SubResource("StyleBoxFlat_cell")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_cell")
+text = "·"
+
+[node name="Cell2" type="Button" parent="Panel/Margin/RootVBox/RadarGrid"]
+custom_minimum_size = Vector2(0, 68)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("StyleBoxFlat_cell")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_cell")
+theme_override_styles/hover = SubResource("StyleBoxFlat_cell")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_cell")
+text = "·"
+
+[node name="Cell3" type="Button" parent="Panel/Margin/RootVBox/RadarGrid"]
+custom_minimum_size = Vector2(0, 68)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("StyleBoxFlat_cell")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_cell")
+theme_override_styles/hover = SubResource("StyleBoxFlat_cell")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_cell")
+text = "·"
+
+[node name="Cell4" type="Button" parent="Panel/Margin/RootVBox/RadarGrid"]
+custom_minimum_size = Vector2(0, 68)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("StyleBoxFlat_cell")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_cell")
+theme_override_styles/hover = SubResource("StyleBoxFlat_cell")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_cell")
+text = "·"
+
+[node name="Cell5" type="Button" parent="Panel/Margin/RootVBox/RadarGrid"]
+custom_minimum_size = Vector2(0, 68)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("StyleBoxFlat_cell")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_cell")
+theme_override_styles/hover = SubResource("StyleBoxFlat_cell")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_cell")
+text = "·"
+
+[node name="Cell6" type="Button" parent="Panel/Margin/RootVBox/RadarGrid"]
+custom_minimum_size = Vector2(0, 68)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("StyleBoxFlat_cell")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_cell")
+theme_override_styles/hover = SubResource("StyleBoxFlat_cell")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_cell")
+text = "·"
+
+[node name="Cell7" type="Button" parent="Panel/Margin/RootVBox/RadarGrid"]
+custom_minimum_size = Vector2(0, 68)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("StyleBoxFlat_cell")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_cell")
+theme_override_styles/hover = SubResource("StyleBoxFlat_cell")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_cell")
+text = "·"
+
+[node name="Cell8" type="Button" parent="Panel/Margin/RootVBox/RadarGrid"]
+custom_minimum_size = Vector2(0, 68)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("StyleBoxFlat_cell")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_cell")
+theme_override_styles/hover = SubResource("StyleBoxFlat_cell")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_cell")
+text = "·"
+
+[node name="Cell9" type="Button" parent="Panel/Margin/RootVBox/RadarGrid"]
+custom_minimum_size = Vector2(0, 68)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("StyleBoxFlat_cell")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_cell")
+theme_override_styles/hover = SubResource("StyleBoxFlat_cell")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_cell")
+text = "·"
+
+[node name="Cell10" type="Button" parent="Panel/Margin/RootVBox/RadarGrid"]
+custom_minimum_size = Vector2(0, 68)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("StyleBoxFlat_cell")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_cell")
+theme_override_styles/hover = SubResource("StyleBoxFlat_cell")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_cell")
+text = "·"
+
+[node name="Cell11" type="Button" parent="Panel/Margin/RootVBox/RadarGrid"]
+custom_minimum_size = Vector2(0, 68)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("StyleBoxFlat_cell")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_cell")
+theme_override_styles/hover = SubResource("StyleBoxFlat_cell")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_cell")
+text = "·"
+
+[node name="Cell12" type="Button" parent="Panel/Margin/RootVBox/RadarGrid"]
+custom_minimum_size = Vector2(0, 68)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("StyleBoxFlat_cell")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_cell")
+theme_override_styles/hover = SubResource("StyleBoxFlat_cell")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_cell")
+text = "·"
+
+[node name="Cell13" type="Button" parent="Panel/Margin/RootVBox/RadarGrid"]
+custom_minimum_size = Vector2(0, 68)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("StyleBoxFlat_cell")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_cell")
+theme_override_styles/hover = SubResource("StyleBoxFlat_cell")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_cell")
+text = "·"
+
+[node name="Cell14" type="Button" parent="Panel/Margin/RootVBox/RadarGrid"]
+custom_minimum_size = Vector2(0, 68)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("StyleBoxFlat_cell")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_cell")
+theme_override_styles/hover = SubResource("StyleBoxFlat_cell")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_cell")
+text = "·"
+
+[node name="Cell15" type="Button" parent="Panel/Margin/RootVBox/RadarGrid"]
+custom_minimum_size = Vector2(0, 68)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("StyleBoxFlat_cell")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_cell")
+theme_override_styles/hover = SubResource("StyleBoxFlat_cell")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_cell")
+text = "·"
+
+[node name="SweepBtn" type="Button" parent="Panel/Margin/RootVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+text = "⇄ NEW SWEEP"

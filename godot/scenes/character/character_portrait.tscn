@@ -1,0 +1,26 @@
+[gd_scene format=3 uid="uid://bwvmroxloebn6"]
+
+[ext_resource type="Script" uid="uid://b1hn3j0gb846k" path="res://scripts/character/character_portrait.gd" id="1_char_portrait"]
+
+[node name="CharacterPortrait" type="Control" unique_id=1406130737]
+custom_minimum_size = Vector2(82, 82)
+layout_mode = 3
+anchors_preset = 0
+mouse_filter = 2
+script = ExtResource("1_char_portrait")
+
+[node name="Frame" type="PanelContainer" parent="." unique_id=313282299]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="PortraitRect" type="TextureRect" parent="Frame" unique_id=232475899]
+texture_filter = 1
+layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5

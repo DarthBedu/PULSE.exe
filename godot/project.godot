@@ -18,14 +18,28 @@ config/name="PULSE"
 config/description="Offline AI Assistant & Cyber-PET Tensor Grid Battle Engine"
 run/main_scene="res://scenes/main/main.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
-config/icon="res://assets/sprites/pulse_portrait.png"
+config/icon="res://assets/sprites/characters/iris/portrait.png"
 
 [autoload]
 
+PatchLoader="*res://scripts/core/patch_loader.gd"
 Global="*res://scripts/core/global.gd"
 PulseBridge="*res://scripts/core/pulse_bridge.gd"
 SaveManager="*res://scripts/core/save_manager.gd"
 SoundManager="*res://scripts/core/sound_manager.gd"
+CharacterManager="*res://scripts/core/character_manager.gd"
+EventManager="*res://scripts/core/event_manager.gd"
+UIManager="*res://scripts/core/ui_manager.gd"
+EnemyManager="*res://scripts/core/enemy_manager.gd"
+PoolManager="*res://scripts/core/pool_manager.gd"
+DialogueManager="*res://scripts/core/dialogue_manager.gd"
+InventoryManager="*res://scripts/core/inventory_manager.gd"
+StoryManager="*res://scripts/core/story_manager.gd"
+QuestManager="*res://scripts/core/quest_manager.gd"
+BattleManager="*res://scripts/core/battle_manager.gd"
+PetManager="*res://scripts/core/pet_manager.gd"
+TutorialManager="*res://scripts/core/tutorial_manager.gd"
+LevelManager="*res://scripts/core/level_manager.gd"
 
 [debug]
 

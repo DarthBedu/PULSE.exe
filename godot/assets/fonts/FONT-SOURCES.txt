@@ -1,0 +1,23 @@
+PULSE fonts (2026-11-26)
+
+Fonts shipped in the app. All three are under the SIL Open Font License 1.1 (OFL).
+The OFL allows bundling the fonts inside an app, also a paid one. Keep each licence file next to the font.
+None of these fonts has a "Reserved Font Name". Do not sell the font files on their own.
+
+File                     Licence file            Replaces          Used for
+Barlow-Medium.ttf        OFL-Barlow.txt          bahnschrift.ttf   default UI and body text (theme default font, Global.font_tech)
+Anton-Regular.ttf        OFL-Anton.txt           impact.ttf        heavy display text, battle buttons (Global.font_display)
+JetBrainsMono-Bold.ttf   OFL-JetBrainsMono.txt   consolab.ttf      numbers, HP, tags (Global.font_mono)
+
+Downloaded from the official repositories:
+  https://github.com/google/fonts/tree/main/ofl/barlow     (Barlow v1.408, Copyright 2017 The Barlow Project Authors)
+  https://github.com/google/fonts/tree/main/ofl/anton      (Anton v2.116, Copyright 2020 The Anton Project Authors)
+  https://github.com/JetBrains/JetBrainsMono               (JetBrains Mono v2.305, Copyright 2020 The JetBrains Mono Project Authors)
+
+Not used (kept, but left out of the APK by export_presets.cfg exclude_filter):
+  BarlowSemiCondensed-Medium.ttf (+ OFL-BarlowSemiCondensed.txt): first try; it looked too small next to the old font.
+  bahnschrift.ttf, impact.ttf, consola.ttf, consolab.ttf, segoe_ui_black.ttf: Microsoft fonts. Nothing uses them now.
+  They were not deleted. You can delete them (and their .import files) by hand.
+
+Emoji and symbols (coin, gear, lightning, star, check marks, arrows) are mostly not in these fonts.
+They come from the phone's own system fonts (allow_system_fallback = true in each .import file), same as before.

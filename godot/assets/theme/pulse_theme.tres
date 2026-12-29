@@ -1,8 +1,6 @@
-[gd_resource type="Theme" load_steps=19 format=3]
+[gd_resource type="Theme" format=3 uid="uid://ctxdqsmtwhxcb"]
 
-[ext_resource type="FontFile" uid="uid://ce203gntwg5ni" path="res://assets/fonts/bahnschrift.ttf" id="1_font_bahn"]
-[ext_resource type="FontFile" uid="uid://dqael2008aisi" path="res://assets/fonts/impact.ttf" id="2_font_impact"]
-[ext_resource type="FontFile" uid="uid://cn10xlxg3u7bp" path="res://assets/fonts/consolab.ttf" id="3_font_mono"]
+[ext_resource type="FontFile" uid="uid://cx6j2ljqumeja" path="res://assets/fonts/Barlow-Medium.ttf" id="1_font_bahn"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_btn_disabled"]
 content_margin_left = 8.0
@@ -175,7 +173,7 @@ corner_radius_bottom_left = 3
 
 [resource]
 default_font = ExtResource("1_font_bahn")
-default_font_size = 13
+default_font_size = 15
 Button/colors/font_color = Color(0.92, 0.96, 1, 1)
 Button/colors/font_disabled_color = Color(0.45, 0.52, 0.62, 0.8)
 Button/colors/font_hover_color = Color(1, 1, 1, 1)

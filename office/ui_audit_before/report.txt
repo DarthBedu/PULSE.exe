@@ -1,0 +1,458 @@
+
+=== main ===
+controls visible: 100, clickable: 25, clickable in top quarter (hard thumb reach): 3
+SMALL TOUCH TARGETS (< 52): 18
+  StyleDialBtn [] 95x30 at y=9
+  SettingsBtn [⚙] 34x30 at y=9
+  PetBtnPoke [☺ POKE] 109x44 at y=339
+  PetBtnTalk [✉ TALK] 110x44 at y=339
+  PetBtnSnack [♥ SNACK] 109x44 at y=339
+  PetBtnScan [⚙ SCAN] 110x44 at y=339
+  TaskCheckBtn [✓] 34x34 at y=489
+  StoryBtn [INSPECT STORY LOG & SCRAPS >] 432x40 at y=655
+  @CheckBox@736 [] 32x44 at y=746
+  @CheckBox@740 [] 32x44 at y=796
+  @CheckBox@744 [] 32x44 at y=846
+  AddTodoBtn [+ TO-DO] 140x40 at y=898
+  AddRemindBtn [+ REMIND] 140x40 at y=898
+  LogDayBtn [LOG DAY] 140x40 at y=898
+  CaseBtn [📁 CASE FILES] 213x38 at y=968
+  SettingsBtn [⚙ SETTINGS] 213x38 at y=968
+  TourBtn [💬 DIALOGUE] 213x38 at y=1012
+  PortInBtn [⚡ TENSOR ARENA] 213x38 at y=1012
+TINY TEXT (< 13): 41
+  OpLabel [IRIS.EXE // KERNEL v2.4] font 11
+  StatusSub [• SYNAPSE 98% OK] font 9
+  TokenVal [🪙 1538] font 11
+  Dot [•] font 10
+  StyleLabel [VOID ARCHIVE] font 10
+  Arrow [▼] font 8
+  MoodTag [• STATUS: CALM] font 9
+  SpeakerLabel [IRIS.EXE [AI COMPANION]] font 9
+  SpeechText ["Operator, today's priority:] font 11
+  PetBtnPoke [☺ POKE] font 11
+  PetBtnTalk [✉ TALK] font 11
+  PetBtnSnack [♥ SNACK] font 11
+  PetBtnScan [⚙ SCAN] font 11
+  HpTitle [AGENT INTEGRITY (HP)] font 10
+  HpVal [100 / 100] font 10
+  SynapseTitle [SYNAPSE CHARGE] font 10
+  SynapseVal [98%] font 10
+  TaskStatusTag [ACTIVE PROTOCOL • +120 EXP] font 9
+  TaskNameStr [TASK-01: Calibrate PET core ] font 12
+  StoryTitle [CHAPTER 2: FIRST INFECTION] font 12
+  StoryReqs [✓ Level >= 2 (7)   ○ Complet] font 11
+  StoryBtn [INSPECT STORY LOG & SCRAPS >] font 11
+  Title [AGENT TODAY // REAL-LIFE TAS] font 12
+  @Label@737 [Calibrate PET core systems] font 12
+  @Label@738 [[MED]] font 11
+  ... 16 more
+OFF SCREEN: 10
+  @CheckBox@744 [] rect [P: (20.0, 846.0), S: (32.0, 44.0)]
+  @Label@745 [Clear first Task Sector infe] rect [P: (60.0, 861.0), S: (355.0, 13.0)]
+  @Label@746 [[MED]] rect [P: (423.0, 862.0), S: (29.0, 12.0)]
+  AddTodoBtn [+ TO-DO] rect [P: (20.0, 898.0), S: (140.0, 40.0)]
+  AddRemindBtn [+ REMIND] rect [P: (166.0, 898.0), S: (140.0, 40.0)]
+  LogDayBtn [LOG DAY] rect [P: (312.0, 898.0), S: (140.0, 40.0)]
+  CaseBtn [📁 CASE FILES] rect [P: (20.0, 968.0), S: (213.0, 38.0)]
+  SettingsBtn [⚙ SETTINGS] rect [P: (239.0, 968.0), S: (213.0, 38.0)]
+  TourBtn [💬 DIALOGUE] rect [P: (20.0, 1012.0), S: (213.0, 38.0)]
+  PortInBtn [⚡ TENSOR ARENA] rect [P: (239.0, 1012.0), S: (213.0, 38.0)]
+OVERLAPPING BUTTONS: 1
+  @CheckBox@740 [] overlaps TabPet [⌂ PET] 86%
+
+=== main_tab ===
+controls visible: 68, clickable: 18, clickable in top quarter (hard thumb reach): 1
+SMALL TOUCH TARGETS (< 52): 16
+  PetBtnPoke [☺ POKE] 109x44 at y=291
+  PetBtnTalk [✉ TALK] 110x44 at y=291
+  PetBtnSnack [♥ SNACK] 109x44 at y=291
+  PetBtnScan [⚙ SCAN] 110x44 at y=291
+  TaskCheckBtn [✓] 34x34 at y=441
+  StoryBtn [INSPECT STORY LOG & SCRAPS >] 432x40 at y=607
+  @CheckBox@756 [] 32x44 at y=698
+  @CheckBox@760 [] 32x44 at y=748
+  @CheckBox@764 [] 32x44 at y=798
+  AddTodoBtn [+ TO-DO] 140x40 at y=850
+  AddRemindBtn [+ REMIND] 140x40 at y=850
+  LogDayBtn [LOG DAY] 140x40 at y=850
+  CaseBtn [📁 CASE FILES] 213x38 at y=920
+  SettingsBtn [⚙ SETTINGS] 213x38 at y=920
+  TourBtn [💬 DIALOGUE] 213x38 at y=964
+  PortInBtn [⚡ TENSOR ARENA] 213x38 at y=964
+TINY TEXT (< 13): 30
+  MoodTag [• STATUS: CALM] font 9
+  SpeakerLabel [IRIS.EXE [AI COMPANION]] font 9
+  SpeechText ["Operator, today's priority:] font 11
+  PetBtnPoke [☺ POKE] font 11
+  PetBtnTalk [✉ TALK] font 11
+  PetBtnSnack [♥ SNACK] font 11
+  PetBtnScan [⚙ SCAN] font 11
+  HpTitle [AGENT INTEGRITY (HP)] font 10
+  HpVal [100 / 100] font 10
+  SynapseTitle [SYNAPSE CHARGE] font 10
+  SynapseVal [98%] font 10
+  TaskStatusTag [ACTIVE PROTOCOL • +120 EXP] font 9
+  TaskNameStr [TASK-01: Calibrate PET core ] font 12
+  StoryTitle [CHAPTER 2: FIRST INFECTION] font 12
+  StoryReqs [✓ Level >= 2 (7)   ○ Complet] font 11
+  StoryBtn [INSPECT STORY LOG & SCRAPS >] font 11
+  Title [AGENT TODAY // REAL-LIFE TAS] font 12
+  @Label@757 [Calibrate PET core systems] font 12
+  @Label@758 [[MED]] font 11
+  @Label@761 [Complete guided Tensor Grid ] font 12
+  @Label@762 [[HIGH]] font 11
+  @Label@765 [Clear first Task Sector infe] font 12
+  @Label@766 [[MED]] font 11
+  AddTodoBtn [+ TO-DO] font 11
+  AddRemindBtn [+ REMIND] font 11
+  ... 5 more
+OFF SCREEN: 7
+  AddTodoBtn [+ TO-DO] rect [P: (20.0, 850.0), S: (140.0, 40.0)]
+  AddRemindBtn [+ REMIND] rect [P: (166.0, 850.0), S: (140.0, 40.0)]
+  LogDayBtn [LOG DAY] rect [P: (312.0, 850.0), S: (140.0, 40.0)]
+  CaseBtn [📁 CASE FILES] rect [P: (20.0, 920.0), S: (213.0, 38.0)]
+  SettingsBtn [⚙ SETTINGS] rect [P: (239.0, 920.0), S: (213.0, 38.0)]
+  TourBtn [💬 DIALOGUE] rect [P: (20.0, 964.0), S: (213.0, 38.0)]
+  PortInBtn [⚡ TENSOR ARENA] rect [P: (239.0, 964.0), S: (213.0, 38.0)]
+
+=== agent_tab ===
+controls visible: 16, clickable: 8, clickable in top quarter (hard thumb reach): 7
+SMALL TOUCH TARGETS (< 52): 8
+  PersonaBtn [PERSONA] 89x44 at y=6
+  LookBtn [LOOK] 90x44 at y=6
+  LoadoutsBtn [LOADOUTS] 89x44 at y=6
+  CaseBtn [CASE FILE] 90x44 at y=6
+  SettingsBtn [SETTINGS] 90x44 at y=6
+  OpInput [] 464x44 at y=78
+  AgentInput [] 464x44 at y=150
+  SaveBtn [SAVE IDENTITY] 464x44 at y=202
+TINY TEXT (< 13): 8
+  PersonaBtn [PERSONA] font 11
+  LookBtn [LOOK] font 11
+  LoadoutsBtn [LOADOUTS] font 11
+  CaseBtn [CASE FILE] font 11
+  SettingsBtn [SETTINGS] font 11
+  OpTitle [OPERATOR NAME:] font 11
+  AgentTitle [AGENT NAME:] font 11
+  SaveBtn [SAVE IDENTITY] font 12
+
+=== shop_tab ===
+controls visible: 143, clickable: 9, clickable in top quarter (hard thumb reach): 9
+SMALL TOUCH TARGETS (< 52): 9
+  BuyTabBtn [🛒 BUY CATALOG] 194x44 at y=6
+  InvTabBtn [📦 INVENTORY] 195x44 at y=6
+  AllBtn [ALL] 54x40 at y=58
+  StrikeBtn [STRIKE] 68x40 at y=58
+  GuardBtn [GUARD] 66x40 at y=58
+  PatchBtn [PATCH] 66x40 at y=58
+  BoostBtn [BOOST] 66x40 at y=58
+  DisruptBtn [DISRUPT] 74x40 at y=58
+  UpgradesBtn [UPGRADES] 82x40 at y=58
+TINY TEXT (< 13): 73
+  BuyTabBtn [🛒 BUY CATALOG] font 11
+  InvTabBtn [📦 INVENTORY] font 11
+  TokenLabel [🪙 1538 Tk] font 12
+  AllBtn [ALL] font 11
+  StrikeBtn [STRIKE] font 11
+  GuardBtn [GUARD] font 11
+  PatchBtn [PATCH] font 11
+  BoostBtn [BOOST] font 11
+  DisruptBtn [DISRUPT] font 11
+  UpgradesBtn [UPGRADES] font 11
+  @Label@881 [Cannon] font 11
+  @Label@882 [Strike] font 11
+  @Label@883 [🪙 10 Tk] font 11
+  @Label@887 [Sword] font 11
+  @Label@888 [Strike] font 11
+  @Label@889 [🪙 50 Tk] font 11
+  @Label@893 [Spread] font 11
+  @Label@894 [Strike] font 11
+  @Label@895 [🪙 10 Tk] font 11
+  @Label@899 [Heal] font 11
+  @Label@900 [Patch] font 11
+  @Label@901 [🪙 10 Tk] font 11
+  @Label@905 [Barrier] font 11
+  @Label@906 [Guard] font 11
+  @Label@907 [🪙 25 Tk] font 11
+  ... 48 more
+OFF SCREEN: 1
+  UpgradesBtn [UPGRADES] rect [P: (438.0, 58.0), S: (82.0, 40.0)]
+
+=== talk_tab ===
+controls visible: 28, clickable: 8, clickable in top quarter (hard thumb reach): 1
+SMALL TOUCH TARGETS (< 52): 8
+  CollapseBtn [▲] 44x36 at y=10
+  @Button@1012 [+ To-do] 53x38 at y=750
+  @Button@1013 [+ Remind] 62x38 at y=750
+  @Button@1014 [Brief News] 71x38 at y=750
+  @Button@1015 [Note:] 42x38 at y=750
+  @Button@1016 [Status] 48x38 at y=750
+  LineEdit [] 386x46 at y=800
+  SendBtn [SEND] 72x46 at y=800
+TINY TEXT (< 13): 12
+  NameLabel [IRIS.EXE] font 12
+  StatusLabel [SYNC: 98.4% // LOCAL] font 10
+  CollapseBtn [▲] font 11
+  TipLabel [Commands: 'todo: ...', 'remi] font 10
+  @Label@1019 [IRIS.EXE] font 10
+  @Label@1020 [Hello, Lan. Systems are sync] font 12
+  @Button@1012 [+ To-do] font 11
+  @Button@1013 [+ Remind] font 11
+  @Button@1014 [Brief News] font 11
+  @Button@1015 [Note:] font 11
+  @Button@1016 [Status] font 11
+  SendBtn [SEND] font 12
+
+=== tensor_grid_hub ===
+controls visible: 49, clickable: 5, clickable in top quarter (hard thumb reach): 2
+SMALL TOUCH TARGETS (< 52): 5
+  PortInBtn [⚡ PORT IN (SECTOR MAP) ⚡] 464x48 at y=67
+  EditBtn [MANAGE] 84x36 at y=135
+  DailyBtn [🌟 DAILY PATROL] 228x48 at y=301
+  SandboxBtn [🎯 SANDBOX (FREE)] 228x48 at y=301
+  TutorialBtn [🎓 TUTORIAL REPLAY] 228x48 at y=357
+TINY TEXT (< 13): 23
+  Title [STORY MISSION // CHAPTER 2] font 12
+  Desc [Body Sector Thermal Spike: B] font 11
+  NameLabel [ACTIVE LOADOUT: Standard] font 12
+  EditBtn [MANAGE] font 11
+  @Label@1028 [Cannon] font 10
+  @Label@1029 [Strike] font 10
+  @Label@1030 [40 DMG] font 10
+  @Label@1034 [Cannon] font 10
+  @Label@1035 [Strike] font 10
+  @Label@1036 [40 DMG] font 10
+  @Label@1040 [Spread] font 10
+  @Label@1041 [Strike] font 10
+  @Label@1042 [25 DMG] font 10
+  @Label@1046 [Sword] font 10
+  @Label@1047 [Strike] font 10
+  @Label@1048 [60 DMG] font 10
+  @Label@1052 [Heal] font 10
+  @Label@1053 [Patch] font 10
+  @Label@1054 [+40 HP] font 10
+  ModesHeader [SPECIAL SIMULATIONS] font 11
+  DailyBtn [🌟 DAILY PATROL] font 12
+  SandboxBtn [🎯 SANDBOX (FREE)] font 12
+  TutorialBtn [🎓 TUTORIAL REPLAY] font 12
+
+=== theme_drawer ===
+controls visible: 57, clickable: 11, clickable in top quarter (hard thumb reach): 3
+SMALL TOUCH TARGETS (< 52): 3
+  CloseBtn [CLOSE ✕] 70x32 at y=30
+  SoundBtn [AUDIO: ON 🔊] 130x40 at y=454
+  OpenSettingsBtn [⚙ SYSTEM SETTINGS & FIRMWARE] 428x42 at y=504
+TINY TEXT (< 13): 22
+  CloseBtn [CLOSE ✕] font 11
+  ActionSectionLbl [KINETIC & ACTION // POP • ST] font 10
+  Tag [PERSONA 5 / ZZZ] font 9
+  Desc [-6° angled slabs, comic ink ] font 9
+  Tag [JET SET / WIPEOUT] font 9
+  Desc [Toxic green + purple, curved] font 9
+  Tag [KATANA ZERO / OUTRUN] font 9
+  Desc [Hot magenta vector grid, cas] font 9
+  Tag [BATTLE NETWORK / OP-1] font 9
+  Desc [Chunky plastic handheld shel] font 9
+  TacticalSectionLbl [TACTICAL & HARDWARE // MECHA] font 10
+  Tag [ARKNIGHTS / ARMORED CORE] font 9
+  Desc [45° chamfer polygons, carbon] font 9
+  Tag [EVANGELION / MAGI] font 9
+  Desc [Emergency alarm red-orange, ] font 9
+  Tag [PLAYDATE / OBRA DINN] font 9
+  Desc [Bayer dither dots, stark neg] font 9
+  Tag [SIGNALIS / VA-11 HALL-A] font 9
+  Desc [PC-98 wireframes, CRT scanli] font 9
+  SoundLbl [Interactive Sound FX] font 11
+  SoundBtn [AUDIO: ON 🔊] font 11
+  OpenSettingsBtn [⚙ SYSTEM SETTINGS & FIRMWARE] font 12
+
+=== bottom_dock ===
+controls visible: 7, clickable: 5, clickable in top quarter (hard thumb reach): 0
+TINY TEXT (< 13): 5
+  TabPet [⌂ PET] font 11
+  TabBattle [⚔ BATTLE] font 11
+  TabTalk [💬 TALK] font 11
+  TabChips [☷ CHIPS] font 11
+  TabSettings [⚙ SETTINGS] font 11
+
+=== top_nav_bar ===
+controls visible: 18, clickable: 2, clickable in top quarter (hard thumb reach): 2
+SMALL TOUCH TARGETS (< 52): 2
+  StyleDialBtn [] 95x30 at y=9
+  SettingsBtn [⚙] 34x30 at y=9
+TINY TEXT (< 13): 6
+  OpLabel [IRIS.EXE // KERNEL v2.4] font 11
+  StatusSub [• SYNAPSE 98% OK] font 9
+  TokenVal [🪙 1538] font 11
+  Dot [•] font 10
+  StyleLabel [VOID ARCHIVE] font 10
+  Arrow [▼] font 8
+
+=== settings_modal ===
+controls visible: 45, clickable: 17, clickable in top quarter (hard thumb reach): 1
+SMALL TOUCH TARGETS (< 52): 17
+  CloseBtn [ ✕ ] 44x44 at y=167
+  SfxToggle [ Enable Sound Effects & Jing] 392x44 at y=251
+  VolSlider [] 297x44 at y=309
+  ChirpToggle [ Typewriter Vocal Chirps in ] 392x44 at y=367
+  EncountersToggle [ In-PET Cyber Breach Alerts ] 392x44 at y=471
+  BatterySaverToggle [ Battery Saver Mode (Low CPU] 392x44 at y=529
+  DebugOverlayToggle [ Show On-Screen Debug Termin] 392x44 at y=587
+  ThemeHyperPop [⚡ HYPER-POP] 192x44 at y=691
+  ThemeAcidRave [☣️ ACID RAVE] 192x44 at y=691
+  ThemeSynthwave [🌆 SYNTHWAVE] 192x44 at y=743
+  ThemeNeoPet [🌐 NEO-PET] 192x44 at y=743
+  ThemeTactical [🎯 TACTICAL RIG] 192x44 at y=795
+  ThemeEva [⚠️ EVA MECHA] 192x44 at y=795
+  ThemeOneBit [📟 1-BIT PUNK] 192x44 at y=847
+  ThemeVoid [🌌 VOID ARCHIVE] 192x44 at y=847
+  CheckUpdateBtn [🔍 CHECK FOR UPDATES] 392x44 at y=970
+  ReplaySetupBtn [🔄 RE-CALIBRATE / REDESIGN PE] 392x44 at y=1092
+TINY TEXT (< 13): 15
+  VolLbl [Volume:] font 11
+  VolVal [100%] font 11
+  ThemeHyperPop [⚡ HYPER-POP] font 12
+  ThemeAcidRave [☣️ ACID RAVE] font 12
+  ThemeSynthwave [🌆 SYNTHWAVE] font 12
+  ThemeNeoPet [🌐 NEO-PET] font 12
+  ThemeTactical [🎯 TACTICAL RIG] font 12
+  ThemeEva [⚠️ EVA MECHA] font 12
+  ThemeOneBit [📟 1-BIT PUNK] font 12
+  ThemeVoid [🌌 VOID ARCHIVE] font 12
+  InstalledVerLabel [Current: v1.7 (Build 8)] font 12
+  ServerHostLabel [100.93.198.40:8090] font 10
+  CheckUpdateBtn [🔍 CHECK FOR UPDATES] font 12
+  UpdateStatusLabel [Tap to check remote release ] font 11
+  ReplaySetupBtn [🔄 RE-CALIBRATE / REDESIGN PE] font 12
+OFF SCREEN: 9
+  ThemeOneBit [📟 1-BIT PUNK] rect [P: (40.0, 847.0), S: (192.0, 44.0)]
+  ThemeVoid [🌌 VOID ARCHIVE] rect [P: (240.0, 847.0), S: (192.0, 44.0)]
+  UpdateHdr [🚀 APP UPDATE & FIRMWARE] rect [P: (40.0, 923.0), S: (392.0, 14.0)]
+  InstalledVerLabel [Current: v1.7 (Build 8)] rect [P: (40.0, 951.0), S: (289.0, 13.0)]
+  ServerHostLabel [100.93.198.40:8090] rect [P: (333.0, 952.0), S: (99.0, 11.0)]
+  CheckUpdateBtn [🔍 CHECK FOR UPDATES] rect [P: (40.0, 970.0), S: (392.0, 44.0)]
+  UpdateStatusLabel [Tap to check remote release ] rect [P: (40.0, 1020.0), S: (392.0, 12.0)]
+  SetupHdr [🛠️ OPERATOR & PET CONFIGURAT] rect [P: (40.0, 1064.0), S: (392.0, 14.0)]
+  ReplaySetupBtn [🔄 RE-CALIBRATE / REDESIGN PE] rect [P: (40.0, 1092.0), S: (392.0, 44.0)]
+
+=== sector_nav ===
+controls visible: 11, clickable: 1, clickable in top quarter (hard thumb reach): 1
+SMALL TOUCH TARGETS (< 52): 1
+  CloseBtn [✖] 44x40 at y=163
+TINY TEXT (< 13): 1
+  Subtitle [Select a cyberspace partitio] font 11
+
+=== character_creation ===
+controls visible: 22, clickable: 9, clickable in top quarter (hard thumb reach): 1
+SMALL TOUCH TARGETS (< 52): 9
+  CloseBtn [✕] 38x38 at y=18
+  TabGender [BODY] 71x32 at y=586
+  TabFace [FACE] 71x32 at y=586
+  TabHair [HAIR] 71x32 at y=586
+  TabColor [COLOR] 71x32 at y=586
+  TabOutfit [OUTFIT] 72x32 at y=586
+  @Button@1094 [♀ FEMALE] 120x42 at y=628
+  @Button@1095 [♂ MALE] 120x42 at y=628
+  ConfirmLookBtn [SAVE & APPLY APPEARANCE >>] 372x42 at y=680
+TINY TEXT (< 13): 8
+  TabGender [BODY] font 10
+  TabFace [FACE] font 10
+  TabHair [HAIR] font 10
+  TabColor [COLOR] font 10
+  TabOutfit [OUTFIT] font 10
+  @Button@1094 [♀ FEMALE] font 12
+  @Button@1095 [♂ MALE] font 12
+  ConfirmLookBtn [SAVE & APPLY APPEARANCE >>] font 12
+
+=== character_creator ===
+controls visible: 22, clickable: 1, clickable in top quarter (hard thumb reach): 1
+SMALL TOUCH TARGETS (< 52): 1
+  SkipButton [SKIP >>] 80x32 at y=14
+TINY TEXT (< 13): 4
+  HeaderTag [PULSE PROTOCOL // THE EMERGE] font 11
+  SpeakerRole [[1ST PULSE PERSONA]] font 10
+  TapHint [Tap anywhere to continue...] font 11
+  SkipButton [SKIP >>] font 11
+
+=== encounter_alert ===
+controls visible: 15, clickable: 2, clickable in top quarter (hard thumb reach): 0
+SMALL TOUCH TARGETS (< 52): 2
+  LaterBtn [LATER] 100x44 at y=448
+  JackInBtn [⚡ PORT IN!] 252x44 at y=448
+TINY TEXT (< 13): 3
+  SectorLabel [LOCATION: SECTOR 1 (TASK SEC] font 12
+  DescLabel [Rogue viruses have infiltrat] font 12
+  LaterBtn [LATER] font 12
+
+=== story_dialogue ===
+controls visible: 16, clickable: 2, clickable in top quarter (hard thumb reach): 0
+SMALL TOUCH TARGETS (< 52): 2
+  CloseBtn [✕ CLOSE] 96x44 at y=633
+  NextBtn [NEXT ▶] 272x44 at y=633
+TINY TEXT (< 13): 3
+  EmotionLabel [[ NEUTRAL ]] font 12
+  CloseBtn [✕ CLOSE] font 12
+  NextBtn [NEXT ▶] font 12
+
+=== ready_staging_modal ===
+controls visible: 25, clickable: 3, clickable in top quarter (hard thumb reach): 0
+SMALL TOUCH TARGETS (< 52): 3
+  EditFolderBtn [⚙️ EDIT] 88x40 at y=381
+  CancelBtn [✕ CANCEL] 100x44 at y=470
+  PortInBtn [⚡ PORT IN NOW!] 292x44 at y=470
+TINY TEXT (< 13): 7
+  ThreatLabel [THREAT: NORMAL] font 11
+  EnemiesLabel [👾 Adware, Trojan] font 11
+  DropsLabel [🪙 REWARD: ~40 Tokens + MEMOR] font 11
+  FolderNameLabel [ACTIVE FOLDER: FOLDER 1 (30/] font 11
+  EditFolderBtn [⚙️ EDIT] font 11
+  ComboLabel [⚡ SYNERGY: [Aegis Counter] R] font 11
+  CancelBtn [✕ CANCEL] font 12
+
+=== order_drawer ===
+controls visible: 11, clickable: 1, clickable in top quarter (hard thumb reach): 0
+SMALL TOUCH TARGETS (< 52): 1
+  ResumeBtn [RESUME BATTLE ▶] 328x44 at y=447
+TINY TEXT (< 13): 2
+  Tip [Tap two slots to swap & link] font 11
+  ComboBadge [⚡ ACTIVE COMBOS: None] font 11
+
+=== victory_banner ===
+controls visible: 20, clickable: 2, clickable in top quarter (hard thumb reach): 0
+SMALL TOUCH TARGETS (< 52): 2
+  ActionButton [PROCEED TO NEXT SECTOR ➔] 376x44 at y=480
+  ExitButton [EXIT TO PET SHELL] 376x44 at y=534
+TINY TEXT (< 13): 2
+  StatsLabel [⏱️ TIME: 8.4s  |  💔 DMG: 0  ] font 12
+  ExitButton [EXIT TO PET SHELL] font 12
+
+=== port_in_overlay ===
+controls visible: 11, clickable: 0, clickable in top quarter (hard thumb reach): 0
+TINY TEXT (< 13): 1
+  StatusLabel [TRANSMITTING AVATAR DATA...] font 12
+
+=== case_file_overlay ===
+controls visible: 14, clickable: 1, clickable in top quarter (hard thumb reach): 1
+SMALL TOUCH TARGETS (< 52): 1
+  CloseBtn [✕] 44x40 at y=135
+TINY TEXT (< 13): 1
+  ProgressLabel [DECODED: 1/24] font 12
+
+=== battle_hud ===
+controls visible: 45, clickable: 6, clickable in top quarter (hard thumb reach): 1
+SMALL TOUCH TARGETS (< 52): 1
+  PauseBtn [⏸ PAUSE] 88x38 at y=6
+TINY TEXT (< 13): 12
+  PauseBtn [⏸ PAUSE] font 12
+  ComputeTitle [⚡] font 12
+  ComputeStatus [50% READY] font 11
+  HpLbl [IRIS:] font 11
+  HpText [100/100] font 11
+  EnemyHpText [50/50] font 11
+  EnemyNameLbl [:TROJAN] font 11
+  HoloTag [[STRIKE]] font 10
+  HoloName [CANNON] font 12
+  HoloDmg [40 DMG] font 11
+  CastTag [⚡ CAST!] font 10
+  CastDmg [40 DMG] font 11

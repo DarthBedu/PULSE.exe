@@ -4,31 +4,41 @@ class_name VictoryBanner
 signal continue_pressed
 signal return_to_pet_pressed
 
-@onready var backdrop: ColorRect = get_node_or_null("Backdrop")
-@onready var panel_container: PanelContainer = get_node_or_null("CenterContainer/PanelContainer")
-@onready var title_label: Label = get_node_or_null("CenterContainer/PanelContainer/Margin/VBox/TitleLabel")
-@onready var subtitle_label: Label = get_node_or_null("CenterContainer/PanelContainer/Margin/VBox/SubtitleLabel")
-@onready var tokens_label: Label = get_node_or_null("CenterContainer/PanelContainer/Margin/VBox/RewardsVBox/TokensLabel")
-@onready var exp_label: Label = get_node_or_null("CenterContainer/PanelContainer/Margin/VBox/RewardsVBox/ExpLabel")
-@onready var level_up_label: Label = get_node_or_null("CenterContainer/PanelContainer/Margin/VBox/RewardsVBox/LevelUpLabel")
-@onready var chip_label: Label = get_node_or_null("CenterContainer/PanelContainer/Margin/VBox/RewardsVBox/ChipLabel")
-@onready var action_button: Button = get_node_or_null("CenterContainer/PanelContainer/Margin/VBox/ActionButton")
-@onready var exit_button: Button = get_node_or_null("CenterContainer/PanelContainer/Margin/VBox/ExitButton")
-@onready var rank_hbox: HBoxContainer = get_node_or_null("CenterContainer/PanelContainer/Margin/VBox/RankHBox")
-@onready var rank_badge: Label = get_node_or_null("CenterContainer/PanelContainer/Margin/VBox/RankHBox/RankBadge")
-@onready var stats_label: Label = get_node_or_null("CenterContainer/PanelContainer/Margin/VBox/StatsLabel")
+@onready var backdrop: ColorRect = %Backdrop
+@onready var panel_container: PanelContainer = %PanelContainer
+@onready var title_label: Label = %TitleLabel
+@onready var subtitle_label: Label = %SubtitleLabel
+@onready var tokens_label: Label = %TokensLabel
+@onready var exp_label: Label = %ExpLabel
+@onready var level_up_label: Label = %LevelUpLabel
+@onready var chip_label: Label = %ChipLabel
+@onready var action_button: Button = %ActionButton
+@onready var exit_button: Button = %ExitButton
+@onready var rank_hbox: HBoxContainer = %RankHBox
+@onready var rank_badge: Label = %RankBadge
+@onready var stats_label: Label = %StatsLabel
+@onready var _next_steps_label: Label = %NextStepsLabel
+@onready var _celeb_model: CharacterModel = %VictoryCelebModel
 
 var is_defeat_mode: bool = false
 var pulse_tween: Tween = null
 var _fade_tween: Tween = null
 var _is_closing: bool = false
-var _next_steps_label: Label = null   # short "what to do next" guide, shown only after the tutorial win
+
+func _setup_victory_celebration(show_celeb: bool) -> void:
+	if _celeb_model == null:
+		return
+	if show_celeb:
+		_celeb_model.set_character("active")
+		_celeb_model.play_celebrate(true)
+		_celeb_model.visible = true
+	else:
+		_celeb_model.visible = false
 
 func _ready() -> void:
 	visible = false
 	SheetKit.dock_bottom(self)   # bottom sheet: the main button is under the thumb
 	if action_button:
-		action_button.custom_minimum_size.y = maxf(action_button.custom_minimum_size.y, 60.0)   # the main button is the biggest
 		action_button.pressed.connect(_on_action_pressed)
 	if exit_button:
 		exit_button.pressed.connect(_on_exit_pressed)
@@ -51,6 +61,7 @@ func show_victory(wave_index: int, total_waves: int, tokens_earned: int, chip_dr
 
 	# Cyber victory panel frame styling
 	_style_banner_panel(false, buster_rank == "S")
+	_setup_victory_celebration(true)
 
 	var encounter_name := str(stats.get("name", ""))
 	var is_tut := bool(stats.get("is_tutorial", false))
@@ -61,10 +72,10 @@ func show_victory(wave_index: int, total_waves: int, tokens_earned: int, chip_dr
 			title_label.text = "⚡ BOSS ROUTED: SECTOR SECURED! ⚡"
 			title_label.modulate = Color(1.5, 1.3, 0.4)
 		elif is_tut:
-			title_label.text = "🏆 CALIBRATION COMPLETE!"
+			title_label.text = "★ CALIBRATION COMPLETE!"
 			title_label.modulate = Color(0.3, 1.2, 1.4)
 		else:
-			title_label.text = "🏆 ENCOUNTER CLEARED!"
+			title_label.text = "★ ENCOUNTER CLEARED!"
 			title_label.modulate = Color(0.3, 1.2, 1.4)
 
 	if subtitle_label:
@@ -106,9 +117,9 @@ func show_victory(wave_index: int, total_waves: int, tokens_earned: int, chip_dr
 		var p = int(stats.get("parries", 0))
 		var c = int(stats.get("counters", 0))
 		var dmg_str = "0 (FLAWLESS!)" if d == 0 else ("%d" % d)
-		stats_label.text = "⏱️ TIME: %.1fs  |  💔 DMG: %s  |  👟 MOVES: %d" % [t, dmg_str, m]
+		stats_label.text = "▸ TIME: %.1fs  |  ✕ DMG: %s  |  ▸ MOVES: %d" % [t, dmg_str, m]
 		if p > 0 or c > 0:
-			stats_label.text += "  |  🛡️ %d  |  💥 %d" % [p, c]
+			stats_label.text += "  |  ◇ %d  |  ▲ %d" % [p, c]
 
 	var earned_exp: int = 0
 	var rank_mult: float = 1.0
@@ -133,39 +144,76 @@ func show_victory(wave_index: int, total_waves: int, tokens_earned: int, chip_dr
 
 	if tokens_label:
 		if tokens_earned <= 0 and earned_exp <= 0:
-			tokens_label.text = "🧪 PRACTICE: NO REWARDS"   # sandbox, or a replay that already paid
+			tokens_label.text = "◈ PRACTICE: NO REWARDS"   # sandbox, or a replay that already paid
 		else:
-			tokens_label.text = "🪙 REWARD: +%d Tokens" % tokens_earned
+			tokens_label.text = "◈ REWARD: +%d Tokens" % tokens_earned
 
 	if exp_label:
 		exp_label.visible = earned_exp > 0
 		if earned_exp > 0:
-			exp_label.text = "⭐ EXP: +%d (RANK %s x%.1f)" % [earned_exp, buster_rank, rank_mult]
+			exp_label.text = "★ EXP: +%d (RANK %s x%.1f)" % [earned_exp, buster_rank, rank_mult]
 
 	if level_up_label:
 		if lvl_res.get("leveled_up", false):
 			level_up_label.visible = true
 			var op_disp := Global.shown_operator_name().to_upper()
 			var ag_disp := Global.shown_agent_name().to_upper()
-			level_up_label.text = "🎉 LEVEL UP! %s & %s LV. %d! (+%d HP)" % [op_disp, ag_disp, lvl_res["new_level"], lvl_res["hp_gained"]]
+			level_up_label.text = "✦ LEVEL UP! %s & %s LV. %d! (+%d HP)" % [op_disp, ag_disp, lvl_res["new_level"], lvl_res["hp_gained"]]
 		else:
 			level_up_label.visible = false
 
+	var scrap_title := str(stats.get("unlocked_scrap_title", ""))
+	var unlocked_ch := int(stats.get("unlocked_chapter", 0))
 	if chip_label:
-		chip_label.text = "💾 DATA DROP: [%s]" % chip_drop
-		chip_label.visible = not chip_drop.is_empty()
+		var drop_lines: Array[String] = []
+		if bool(stats.get("keepsake_active", false)):
+			drop_lines.append("★ KEEPSAKE BONUS: 2× TOKENS!")
+		if not chip_drop.is_empty():
+			drop_lines.append("≡ DATA DROP: [%s]" % chip_drop)
+		var mat_drops_var: Variant = stats.get("materials", {})
+		if mat_drops_var is Dictionary and not (mat_drops_var as Dictionary).is_empty():
+			var mp: Array[String] = []
+			for mk in (mat_drops_var as Dictionary).keys():
+				mp.append("+%d %s" % [int(mat_drops_var[mk]), PromptUpgradeService.get_material_name(str(mk))])
+			drop_lines.append("◈ MATERIALS: %s" % ", ".join(mp))
+		if not scrap_title.is_empty():
+			drop_lines.append("≡ SCRAP DECODED: %s (+15 Tk)" % scrap_title)
+		if unlocked_ch > 0:
+			drop_lines.append("≡ STORY CHAPTER %d UNLOCKED!" % unlocked_ch)
+		var fc_lbl := str(stats.get("first_clear_label", ""))
+		if not fc_lbl.is_empty():
+			drop_lines.append("★ FIRST-CLEAR BOUNTY: %s" % fc_lbl)
+		var s_bounty := int(stats.get("s_rank_bounty", 0))
+		if s_bounty > 0:
+			drop_lines.append("◆ S-RANK MASTERY BOUNTY: +%d Tk!" % s_bounty)
+		var stake_cost := int(stats.get("stake_cost", 0))
+		var stake_ret := int(stats.get("stake_returned", 0))
+		if stake_cost > 0:
+			if stake_ret >= stake_cost:
+				drop_lines.append("⊕ PET HP STAKE: FULL RETURN (+%d HP) • PET HP %d/%d" % [stake_ret, Global.pet_hp, Global.max_hp])
+			else:
+				drop_lines.append("⊕ PET HP STAKE: +%d / %d RETURNED • PET HP %d/%d" % [stake_ret, stake_cost, Global.pet_hp, Global.max_hp])
+		chip_label.text = "\n".join(drop_lines)
+		chip_label.visible = not drop_lines.is_empty()
 
+	var is_story_adv := bool(stats.get("is_story_advance", false))
+	var is_net_ret := bool(stats.get("is_net_return", false))
 	if action_button:
 		if is_tut:
-			action_button.text = "BACK TO BATTLE HUB ➔"
+			action_button.text = "CONTINUE TO PET DESK ➔"
+		elif unlocked_ch > 0:
+			action_button.text = ("≡ PLAY CHAPTER %d ➔" % unlocked_ch) if StoryManager.is_chapter_released(unlocked_ch) else ("★ CHAPTER %d COMPLETE ➔" % (unlocked_ch - 1))
+		elif is_story_adv:
+			action_button.text = "CONTINUE STORY ➔"
+		elif is_net_ret:
+			action_button.text = "RETURN TO NET ➔"
 		else:
 			action_button.text = "BATTLE AGAIN ➔"
 		_style_action_button(action_button, Color(0.25, 0.85, 1.0))
 
 	if exit_button:
-		# After the tutorial both buttons went to the Battle hub. Keep only the main one.
-		exit_button.visible = not is_tut
-		_style_secondary_button(exit_button)
+		# After the tutorial or a Net encounter win, keep only the main return button.
+		exit_button.visible = not is_tut and not is_net_ret
 
 	_show_next_steps(is_tut)
 
@@ -280,7 +328,7 @@ func _celebrate(strong: bool, leveled_up: bool) -> void:
 	# 5. Cleanup the particle nodes after they finish
 	get_tree().create_timer(6.0).timeout.connect(_clear_fx)
 
-func show_defeat() -> void:
+func show_defeat(stake_lost: int = 0) -> void:
 	is_defeat_mode = true
 	_is_closing = false
 	if _fade_tween and _fade_tween.is_valid():
@@ -300,20 +348,24 @@ func show_defeat() -> void:
 
 	# Red alert panel frame
 	_style_banner_panel(true, false)
+	_setup_victory_celebration(false)
 
 	if title_label:
-		title_label.text = "⚠️ EMERGENCY PORT-OUT ⚠️"
+		title_label.text = "▲ EMERGENCY PORT-OUT ▲"
 		title_label.modulate = Color.WHITE
 		title_label.add_theme_color_override("font_color", Color(1.0, 0.45, 0.45))   # bright enough to read on the dark red sheet
 	if subtitle_label:
-		subtitle_label.text = "PET HP Reached 0 - Auto Eject Initiated"
+		subtitle_label.text = "Battle HP Reached 0 — Emergency Port-Out"
 	if rank_hbox:
 		rank_hbox.visible = false
 	if stats_label:
 		stats_label.visible = true
 		stats_label.text = "TIP: tap PARRY when the ring turns green, and keep your CAST ready."
 	if tokens_label:
-		tokens_label.text = "Core memory intact. No tokens lost."
+		if stake_lost > 0:
+			tokens_label.text = "✕ PET HP STAKE LOST: -%d HP  (PET HP: %d/%d)" % [stake_lost, Global.pet_hp, Global.max_hp]
+		else:
+			tokens_label.text = "Core memory intact. No tokens or PET HP lost."
 	if exp_label:
 		exp_label.visible = false
 	if level_up_label:
@@ -323,11 +375,14 @@ func show_defeat() -> void:
 	_show_next_steps(false)
 
 	if action_button:
-		action_button.text = "REPAIR & RETRY SECTOR ➔"
-		_style_action_button(action_button, Color(1.5, 0.35, 0.4))
+		if stake_lost > 0 and not Global.can_afford_port_in():
+			action_button.text = "⊕ GO TO DESK — FEED SNACK ➔"
+			_style_action_button(action_button, Color(1.0, 0.72, 0.25))
+		else:
+			action_button.text = "REPAIR & RETRY SECTOR ➔"
+			_style_action_button(action_button, Color(1.5, 0.35, 0.4))
 	if exit_button:
 		exit_button.visible = true
-		_style_secondary_button(exit_button)
 
 	_fade_tween = create_tween().set_parallel(true)
 	_fade_tween.tween_property(self, "modulate:a", 1.0, 0.25)
@@ -338,17 +393,6 @@ func show_defeat() -> void:
 
 ## Short guide after the first (tutorial) win, so a new player knows where to go next.
 func _show_next_steps(show_it: bool) -> void:
-	if _next_steps_label == null and show_it and action_button:
-		_next_steps_label = Label.new()
-		_next_steps_label.name = "NextStepsLabel"
-		_next_steps_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_next_steps_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		_next_steps_label.add_theme_font_size_override("font_size", 14)
-		_next_steps_label.add_theme_color_override("font_color", Color(0.85, 0.95, 1.0))
-		_next_steps_label.text = "WHAT NEXT?\n1. PET tab: tick your to-dos to earn EXP.\n2. BATTLE tab: practise in SANDBOX, or PORT IN for the story.\n3. TALK tab: chat with your Agent."
-		var box := action_button.get_parent()
-		box.add_child(_next_steps_label)
-		box.move_child(_next_steps_label, action_button.get_index())
 	if _next_steps_label:
 		_next_steps_label.visible = show_it
 
@@ -361,13 +405,9 @@ func _center_pivot(ctrl: Control) -> void:
 func _style_banner_panel(is_defeat: bool, is_s_rank: bool) -> void:
 	if not panel_container:
 		return
-	var sb = StyleBoxFlat.new()
-	sb.set_corner_radius_all(10)
-	sb.border_width_left = 3
-	sb.border_width_top = 3
-	sb.border_width_right = 3
-	sb.border_width_bottom = 3
-
+	var sb := ThemeKit.unwrap(panel_container.get_theme_stylebox("panel")) as StyleBoxFlat
+	if not sb:
+		return
 	if is_defeat:
 		sb.bg_color = Color(0.12, 0.03, 0.05, 0.98)
 		sb.border_color = Color(1.8, 0.25, 0.35)
@@ -383,43 +423,15 @@ func _style_banner_panel(is_defeat: bool, is_s_rank: bool) -> void:
 		sb.border_color = Color(0.2, 0.8, 1.0)
 		sb.shadow_color = Color(0.1, 0.5, 0.9, 0.3)
 		sb.shadow_size = 10
-	panel_container.add_theme_stylebox_override("panel", sb)
 
 func _style_action_button(btn: Button, accent: Color) -> void:
-	var sb = StyleBoxFlat.new()
-	sb.bg_color = accent.lerp(Color.BLACK, 0.6)
-	sb.border_width_left = 2
-	sb.border_width_top = 2
-	sb.border_width_right = 2
-	sb.border_width_bottom = 2
-	sb.border_color = accent
-	sb.set_corner_radius_all(6)
-	btn.add_theme_stylebox_override("normal", sb)
-
-	var hsb = StyleBoxFlat.new()
-	hsb.bg_color = accent.lerp(Color.BLACK, 0.3)
-	hsb.border_width_left = 2
-	hsb.border_width_top = 2
-	hsb.border_width_right = 2
-	hsb.border_width_bottom = 2
-	hsb.border_color = Color.WHITE
-	hsb.set_corner_radius_all(6)
-	btn.add_theme_stylebox_override("hover", hsb)
-	btn.add_theme_stylebox_override("pressed", hsb)
-	btn.add_theme_color_override("font_color", Color.WHITE)
-
-func _style_secondary_button(btn: Button) -> void:
-	# Quiet button: no fill, thin border, dim text. The main button above it is the loud one.
-	var sb = StyleBoxFlat.new()
-	sb.bg_color = Color(0.0, 0.0, 0.0, 0.0)
-	sb.border_width_left = 1
-	sb.border_width_top = 1
-	sb.border_width_right = 1
-	sb.border_width_bottom = 1
-	sb.border_color = Color(0.4, 0.5, 0.6, 0.55)
-	sb.set_corner_radius_all(6)
-	btn.add_theme_stylebox_override("normal", sb)
-	btn.add_theme_color_override("font_color", Color(0.62, 0.68, 0.75))
+	var sb := ThemeKit.unwrap(btn.get_theme_stylebox("normal")) as StyleBoxFlat
+	if sb:
+		sb.bg_color = accent.lerp(Color.BLACK, 0.6)
+		sb.border_color = accent
+	var hsb := ThemeKit.unwrap(btn.get_theme_stylebox("hover")) as StyleBoxFlat
+	if hsb:
+		hsb.bg_color = accent.lerp(Color.BLACK, 0.3)
 
 func hide_banner() -> void:
 	_clear_fx()

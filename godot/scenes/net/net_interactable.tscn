@@ -1,0 +1,49 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/net/net_interactable.gd" id="1_inter"]
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_range"]
+radius = 1.25
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_ped"]
+top_radius = 0.28
+bottom_radius = 0.34
+height = 0.9
+
+[sub_resource type="TorusMesh" id="TorusMesh_ring"]
+inner_radius = 0.55
+outer_radius = 0.68
+
+[node name="NetInteractable" type="Area3D"]
+collision_layer = 2
+collision_mask = 1
+script = ExtResource("1_inter")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
+shape = SubResource("SphereShape3D_range")
+
+[node name="Pedestal" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
+mesh = SubResource("CylinderMesh_ped")
+
+[node name="Sprite3D" type="Sprite3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.65, 0)
+visible = false
+pixel_size = 0.008
+billboard = 2
+texture_filter = 0
+
+[node name="Ring" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.04, 0)
+visible = false
+mesh = SubResource("TorusMesh_ring")
+
+[node name="Label3D" type="Label3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.35, 0)
+billboard = 1
+no_depth_test = true
+modulate = Color(0.8, 0.95, 1, 1)
+text = "NPC"
+font_size = 32
+outline_size = 8

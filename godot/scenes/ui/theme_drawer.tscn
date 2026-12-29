@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://c6xk4e7d8wq5l"]
 
-[ext_resource type="Script" uid="uid://dmj6n4gfvbr0x" path="res://scripts/ui/theme_drawer.gd" id="1_drawer"]
+[ext_resource type="Script" path="res://scripts/ui/theme_drawer.gd" id="1_drawer"]
+[ext_resource type="PackedScene" path="res://scenes/ui/components/desk_theme_card.tscn" id="2_card"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
 content_margin_left = 14.0
@@ -21,6 +22,7 @@ shadow_color = Color(0, 0, 0, 0.85)
 shadow_size = 12
 
 [node name="ThemeDrawer" type="Control"]
+visible = false
 z_index = 100
 layout_mode = 3
 anchors_preset = 15
@@ -31,6 +33,7 @@ grow_vertical = 2
 script = ExtResource("1_drawer")
 
 [node name="Backdrop" type="ColorRect" parent="."]
+unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -53,6 +56,7 @@ grow_vertical = 2
 horizontal_scroll_mode = 0
 
 [node name="PanelContainer" type="PanelContainer" parent="Center"]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
@@ -66,41 +70,57 @@ layout_mode = 2
 theme_override_constants/separation = 8
 
 [node name="TitleLbl" type="Label" parent="Center/PanelContainer/VBox/TitleRow"]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.2, 0.85, 1, 1)
 theme_override_font_sizes/font_size = 15
-text = "THEME WORKBENCH (8 STYLES)"
+text = "THEME WORKBENCH (9 STYLES)"
 
 [node name="CloseBtn" type="Button" parent="Center/PanelContainer/VBox/TitleRow"]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(70, 32)
 layout_mode = 2
-theme_override_font_sizes/font_size = 11
+theme_override_font_sizes/font_size = 14
 text = "CLOSE ✕"
 
 [node name="ActionSectionLbl" type="Label" parent="Center/PanelContainer/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.9, 0.2, 1)
-theme_override_font_sizes/font_size = 10
+theme_override_font_sizes/font_size = 13
 text = "KINETIC & ACTION // POP • STREET • RETRO"
 
 [node name="GridAction" type="GridContainer" parent="Center/PanelContainer/VBox"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/h_separation = 8
 theme_override_constants/v_separation = 8
 columns = 2
+
+[node name="SampleAction1" parent="Center/PanelContainer/VBox/GridAction" instance=ExtResource("2_card")]
+layout_mode = 2
+
+[node name="SampleAction2" parent="Center/PanelContainer/VBox/GridAction" instance=ExtResource("2_card")]
+layout_mode = 2
 
 [node name="TacticalSectionLbl" type="Label" parent="Center/PanelContainer/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.62, 0.05, 1)
-theme_override_font_sizes/font_size = 10
+theme_override_font_sizes/font_size = 13
 text = "TACTICAL & HARDWARE // MECHA • TERMINAL • SCI-FI"
 
 [node name="GridTactical" type="GridContainer" parent="Center/PanelContainer/VBox"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/h_separation = 8
 theme_override_constants/v_separation = 8
 columns = 2
+
+[node name="SampleTactical1" parent="Center/PanelContainer/VBox/GridTactical" instance=ExtResource("2_card")]
+layout_mode = 2
+
+[node name="SampleTactical2" parent="Center/PanelContainer/VBox/GridTactical" instance=ExtResource("2_card")]
+layout_mode = 2
 
 [node name="SoundRow" type="HBoxContainer" parent="Center/PanelContainer/VBox"]
 custom_minimum_size = Vector2(0, 40)
@@ -111,23 +131,25 @@ theme_override_constants/separation = 10
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.7, 0.8, 0.9, 1)
-theme_override_font_sizes/font_size = 11
+theme_override_font_sizes/font_size = 14
 text = "Interactive Sound FX"
 
 [node name="SoundBtn" type="Button" parent="Center/PanelContainer/VBox/SoundRow"]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(130, 34)
 layout_mode = 2
-theme_override_font_sizes/font_size = 11
-text = "AUDIO: ON 🔊"
+theme_override_font_sizes/font_size = 14
+text = "AUDIO: ON ◈"
 
 [node name="SettingsRow" type="HBoxContainer" parent="Center/PanelContainer/VBox"]
 custom_minimum_size = Vector2(0, 42)
 layout_mode = 2
 
 [node name="OpenSettingsBtn" type="Button" parent="Center/PanelContainer/VBox/SettingsRow"]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.2, 0.85, 1, 1)
-theme_override_font_sizes/font_size = 12
-text = "⚙ SYSTEM SETTINGS & FIRMWARE UPDATE >>"
+theme_override_font_sizes/font_size = 14
+text = "⌘ SYSTEM SETTINGS & FIRMWARE UPDATE >>"

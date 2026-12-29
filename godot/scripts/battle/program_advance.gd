@@ -9,45 +9,45 @@ const ADVANCE_RECIPES: Array = [
 		"id": "pa_giga_cannon",
 		"name": "Giga Cannon",
 		"recipe": ["Cannon", "Cannon", "Cannon"],
-		"dmg": 300,
+		"dmg": 115,
 		"type": "pa_giga_cannon",
 		"tag": "Strike",
 		"title": "GIGA CANNON",
 		"color": Color(1.0, 0.85, 0.2), # Radiant Gold
-		"description": "3 Cannons fuse into a gold piercing beam obliterating the entire lane for 300 DMG and cracking hit panels!"
+		"description": "3 Cannons fuse into a gold piercing beam down the lane for 115 DMG and crack hit panels!"
 	},
 	{
 		"id": "pa_life_sword",
 		"name": "Grand Blade",
 		"recipe": ["Sword", "Sword", "Sword"],
-		"dmg": 400,
+		"dmg": 145,
 		"type": "pa_life_sword",
 		"tag": "Strike",
 		"title": "GRAND BLADE",
 		"color": Color(0.2, 0.95, 0.95), # Cyber Cyan
-		"description": "3 Swords merge into a gigantic 2x3 plasma blade cleaving all frontline enemy tiles for 400 DMG!"
+		"description": "3 Swords merge into a giant 2x3 plasma blade cleaving frontline enemy tiles for 145 DMG!"
 	},
 	{
 		"id": "pa_hyper_spread",
 		"name": "Hyper Spread",
 		"recipe": ["Spread", "Spread", "Spread"],
-		"dmg": 200,
+		"dmg": 85,
 		"type": "pa_hyper_spread",
 		"tag": "Strike",
 		"title": "HYPER SPREAD",
 		"color": Color(1.0, 0.4, 0.7), # Laser Magenta
-		"description": "3 Spreads combine into a screen-wide shockwave detonating across all enemy panels for 200 DMG!"
+		"description": "3 Spreads combine into a wide shockwave hitting all enemy panels for 85 DMG!"
 	},
 	{
 		"id": "pa_body_guard",
 		"name": "Full Reboot",
 		"recipe": ["Barrier", "Heal", "Jump"],
-		"dmg": 240,
+		"dmg": 75,
 		"type": "pa_body_guard",
 		"tag": "Guard",
 		"title": "FULL REBOOT",
 		"color": Color(0.4, 1.0, 0.6), # Emerald Defense
-		"description": "Barrier + Heal + Jump: Strikes all viruses for 240 DMG, fully restores HP, and grants a 5s barrier!"
+		"description": "Barrier + Heal + Jump: Strikes all viruses for 75 DMG, restores 50% HP, and grants a 3.5s barrier!"
 	}
 ]
 

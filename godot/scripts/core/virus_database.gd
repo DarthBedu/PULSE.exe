@@ -13,7 +13,7 @@ const TYPES: Dictionary = {
 		"spread_every": 8, "spread_max": 2
 	},
 	"adware": {
-		"id": "adware", "name": "Adware", "tag": "grey battle prompts",
+		"element": "Disrupt", "id": "adware", "name": "Adware", "tag": "grey battle prompts",
 		"hp": 40, "fire": 2.4, "dmg": 20, "move": 2.0,
 		"art": "blob", "tint": Color("#e0b020"), "boss": false,
 		"tele_type": "DRAIN", "tele_sec": 1.6,
@@ -23,21 +23,21 @@ const TYPES: Dictionary = {
 	"trojan": {
 		"id": "trojan", "name": "Trojan", "tag": "disguised",
 		"hp": 55, "fire": 2.6, "dmg": 16, "move": 1.1,
-		"art": "overlord", "tint": Color.WHITE, "boss": false,
+		"art": "trojan", "tint": Color.WHITE, "boss": false,
 		"tele_type": "DASH", "tele_sec": 1.3,
 		"weak": "", "resist": "",
 		"disguise": true, "ram": true
 	},
 	"trojan_tut": {
 		"id": "trojan_tut", "name": "Trojan", "tag": "tutorial",
-		"hp": 50, "fire": 2.8, "dmg": 10, "move": 1.2,
-		"art": "overlord", "tint": Color.WHITE, "boss": false,
+		"hp": 95, "fire": 2.8, "dmg": 10, "move": 1.2,
+		"art": "trojan", "tint": Color.WHITE, "boss": false,
 		"tele_type": "DASH", "tele_sec": 1.2,
 		"weak": "", "resist": "",
 		"tutorial": true, "ram": true
 	},
 	"ransomware": {
-		"id": "ransomware", "name": "Ransomware", "tag": "locks battle prompts",
+		"element": "Strike", "id": "ransomware", "name": "Ransomware", "tag": "locks battle prompts",
 		"hp": 95, "fire": 3.2, "dmg": 28, "move": 2.8,
 		"art": "tank", "tint": Color("#e8803a"), "boss": false,
 		"tele_type": "LOCK", "tele_sec": 1.5,
@@ -45,7 +45,7 @@ const TYPES: Dictionary = {
 		"greys": 4.0, "encrypt": true
 	},
 	"phishing": {
-		"id": "phishing", "name": "Phishing", "tag": "fades",
+		"element": "Disrupt", "id": "phishing", "name": "Phishing", "tag": "fades",
 		"hp": 45, "fire": 2.2, "dmg": 14, "move": 1.4,
 		"art": "blob", "tint": Color("#ff9a3c"), "boss": false,
 		"tele_type": "AMBUSH", "tele_sec": 1.2,
@@ -67,7 +67,7 @@ const TYPES: Dictionary = {
 		"weak": "", "resist": "", "ram": true
 	},
 	"tank": {
-		"id": "tank", "name": "TankVirus", "tag": "heavy shell",
+		"element": "Strike", "id": "tank", "name": "TankVirus", "tag": "heavy shell",
 		"hp": 90, "fire": 3.4, "dmg": 30, "move": 3.0,
 		"art": "tank", "tint": Color.WHITE, "boss": false,
 		"tele_type": "DRAIN", "tele_sec": 1.4,
@@ -82,7 +82,7 @@ const TYPES: Dictionary = {
 	},
 	"overlord": {
 		"id": "overlord", "name": "OVERLORD", "tag": "core guardian",
-		"hp": 320, "fire": 2.4, "dmg": 15, "move": 3.2,
+		"hp": 1500, "fire": 2.4, "dmg": 15, "move": 3.2,
 		"art": "overlord", "tint": Color.WHITE, "boss": true,
 		"tele_type": "SWEEP", "tele_sec": 1.1,
 		"weak": "Disrupt", "resist": "",
@@ -97,7 +97,7 @@ const TYPES: Dictionary = {
 		"sleep_every": 3, "sleep_for": 1.8
 	},
 	"backlog": {
-		"id": "backlog", "name": "Backlog", "tag": "grows over time",
+		"element": "Strike", "id": "backlog", "name": "Backlog", "tag": "grows over time",
 		"hp": 70, "fire": 3.0, "dmg": 15, "move": 2.6,
 		"art": "backlog", "tint": Color.WHITE, "boss": false,
 		"tele_type": "STRIKE", "tele_sec": 1.3,
@@ -105,7 +105,7 @@ const TYPES: Dictionary = {
 		"grow_every": 8.0, "grow_by": 10, "grow_max": 110
 	},
 	"blotch": {
-		"id": "blotch", "name": "Blotch", "tag": "fades & greys prompts",
+		"element": "Disrupt", "id": "blotch", "name": "Blotch", "tag": "fades & greys prompts",
 		"hp": 45, "fire": 2.2, "dmg": 12, "move": 1.4,
 		"art": "blotch", "tint": Color.WHITE, "boss": false,
 		"tele_type": "DRAIN", "tele_sec": 1.2,
@@ -114,14 +114,14 @@ const TYPES: Dictionary = {
 	},
 	"mothball": {
 		"id": "mothball", "name": "MOTHBALL", "tag": "spike traps & summons",
-		"hp": 340, "fire": 2.6, "dmg": 15, "move": 3.0,
+		"hp": 1600, "fire": 2.6, "dmg": 15, "move": 3.0,
 		"art": "mothball", "tint": Color.WHITE, "boss": true,
 		"tele_type": "SWEEP", "tele_sec": 1.0,
 		"weak": "Disrupt", "resist": "Strike",
 		"summon": "blotch", "summon_every": 12.0, "mark_every": 7.0
 	},
 	"klaxon": {
-		"id": "klaxon", "name": "Klaxon", "tag": "echo double shot",
+		"element": "Disrupt", "id": "klaxon", "name": "Klaxon", "tag": "echo double shot",
 		"hp": 55, "fire": 2.8, "dmg": 12, "move": 1.8,
 		"art": "spike", "tint": Color("#ff5a5a"), "boss": false,
 		"tele_type": "ECHO", "tele_sec": 1.1,
@@ -130,14 +130,14 @@ const TYPES: Dictionary = {
 	},
 	"nightjar": {
 		"id": "nightjar", "name": "NIGHTJAR", "tag": "goes dark (use Lantern)",
-		"hp": 380, "fire": 2.6, "dmg": 16, "move": 2.8,
-		"art": "overlord", "tint": Color("#5577ee"), "boss": true,
+		"hp": 1850, "fire": 2.6, "dmg": 16, "move": 2.8,
+		"art": "nightjar", "tint": Color.WHITE, "boss": true,
 		"tele_type": "SWEEP", "tele_sec": 0.95,
 		"weak": "Disrupt", "resist": "",
 		"summon": "klaxon", "summon_every": 12.0, "dark_every": 9.0, "dark_for": 2.2
 	},
 	"husk": {
-		"id": "husk", "name": "Husk", "tag": "armored (use Breaker)",
+		"element": "Strike", "id": "husk", "name": "Husk", "tag": "armored (use Breaker)",
 		"hp": 60, "fire": 3.2, "dmg": 18, "move": 2.4,
 		"art": "blob", "tint": Color("#9ca4b4"), "boss": false,
 		"tele_type": "STRIKE", "tele_sec": 1.1,
@@ -146,7 +146,7 @@ const TYPES: Dictionary = {
 	},
 	"lacuna": {
 		"id": "lacuna", "name": "LACUNA", "tag": "archive drawers & void",
-		"hp": 420, "fire": 2.4, "dmg": 16, "move": 2.8,
+		"hp": 2150, "fire": 2.4, "dmg": 16, "move": 2.8,
 		"art": "lacuna", "tint": Color.WHITE, "boss": true,
 		"tele_type": "SWEEP", "tele_sec": 0.9,
 		"weak": "Strike", "resist": "Disrupt",
@@ -162,11 +162,80 @@ const TYPES: Dictionary = {
 	},
 	"undone": {
 		"id": "undone", "name": "UNDONE", "tag": "deep core titan",
-		"hp": 480, "fire": 2.4, "dmg": 16, "move": 2.8,
-		"art": "overlord", "tint": Color("#e8e8f0"), "boss": true,
+		"hp": 2600, "fire": 2.4, "dmg": 16, "move": 2.8,
+		"art": "undone", "tint": Color.WHITE, "boss": true,
 		"tele_type": "SWEEP", "tele_sec": 0.9,
 		"weak": "Strike", "resist": "Disrupt",
 		"summon": "nag", "summon_every": 11.0, "mark_every": 8.0
+	},
+	"rootkit": {
+		"id": "rootkit", "name": "Rootkit", "tag": "armored, hits hard (Lv 5)", "element": "Strike",
+		"hp": 130, "fire": 2.6, "dmg": 20, "move": 2.2,
+		"art": "tank", "tint": Color("#8a5cff"), "boss": false,
+		"tele_type": "STRIKE", "tele_sec": 1.1,
+		"weak": "Disrupt", "resist": "Strike",
+		"armor": true
+	},
+	"keylogger": {
+		"id": "keylogger", "name": "Keylogger", "tag": "echo shots, greys prompts (Lv 5)", "element": "Disrupt",
+		"hp": 85, "fire": 2.2, "dmg": 16, "move": 1.6,
+		"art": "spike", "tint": Color("#2fd6c8"), "boss": false,
+		"tele_type": "ECHO", "tele_sec": 1.0,
+		"weak": "Strike", "resist": "Disrupt",
+		"echo": 0.8, "greys": 4.0
+	},
+	"gatekeeper": {
+		"id": "gatekeeper", "name": "GATEKEEPER", "tag": "Task Sector guardian (Lv 5)", "element": "Strike",
+		"hp": 1350, "fire": 2.4, "dmg": 18, "move": 3.0,
+		"art": "gatekeeper", "tint": Color.WHITE, "boss": true,
+		"tele_type": "SWEEP", "tele_sec": 1.0,
+		"weak": "Disrupt", "resist": "",
+		"summon": "keylogger", "summon_every": 14.0, "mark_every": 8.0
+	},
+	"blotch_un": {
+		"id": "blotch_un", "name": "Shade Blotch", "variant_of": "blotch",
+		"tag": "Undernet variant · fast fade & grey", "element": "Disrupt",
+		"hp": 75, "fire": 2.0, "dmg": 18, "move": 1.2,
+		"art": "blotch", "tint": Color("#b84dff"), "boss": false,
+		"tele_type": "DRAIN", "tele_sec": 1.05,
+		"weak": "Disrupt", "resist": "Strike",
+		"fade_for": 1.0, "greys": 5.5
+	},
+	"klaxon_un": {
+		"id": "klaxon_un", "name": "Siren Klaxon", "variant_of": "klaxon",
+		"tag": "Undernet variant · heavy echo", "element": "Disrupt",
+		"hp": 90, "fire": 2.4, "dmg": 18, "move": 1.5,
+		"art": "spike", "tint": Color("#d62b6e"), "boss": false,
+		"tele_type": "ECHO", "tele_sec": 0.95,
+		"weak": "Disrupt", "resist": "Strike",
+		"echo": 0.65
+	},
+	"husk_un": {
+		"id": "husk_un", "name": "Iron Husk", "variant_of": "husk",
+		"tag": "Undernet variant · heavy armor", "element": "Strike",
+		"hp": 105, "fire": 2.8, "dmg": 25, "move": 2.1,
+		"art": "blob", "tint": Color("#6b7396"), "boss": false,
+		"tele_type": "STRIKE", "tele_sec": 1.0,
+		"weak": "Strike", "resist": "Disrupt",
+		"armor": true
+	},
+	"rootkit_un": {
+		"id": "rootkit_un", "name": "Deep Rootkit", "variant_of": "rootkit",
+		"tag": "Undernet variant · armored bruiser", "element": "Strike",
+		"hp": 180, "fire": 2.3, "dmg": 26, "move": 2.0,
+		"art": "tank", "tint": Color("#5e36c9"), "boss": false,
+		"tele_type": "STRIKE", "tele_sec": 1.0,
+		"weak": "Disrupt", "resist": "Strike",
+		"armor": true
+	},
+	"keylogger_un": {
+		"id": "keylogger_un", "name": "Cipher Keylogger", "variant_of": "keylogger",
+		"tag": "Undernet variant · echo & prompt grey", "element": "Disrupt",
+		"hp": 125, "fire": 2.0, "dmg": 22, "move": 1.4,
+		"art": "spike", "tint": Color("#1ba3b8"), "boss": false,
+		"tele_type": "ECHO", "tele_sec": 0.9,
+		"weak": "Strike", "resist": "Disrupt",
+		"echo": 0.65, "greys": 4.5
 	},
 	"dummy": {
 		"id": "dummy", "name": "Training Dummy", "tag": "does not fight back",

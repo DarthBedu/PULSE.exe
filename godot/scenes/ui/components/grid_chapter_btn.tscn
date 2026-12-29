@@ -1,0 +1,26 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/components/grid_chapter_btn.gd" id="1_ch_btn"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_chapter"]
+bg_color = Color(0.145, 0.153, 0.220, 0.96)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.29, 0.28, 0.40, 0.92)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[node name="GridChapterBtn" type="Button"]
+custom_minimum_size = Vector2(0, 52)
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("StyleBoxFlat_chapter")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_chapter")
+text = "CH 1"
+clip_text = true
+script = ExtResource("1_ch_btn")
+metadata/ui_floor_skip_size = true

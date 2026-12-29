@@ -1,0 +1,191 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/components/agent_shop_item_card.gd" id="1_card"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_card"]
+bg_color = Color(0.145, 0.153, 0.220, 0.98)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 2
+border_color = Color(0.29, 0.28, 0.40, 0.95)
+corner_radius_top_left = 7
+corner_radius_top_right = 7
+corner_radius_bottom_right = 7
+corner_radius_bottom_left = 7
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_icon_bg"]
+content_margin_left = 4.0
+content_margin_top = 4.0
+content_margin_right = 4.0
+content_margin_bottom = 4.0
+bg_color = Color(0.098, 0.106, 0.161, 0.96)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.29, 0.28, 0.40, 0.85)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_owned_pill"]
+content_margin_left = 6.0
+content_margin_top = 2.0
+content_margin_right = 6.0
+content_margin_bottom = 2.0
+bg_color = Color(0.19, 0.20, 0.29, 0.96)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_price_pill"]
+content_margin_left = 8.0
+content_margin_top = 5.0
+content_margin_right = 8.0
+content_margin_bottom = 5.0
+bg_color = Color(0.175, 0.184, 0.259, 0.98)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.941, 0.678, 0.302, 0.72)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[node name="AgentShopItemCard" type="PanelContainer"]
+custom_minimum_size = Vector2(0, 128)
+size_flags_horizontal = 3
+mouse_filter = 1
+theme_override_styles/panel = SubResource("StyleBoxFlat_card")
+script = ExtResource("1_card")
+
+[node name="CardRow" type="HBoxContainer" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 0
+
+[node name="AccentBar" type="ColorRect" parent="CardRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(5, 0)
+layout_mode = 2
+mouse_filter = 2
+color = Color(0.92, 0.36, 0.42, 1)
+
+[node name="Pad" type="MarginContainer" parent="CardRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 8
+
+[node name="VBox" type="VBoxContainer" parent="CardRow/Pad"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="HeaderRow" type="HBoxContainer" parent="CardRow/Pad/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 7
+
+[node name="IconFrame" type="PanelContainer" parent="CardRow/Pad/VBox/HeaderRow"]
+custom_minimum_size = Vector2(40, 40)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_icon_bg")
+
+[node name="IconRect" type="TextureRect" parent="CardRow/Pad/VBox/HeaderRow/IconFrame"]
+unique_name_in_owner = true
+texture_filter = 1
+layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="IconGlyph" type="Label" parent="CardRow/Pad/VBox/HeaderRow/IconFrame"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0.55, 0.82, 1, 1)
+theme_override_font_sizes/font_size = 18
+text = "⌘"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="TitleCol" type="VBoxContainer" parent="CardRow/Pad/VBox/HeaderRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="NameLbl" type="Label" parent="CardRow/Pad/VBox/HeaderRow/TitleCol"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.929, 0.902, 0.851, 1)
+theme_override_font_sizes/font_size = 13
+text = "Cannon"
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="MetaRow" type="HBoxContainer" parent="CardRow/Pad/VBox/HeaderRow/TitleCol"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="TagLbl" type="Label" parent="CardRow/Pad/VBox/HeaderRow/TitleCol/MetaRow"]
+unique_name_in_owner = true
+modulate = Color(1, 0.42, 0.42, 1)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 12
+text = "STRIKE"
+clip_text = true
+
+[node name="OwnedPill" type="PanelContainer" parent="CardRow/Pad/VBox/HeaderRow/TitleCol/MetaRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_owned_pill")
+
+[node name="OwnedLbl" type="Label" parent="CardRow/Pad/VBox/HeaderRow/TitleCol/MetaRow/OwnedPill"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.84, 0.82, 0.88, 1)
+theme_override_font_sizes/font_size = 12
+text = "x3"
+
+[node name="DescLbl" type="Label" parent="CardRow/Pad/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 28)
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_colors/font_color = Color(0.75, 0.73, 0.81, 1)
+theme_override_font_sizes/font_size = 12
+text = "40 DMG • Fires straight down your row."
+autowrap_mode = 3
+max_lines_visible = 2
+text_overrun_behavior = 3
+
+[node name="PricePill" type="PanelContainer" parent="CardRow/Pad/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_price_pill")
+
+[node name="SubLbl" type="Label" parent="CardRow/Pad/VBox/PricePill"]
+unique_name_in_owner = true
+modulate = Color(1, 0.84, 0.38, 1)
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "◈ 15 Tk"
+horizontal_alignment = 1

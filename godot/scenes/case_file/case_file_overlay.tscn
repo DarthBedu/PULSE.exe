@@ -1,6 +1,7 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/case_file/case_file_controller.gd" id="1_case"]
+[ext_resource type="PackedScene" path="res://scenes/ui/components/story_scrap_item.tscn" id="2_scrap_item"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_case"]
 bg_color = Color(0.03, 0.05, 0.09, 0.98)
@@ -13,6 +14,24 @@ corner_radius_top_left = 10
 corner_radius_top_right = 10
 corner_radius_bottom_right = 10
 corner_radius_bottom_left = 10
+shadow_color = Color(0.09, 0.27, 0.21, 1)
+shadow_size = 10
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_detail"]
+content_margin_left = 10.0
+content_margin_top = 8.0
+content_margin_right = 10.0
+content_margin_bottom = 8.0
+bg_color = Color(0.02, 0.03, 0.06, 0.98)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.18, 0.54, 0.42, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
 
 [node name="CaseFileOverlay" type="Control"]
 layout_mode = 3
@@ -33,6 +52,7 @@ grow_vertical = 2
 color = Color(0.01, 0.02, 0.04, 0.88)
 
 [node name="PanelContainer" type="PanelContainer" parent="."]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(440, 620)
 layout_mode = 1
 anchors_preset = 8
@@ -67,15 +87,17 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.3, 1.2, 0.8, 1)
 theme_override_font_sizes/font_size = 14
-text = "📂 PET CASE FILE: MEMORY SCRAPS"
+text = "≡ PET CASE FILE: MEMORY SCRAPS"
 
 [node name="ProgressLabel" type="Label" parent="PanelContainer/Margin/VBox/HeaderHBox"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.85, 0.2, 1)
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 13
 text = "DECODED: 1/24"
 
 [node name="CloseBtn" type="Button" parent="PanelContainer/Margin/VBox/HeaderHBox"]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(44, 40)
 layout_mode = 2
 text = "✕"
@@ -87,21 +109,37 @@ size_flags_vertical = 3
 horizontal_scroll_mode = 0
 
 [node name="ScrapsContainer" type="VBoxContainer" parent="PanelContainer/Margin/VBox/Scroll"]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 6
+
+[node name="SampleScrap1" parent="PanelContainer/Margin/VBox/Scroll/ScrapsContainer" instance=ExtResource("2_scrap_item")]
+layout_mode = 2
+
+[node name="SampleScrap2" parent="PanelContainer/Margin/VBox/Scroll/ScrapsContainer" instance=ExtResource("2_scrap_item")]
+layout_mode = 2
+text = " [CH.1] ≡ Scrap #02 (Window Sill)"
+
+[node name="SampleScrap3" parent="PanelContainer/Margin/VBox/Scroll/ScrapsContainer" instance=ExtResource("2_scrap_item")]
+layout_mode = 2
+disabled = true
+text = " [CH.2] ⊘ ENCRYPTED MEMORY FRAGMENT"
 
 [node name="HSeparator" type="HSeparator" parent="PanelContainer/Margin/VBox"]
 layout_mode = 2
 
 [node name="DetailBox" type="PanelContainer" parent="PanelContainer/Margin/VBox"]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 160)
 layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_detail")
 
 [node name="DetailText" type="RichTextLabel" parent="PanelContainer/Margin/VBox/DetailBox"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/default_color = Color(0.9, 0.95, 1, 1)
-theme_override_font_sizes/normal_font_size = 12
+theme_override_font_sizes/normal_font_size = 15
 bbcode_enabled = true
 text = "Select a memory scrap above to read decrypted operator logs."
 autowrap_mode = 2

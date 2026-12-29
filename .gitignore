@@ -31,3 +31,11 @@ godot/test_check_out.txt
 
 # Archive folder (1GB+ historical backups & retired Kotlin implementation)
 archive/
+
+# Local signing keys & temporary backups/scratch
+*.keystore
+*.jks
+backup-*/
+scratch/
+Claude outputs/
+test_out.txt

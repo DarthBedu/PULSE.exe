@@ -1,23 +1,47 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/story/story_dialogue.gd" id="1_story"]
-[ext_resource type="Texture2D" path="res://assets/sprites/pulse_portrait.png" id="2_port"]
+[ext_resource type="PackedScene" uid="uid://bwvmroxloebn6" path="res://scenes/character/character_portrait.tscn" id="2_portrait"]
 
-[sub_resource type="AtlasTexture" id="AtlasTexture_story_face"]
-atlas = ExtResource("2_port")
-region = Rect2(520, 2510, 440, 520)
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_container"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_box"]
-bg_color = Color(0.04, 0.05, 0.1, 0.98)
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_dialogue_box"]
+bg_color = Color(0.04, 0.05, 0.09, 0.96)
 border_width_left = 2
 border_width_top = 2
 border_width_right = 2
 border_width_bottom = 2
-border_color = Color(0.18, 0.55, 0.85, 0.9)
-corner_radius_top_left = 10
-corner_radius_top_right = 10
-corner_radius_bottom_right = 10
-corner_radius_bottom_left = 10
+border_color = Color(0.18, 0.58, 0.72, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+shadow_color = Color(0.02, 0.04, 0.08, 0.75)
+shadow_size = 12
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_next_normal"]
+bg_color = Color(0.08, 0.18, 0.28, 0.95)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.3, 0.9, 1, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_next_hover"]
+bg_color = Color(0.15, 0.35, 0.5, 0.95)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 1, 1, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
 
 [node name="StoryDialogueOverlay" type="Control"]
 layout_mode = 3
@@ -35,81 +59,105 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.01, 0.02, 0.05, 0.88)
+color = Color(0.01, 0.02, 0.05, 0.45)
 
 [node name="PanelContainer" type="PanelContainer" parent="."]
-custom_minimum_size = Vector2(440, 560)
+unique_name_in_owner = true
 layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -220.0
-offset_top = -280.0
-offset_right = 220.0
-offset_bottom = 280.0
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 8.0
+offset_top = -410.0
+offset_right = -8.0
+offset_bottom = -12.0
 grow_horizontal = 2
-grow_vertical = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_box")
+grow_vertical = 0
+theme_override_styles/panel = SubResource("StyleBoxEmpty_container")
 
 [node name="Margin" type="MarginContainer" parent="PanelContainer"]
 layout_mode = 2
-theme_override_constants/margin_left = 16
-theme_override_constants/margin_top = 16
-theme_override_constants/margin_right = 16
-theme_override_constants/margin_bottom = 16
+theme_override_constants/margin_left = 4
+theme_override_constants/margin_top = 4
+theme_override_constants/margin_right = 4
+theme_override_constants/margin_bottom = 4
 
 [node name="VBox" type="VBoxContainer" parent="PanelContainer/Margin"]
 layout_mode = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 0
 
-[node name="PortraitContainer" type="VBoxContainer" parent="PanelContainer/Margin/VBox"]
+[node name="BustRow" type="HBoxContainer" parent="PanelContainer/Margin/VBox"]
+unique_name_in_owner = true
 layout_mode = 2
-size_flags_horizontal = 4
-theme_override_constants/separation = 4
+mouse_filter = 2
+theme_override_constants/separation = 8
+alignment = 1
 
-[node name="AvatarRect" type="TextureRect" parent="PanelContainer/Margin/VBox/PortraitContainer"]
-custom_minimum_size = Vector2(220, 240)
+[node name="NpcPortrait" parent="PanelContainer/Margin/VBox/BustRow" instance=ExtResource("2_portrait")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(168, 168)
 layout_mode = 2
-size_flags_horizontal = 4
-texture = SubResource("AtlasTexture_story_face")
-expand_mode = 1
-stretch_mode = 5
+size_flags_vertical = 8
+show_frame = false
 
-[node name="EmotionLabel" type="Label" parent="PanelContainer/Margin/VBox/PortraitContainer"]
+[node name="Spacer" type="Control" parent="PanelContainer/Margin/VBox/BustRow"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.2, 0.9, 0.8, 1)
-theme_override_font_sizes/font_size = 12
-text = "[ NEUTRAL ]"
-horizontal_alignment = 1
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="AgentPortrait" parent="PanelContainer/Margin/VBox/BustRow" instance=ExtResource("2_portrait")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(168, 168)
+layout_mode = 2
+size_flags_vertical = 8
+character_id = "active"
+show_frame = false
 
 [node name="DialogueBox" type="PanelContainer" parent="PanelContainer/Margin/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 215)
 layout_mode = 2
 size_flags_vertical = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_dialogue_box")
 
 [node name="Margin" type="MarginContainer" parent="PanelContainer/Margin/VBox/DialogueBox"]
 layout_mode = 2
-theme_override_constants/margin_left = 12
-theme_override_constants/margin_top = 10
-theme_override_constants/margin_right = 12
-theme_override_constants/margin_bottom = 10
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 12
 
 [node name="VBox" type="VBoxContainer" parent="PanelContainer/Margin/VBox/DialogueBox/Margin"]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="SpeakerName" type="Label" parent="PanelContainer/Margin/VBox/DialogueBox/Margin/VBox"]
+[node name="HeaderRow" type="HBoxContainer" parent="PanelContainer/Margin/VBox/DialogueBox/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="SpeakerName" type="Label" parent="PanelContainer/Margin/VBox/DialogueBox/Margin/VBox/HeaderRow"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.25, 0.85, 0.95, 1)
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 15
 text = "IRIS"
 
+[node name="EmotionLabel" type="Label" parent="PanelContainer/Margin/VBox/DialogueBox/Margin/VBox/HeaderRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.2, 0.9, 0.8, 1)
+theme_override_font_sizes/font_size = 12
+text = "[ NEUTRAL ]"
+horizontal_alignment = 2
+
 [node name="DialogueText" type="RichTextLabel" parent="PanelContainer/Margin/VBox/DialogueBox/Margin/VBox"]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_colors/default_color = Color(0.9, 0.95, 1, 1)
-theme_override_font_sizes/normal_font_size = 13
+theme_override_colors/default_color = Color(0.92, 0.96, 1, 1)
+theme_override_font_sizes/normal_font_size = 15
 bbcode_enabled = true
 text = "Hello there, Operator..."
 autowrap_mode = 2
@@ -119,16 +167,21 @@ layout_mode = 2
 theme_override_constants/separation = 8
 
 [node name="CloseBtn" type="Button" parent="PanelContainer/Margin/VBox/DialogueBox/Margin/VBox/BtnRow"]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(96, 44)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.85, 0.9, 1, 1)
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 14
 text = "✕ CLOSE"
 
 [node name="NextBtn" type="Button" parent="PanelContainer/Margin/VBox/DialogueBox/Margin/VBox/BtnRow"]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(120, 44)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(1, 0.85, 0.2, 1)
-theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 14
+theme_override_styles/normal = SubResource("StyleBoxFlat_next_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_next_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_next_hover")
 text = "NEXT ▶"

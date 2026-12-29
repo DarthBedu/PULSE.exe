@@ -1,18 +1,112 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/shop_tab.gd" id="1_shop"]
+[ext_resource type="Texture2D" path="res://assets/sprites/shop/shopkeeper_counter.png" id="2_kairo_art"]
+[ext_resource type="PackedScene" path="res://scenes/ui/components/agent_shop_item_card.tscn" id="3_card"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_modal"]
-bg_color = Color(0.05, 0.08, 0.16, 0.98)
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_stage"]
+bg_color = Color(0.08, 0.085, 0.13, 0.98)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 2
-border_color = Color(0.2, 0.5, 0.9, 0.9)
+border_color = Color(0.85, 0.58, 0.22, 0.85)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_name_pill"]
+content_margin_left = 8.0
+content_margin_top = 4.0
+content_margin_right = 8.0
+content_margin_bottom = 4.0
+bg_color = Color(0.08, 0.085, 0.13, 0.88)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.92, 0.68, 0.28, 0.82)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_emo_pill"]
+content_margin_left = 7.0
+content_margin_top = 4.0
+content_margin_right = 7.0
+content_margin_bottom = 4.0
+bg_color = Color(0.08, 0.085, 0.13, 0.88)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.45, 0.50, 0.62, 0.78)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_dlg"]
+content_margin_left = 10.0
+content_margin_top = 7.0
+content_margin_right = 10.0
+content_margin_bottom = 7.0
+bg_color = Color(0.07, 0.075, 0.115, 0.92)
+border_width_left = 3
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.92, 0.68, 0.28, 0.88)
 corner_radius_top_left = 6
 corner_radius_top_right = 6
 corner_radius_bottom_right = 6
 corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tab_btn"]
+content_margin_left = 10.0
+content_margin_top = 6.0
+content_margin_right = 10.0
+content_margin_bottom = 6.0
+bg_color = Color(0.125, 0.135, 0.19, 0.98)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 2
+border_color = Color(0.32, 0.36, 0.46, 0.92)
+corner_radius_top_left = 7
+corner_radius_top_right = 7
+corner_radius_bottom_right = 7
+corner_radius_bottom_left = 7
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_filter_btn"]
+content_margin_left = 6.0
+content_margin_top = 4.0
+content_margin_right = 6.0
+content_margin_bottom = 4.0
+bg_color = Color(0.115, 0.125, 0.175, 0.98)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.28, 0.31, 0.40, 0.9)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_modal"]
+bg_color = Color(0.09, 0.095, 0.14, 0.98)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 2
+border_color = Color(0.88, 0.64, 0.26, 0.9)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
 
 [node name="ShopTab" type="Control"]
 layout_mode = 3
@@ -28,120 +122,317 @@ layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 8.0
-offset_top = 6.0
-offset_right = -8.0
-offset_bottom = -8.0
+offset_left = 4.0
+offset_top = 2.0
+offset_right = -4.0
+offset_bottom = -4.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_constants/separation = 8
 
-[node name="TopRow" type="HBoxContainer" parent="VBox"]
-custom_minimum_size = Vector2(0, 44)
+[node name="Header" type="HBoxContainer" parent="VBox"]
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="NamePill" type="PanelContainer" parent="VBox/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_name_pill")
+
+[node name="ShopkeeperNameLbl" type="Label" parent="VBox/Header/NamePill"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.84, 0.42, 1)
+theme_override_font_sizes/font_size = 12
+text = "KAIRO // PROMPT MART"
+
+[node name="EmoPill" type="PanelContainer" parent="VBox/Header"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_emo_pill")
+
+[node name="EmotionLbl" type="Label" parent="VBox/Header/EmoPill"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.85, 0.35, 1)
+theme_override_font_sizes/font_size = 12
+text = "◆ WARM"
+
+[node name="HSpacer" type="Control" parent="VBox/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="ChatBtn" type="Button" parent="VBox/Header"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(76, 44)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("StyleBoxFlat_filter_btn")
+theme_override_styles/hover = SubResource("StyleBoxFlat_filter_btn")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_filter_btn")
+text = "≡ CHAT"
+
+[node name="ShopkeeperStage" type="PanelContainer" parent="VBox"]
+unique_name_in_owner = true
+clip_contents = true
+custom_minimum_size = Vector2(0, 134)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 0
+theme_override_styles/panel = SubResource("StyleBoxFlat_stage")
+
+[node name="OverlayMargin" type="MarginContainer" parent="VBox/ShopkeeperStage"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 7
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 7
+
+[node name="Overlay" type="HBoxContainer" parent="VBox/ShopkeeperStage/OverlayMargin"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="PortraitFrame" type="PanelContainer" parent="VBox/ShopkeeperStage/OverlayMargin/Overlay"]
+clip_contents = true
+custom_minimum_size = Vector2(118, 118)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_stage")
+
+[node name="BgTex" type="TextureRect" parent="VBox/ShopkeeperStage/OverlayMargin/Overlay/PortraitFrame"]
+unique_name_in_owner = true
+texture_filter = 1
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("2_kairo_art")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="DlgCard" type="PanelContainer" parent="VBox/ShopkeeperStage/OverlayMargin/Overlay"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_dlg")
+
+[node name="DRow" type="HBoxContainer" parent="VBox/ShopkeeperStage/OverlayMargin/Overlay/DlgCard"]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="BuyTabBtn" type="Button" parent="VBox/TopRow"]
-custom_minimum_size = Vector2(0, 44)
+[node name="DialogueText" type="RichTextLabel" parent="VBox/ShopkeeperStage/OverlayMargin/Overlay/DlgCard/DRow"]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 11
-text = "🛒 BUY CATALOG"
+size_flags_vertical = 4
+theme_override_colors/default_color = Color(0.95, 0.94, 0.97, 1)
+theme_override_font_sizes/normal_font_size = 13
+bbcode_enabled = true
+text = "Welcome to the Prompt Counter! Tap any card below to inspect or restock."
+fit_content = true
+scroll_active = false
+autowrap_mode = 3
 
-[node name="InvTabBtn" type="Button" parent="VBox/TopRow"]
-custom_minimum_size = Vector2(0, 44)
+[node name="NextBtn" type="Button" parent="VBox/ShopkeeperStage/OverlayMargin/Overlay/DlgCard/DRow"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(76, 38)
 layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 11
-text = "📦 INVENTORY"
+size_flags_vertical = 8
+focus_mode = 0
+theme_override_font_sizes/font_size = 13
+text = "NEXT ▸"
 
-[node name="TokenLabel" type="Label" parent="VBox/TopRow"]
+[node name="TopRow" type="HBoxContainer" parent="VBox"]
+custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.85, 0.25, 1)
-theme_override_font_sizes/font_size = 12
-text = "🪙 250 Tk"
-
-[node name="FilterScroll" type="ScrollContainer" parent="VBox"]
-custom_minimum_size = Vector2(0, 44)
-layout_mode = 2
-horizontal_scroll_mode = 3
-vertical_scroll_mode = 0
-
-[node name="FilterRow" type="HBoxContainer" parent="VBox/FilterScroll"]
-custom_minimum_size = Vector2(0, 40)
-layout_mode = 2
-size_flags_horizontal = 3
 theme_override_constants/separation = 6
 
-[node name="AllBtn" type="Button" parent="VBox/FilterScroll/FilterRow"]
-custom_minimum_size = Vector2(54, 40)
+[node name="BuyTabBtn" type="Button" parent="VBox/TopRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
 size_flags_horizontal = 3
-mouse_filter = 1
-theme_override_font_sizes/font_size = 11
+focus_mode = 0
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("StyleBoxFlat_tab_btn")
+theme_override_styles/hover = SubResource("StyleBoxFlat_tab_btn")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_tab_btn")
+text = "⊞ BUY CATALOG"
+
+[node name="InvTabBtn" type="Button" parent="VBox/TopRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("StyleBoxFlat_tab_btn")
+theme_override_styles/hover = SubResource("StyleBoxFlat_tab_btn")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_tab_btn")
+text = "≡ MY BAG"
+
+[node name="TokenLabel" type="Label" parent="VBox/TopRow"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.84, 0.38, 1)
+theme_override_font_sizes/font_size = 13
+text = "◈ 250 Tk"
+
+[node name="FilterRows" type="VBoxContainer" parent="VBox"]
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="FilterRow1" type="HBoxContainer" parent="VBox/FilterRows"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="AllBtn" type="Button" parent="VBox/FilterRows/FilterRow1"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("StyleBoxFlat_filter_btn")
+theme_override_styles/hover = SubResource("StyleBoxFlat_filter_btn")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_filter_btn")
 text = "ALL"
 
-[node name="StrikeBtn" type="Button" parent="VBox/FilterScroll/FilterRow"]
-custom_minimum_size = Vector2(68, 40)
+[node name="StrikeBtn" type="Button" parent="VBox/FilterRows/FilterRow1"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 42)
 layout_mode = 2
 size_flags_horizontal = 3
-mouse_filter = 1
-theme_override_font_sizes/font_size = 11
+focus_mode = 0
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("StyleBoxFlat_filter_btn")
+theme_override_styles/hover = SubResource("StyleBoxFlat_filter_btn")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_filter_btn")
 text = "STRIKE"
 
-[node name="GuardBtn" type="Button" parent="VBox/FilterScroll/FilterRow"]
-custom_minimum_size = Vector2(66, 40)
+[node name="GuardBtn" type="Button" parent="VBox/FilterRows/FilterRow1"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 42)
 layout_mode = 2
 size_flags_horizontal = 3
-mouse_filter = 1
-theme_override_font_sizes/font_size = 11
+focus_mode = 0
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("StyleBoxFlat_filter_btn")
+theme_override_styles/hover = SubResource("StyleBoxFlat_filter_btn")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_filter_btn")
 text = "GUARD"
 
-[node name="PatchBtn" type="Button" parent="VBox/FilterScroll/FilterRow"]
-custom_minimum_size = Vector2(66, 40)
+[node name="PatchBtn" type="Button" parent="VBox/FilterRows/FilterRow1"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 42)
 layout_mode = 2
 size_flags_horizontal = 3
-mouse_filter = 1
-theme_override_font_sizes/font_size = 11
+focus_mode = 0
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("StyleBoxFlat_filter_btn")
+theme_override_styles/hover = SubResource("StyleBoxFlat_filter_btn")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_filter_btn")
 text = "PATCH"
 
-[node name="BoostBtn" type="Button" parent="VBox/FilterScroll/FilterRow"]
-custom_minimum_size = Vector2(66, 40)
+[node name="FilterRow2" type="HBoxContainer" parent="VBox/FilterRows"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="BoostBtn" type="Button" parent="VBox/FilterRows/FilterRow2"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 42)
 layout_mode = 2
 size_flags_horizontal = 3
-mouse_filter = 1
-theme_override_font_sizes/font_size = 11
+focus_mode = 0
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("StyleBoxFlat_filter_btn")
+theme_override_styles/hover = SubResource("StyleBoxFlat_filter_btn")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_filter_btn")
 text = "BOOST"
 
-[node name="DisruptBtn" type="Button" parent="VBox/FilterScroll/FilterRow"]
-custom_minimum_size = Vector2(74, 40)
+[node name="DisruptBtn" type="Button" parent="VBox/FilterRows/FilterRow2"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 42)
 layout_mode = 2
 size_flags_horizontal = 3
-mouse_filter = 1
-theme_override_font_sizes/font_size = 11
+focus_mode = 0
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("StyleBoxFlat_filter_btn")
+theme_override_styles/hover = SubResource("StyleBoxFlat_filter_btn")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_filter_btn")
 text = "DISRUPT"
 
-[node name="UpgradesBtn" type="Button" parent="VBox/FilterScroll/FilterRow"]
-custom_minimum_size = Vector2(82, 40)
+[node name="UpgradesBtn" type="Button" parent="VBox/FilterRows/FilterRow2"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 42)
 layout_mode = 2
 size_flags_horizontal = 3
-mouse_filter = 1
-theme_override_font_sizes/font_size = 11
-text = "UPGRADES"
+size_flags_stretch_ratio = 1.35
+focus_mode = 0
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("StyleBoxFlat_filter_btn")
+theme_override_styles/hover = SubResource("StyleBoxFlat_filter_btn")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_filter_btn")
+text = "⌘ HARDWARE MODS"
 
 [node name="Scroll" type="ScrollContainer" parent="VBox"]
 layout_mode = 2
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
 
-[node name="ItemsGrid" type="GridContainer" parent="VBox/Scroll"]
+[node name="ScrollContent" type="VBoxContainer" parent="VBox/Scroll"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/h_separation = 8
-theme_override_constants/v_separation = 8
-columns = 3
+theme_override_constants/separation = 8
+
+[node name="OfflineLabel" type="Label" parent="VBox/Scroll/ScrollContent"]
+unique_name_in_owner = true
+visible = false
+modulate = Color(1, 0.72, 0.50, 1)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 14
+text = "⊘ NET SHOP OFFLINE
+
+External network sync is blocked.
+Defeat the Gatekeeper virus (Subchapter 1.6) to restore the Net Prompt Shop.
+
+(You can still inspect your Starter Prompts in MY BAG.)"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="EmptyLabel" type="Label" parent="VBox/Scroll/ScrollContent"]
+unique_name_in_owner = true
+visible = false
+modulate = Color(0.68, 0.72, 0.80, 1)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 14
+text = "No items in this category yet."
+horizontal_alignment = 1
+
+[node name="ItemsGrid" type="GridContainer" parent="VBox/Scroll/ScrollContent"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 9
+theme_override_constants/v_separation = 9
+columns = 2
+
+[node name="SampleCard1" parent="VBox/Scroll/ScrollContent/ItemsGrid" instance=ExtResource("3_card")]
+layout_mode = 2
+
+[node name="SampleCard2" parent="VBox/Scroll/ScrollContent/ItemsGrid" instance=ExtResource("3_card")]
+layout_mode = 2
 
 [node name="DetailModal" type="Control" parent="."]
+unique_name_in_owner = true
 visible = false
 layout_mode = 1
 anchors_preset = 15
@@ -159,7 +450,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 0
-color = Color(0.01, 0.02, 0.05, 0.72)
+color = Color(0.02, 0.025, 0.05, 0.76)
 
 [node name="CenterContainer" type="CenterContainer" parent="DetailModal"]
 layout_mode = 1
@@ -171,44 +462,48 @@ grow_vertical = 2
 mouse_filter = 2
 
 [node name="PanelContainer" type="PanelContainer" parent="DetailModal/CenterContainer"]
-custom_minimum_size = Vector2(340, 0)
+custom_minimum_size = Vector2(348, 0)
 layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_modal")
 
 [node name="Margin" type="MarginContainer" parent="DetailModal/CenterContainer/PanelContainer"]
 layout_mode = 2
 theme_override_constants/margin_left = 14
-theme_override_constants/margin_top = 12
+theme_override_constants/margin_top = 14
 theme_override_constants/margin_right = 14
-theme_override_constants/margin_bottom = 12
+theme_override_constants/margin_bottom = 14
 
 [node name="Box" type="VBoxContainer" parent="DetailModal/CenterContainer/PanelContainer/Margin"]
 layout_mode = 2
 theme_override_constants/separation = 8
 
 [node name="Name" type="Label" parent="DetailModal/CenterContainer/PanelContainer/Margin/Box"]
+unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.2, 0.85, 1, 1)
-theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(1, 0.84, 0.42, 1)
+theme_override_font_sizes/font_size = 16
 text = "Cannon"
 
 [node name="Tag" type="Label" parent="DetailModal/CenterContainer/PanelContainer/Margin/Box"]
+unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.4, 0.4, 1)
-theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(1, 0.45, 0.45, 1)
+theme_override_font_sizes/font_size = 13
 text = "Tag: Strike | Attack"
 
 [node name="Desc" type="Label" parent="DetailModal/CenterContainer/PanelContainer/Margin/Box"]
+unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.85, 0.9, 0.95, 1)
-theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.88, 0.90, 0.95, 1)
+theme_override_font_sizes/font_size = 14
 text = "40 DMG. Fires a solid cannon blast down your row."
 autowrap_mode = 3
 
 [node name="Owned" type="Label" parent="DetailModal/CenterContainer/PanelContainer/Margin/Box"]
+unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.65, 0.75, 0.85, 1)
-theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.68, 0.74, 0.84, 1)
+theme_override_font_sizes/font_size = 13
 text = "Owned: 5 in inventory"
 
 [node name="BtnRow" type="HBoxContainer" parent="DetailModal/CenterContainer/PanelContainer/Margin/Box"]
@@ -217,21 +512,24 @@ layout_mode = 2
 theme_override_constants/separation = 8
 
 [node name="Buy1Btn" type="Button" parent="DetailModal/CenterContainer/PanelContainer/Margin/Box/BtnRow"]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 11
-text = "BUY 1 (🪙 15 Tk)"
+theme_override_font_sizes/font_size = 13
+text = "BUY 1 (◈ 15 Tk)"
 
 [node name="Buy5Btn" type="Button" parent="DetailModal/CenterContainer/PanelContainer/Margin/Box/BtnRow"]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 11
-text = "BUY 5 (🪙 75 Tk)"
+theme_override_font_sizes/font_size = 13
+text = "BUY 5 (◈ 75 Tk)"
 
 [node name="CloseBtn" type="Button" parent="DetailModal/CenterContainer/PanelContainer/Margin/Box"]
-custom_minimum_size = Vector2(0, 44)
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 42)
 layout_mode = 2
-theme_override_font_sizes/font_size = 11
+theme_override_font_sizes/font_size = 13
 text = "CLOSE"

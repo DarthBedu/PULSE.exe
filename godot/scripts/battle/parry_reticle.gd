@@ -17,6 +17,8 @@ var _tip: String = ""
 var _tip_t: float = 0.0
 var _flash_t: float = 0.0
 var _pulse: float = 0.0
+var safe_bottom_y: float = 9999.0
+var _tip_pill_sb: StyleBoxFlat = null
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -65,13 +67,60 @@ func _font() -> Font:
 
 func _text_centered(txt: String, y: float, size: int, col: Color) -> void:
 	var f := _font()
-	var w := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	var vw := get_viewport_rect().size.x
+	var max_w := maxf(80.0, vw - 28.0)
+	var fs := size
+	var w := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	while fs > 12 and w > max_w:
+		fs -= 1
+		w = f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	var p := Vector2(-w * 0.5, y)
 	var gx := global_position.x
+	var lo := 14.0 - gx
+	var hi := vw - 14.0 - gx - w
+	p.x = clampf(p.x, minf(lo, hi), maxf(lo, hi))
+	draw_string_outline(f, p, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 6, Color(0.01, 0.03, 0.08, 0.95))
+	draw_string(f, p, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
+
+func _draw_tip_pill(txt: String, y: float, size: int, col: Color, alpha: float) -> void:
+	var f := _font()
 	var vw := get_viewport_rect().size.x
-	p.x = clampf(p.x, 14.0 - gx, vw - 14.0 - gx - w)   # keep long tips on screen
-	draw_string_outline(f, p, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 7, Color(0.01, 0.03, 0.08, 0.95))
-	draw_string(f, p, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, size, col)
+	var max_pill_w := maxf(100.0, vw - 24.0)
+	var pad_x := 12.0
+	var pad_y := 5.0
+	var fs := size
+	var str_sz := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
+	while fs > 11 and (str_sz.x + pad_x * 2.0) > max_pill_w:
+		fs -= 1
+		str_sz = f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
+	var pill_w := str_sz.x + pad_x * 2.0
+	var pill_h := str_sz.y + pad_y * 2.0
+	var gx := global_position.x
+	var gy := global_position.y
+	var pill_x := clampf(-pill_w * 0.5, 12.0 - gx, vw - 12.0 - gx - pill_w)
+	var draw_y := y
+	# Keep cleanly above SuperComboBanner / bottom edge of viewport
+	if gy + draw_y + pill_h * 0.5 > safe_bottom_y:
+		draw_y = (safe_bottom_y - gy) - pill_h * 0.5 - 2.0
+		if mode != 0 and draw_y < R_MAX + 12.0:
+			draw_y = -R_MAX - pill_h * 0.5 - 12.0
+	# Never clip above top of viewport
+	if gy + draw_y - pill_h * 0.5 < 56.0:
+		draw_y = (56.0 - gy) + pill_h * 0.5
+	var pill_rect := Rect2(pill_x, draw_y - pill_h * 0.5, pill_w, pill_h)
+	if _tip_pill_sb == null:
+		_tip_pill_sb = StyleBoxFlat.new()
+		_tip_pill_sb.set_corner_radius_all(8)
+		_tip_pill_sb.set_border_width_all(1)
+	_tip_pill_sb.bg_color = Color(0.03, 0.05, 0.11, 0.90 * alpha)
+	_tip_pill_sb.border_color = Color(col.r, col.g, col.b, 0.78 * alpha)
+	_tip_pill_sb.draw(get_canvas_item(), pill_rect)
+	var ascent := f.get_ascent(fs)
+	var descent := f.get_descent(fs)
+	var text_y := draw_y + (ascent - descent) * 0.5
+	var text_pos := Vector2(pill_x + pad_x, text_y)
+	draw_string_outline(f, text_pos, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 4, Color(0.01, 0.02, 0.06, 0.95 * alpha))
+	draw_string(f, text_pos, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(col.r, col.g, col.b, alpha))
 
 func _draw() -> void:
 	var tip_y := R_MAX + 40.0
@@ -106,4 +155,4 @@ func _draw() -> void:
 		shown_tip = _tip
 	if shown_tip != "":
 		var a := 1.0 if (mode != 0 or _tip_t > 0.5) else (_tip_t / 0.5)
-		_text_centered(shown_tip, tip_y, 22, Color(1.0, 0.92, 0.5, a))
+		_draw_tip_pill(shown_tip, tip_y, 16, Color(1.0, 0.92, 0.52), a)

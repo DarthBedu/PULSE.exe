@@ -2,6 +2,13 @@
 
 [ext_resource type="Script" uid="uid://bqaheijmtf7e6" path="res://scripts/battle/battle_hud.gd" id="1_hud"]
 [ext_resource type="PackedScene" uid="uid://dc2xbdpmvrtsx" path="res://scenes/battle/arena_25d.tscn" id="2_arena3d"]
+[ext_resource type="FontFile" path="res://assets/fonts/Anton-Regular.ttf" id="3_font_impact"]
+[ext_resource type="FontFile" path="res://assets/fonts/JetBrainsMono-Bold.ttf" id="4_font_mono"]
+[ext_resource type="FontFile" path="res://assets/fonts/Barlow-Medium.ttf" id="5_font_bahn"]
+[ext_resource type="Script" path="res://scripts/battle/parry_reticle.gd" id="6_reticle"]
+[ext_resource type="PackedScene" path="res://scenes/ui/components/battle_tutorial_overlay.tscn" id="7_tut_overlay"]
+[ext_resource type="Script" path="res://scripts/battle/battle_tuning_panel.gd" id="8_tuning"]
+[ext_resource type="PackedScene" path="res://scenes/ui/components/battle_cam_axis_row.tscn" id="9_cam_row"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_top"]
 bg_color = Color(0.04, 0.06, 0.12, 0.95)
@@ -20,6 +27,20 @@ corner_radius_top_right = 6
 corner_radius_bottom_right = 6
 corner_radius_bottom_left = 6
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_exp_bg"]
+bg_color = Color(0.05, 0.08, 0.14, 0.92)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_exp_fill"]
+bg_color = Color(1, 0.78, 0.22, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_dbg_btn"]
 bg_color = Color(0.08, 0.14, 0.24, 0.95)
 border_width_left = 1
@@ -32,17 +53,49 @@ corner_radius_top_right = 4
 corner_radius_bottom_right = 4
 corner_radius_bottom_left = 4
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_order_btn"]
-bg_color = Color(0.05, 0.14, 0.24, 0.96)
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tut_banner"]
+content_margin_left = 10.0
+content_margin_top = 6.0
+content_margin_right = 10.0
+content_margin_bottom = 6.0
+bg_color = Color(0.03, 0.08, 0.16, 0.92)
 border_width_left = 2
 border_width_top = 2
 border_width_right = 2
 border_width_bottom = 2
-border_color = Color(0.25, 0.85, 1, 0.95)
+border_color = Color(1, 0.85, 0.25, 0.95)
 corner_radius_top_left = 8
 corner_radius_top_right = 8
 corner_radius_bottom_right = 8
 corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ult_aura"]
+bg_color = Color(1, 0.85, 0.25, 0.06)
+border_width_left = 5
+border_width_top = 5
+border_width_right = 5
+border_width_bottom = 5
+border_color = Color(1, 0.85, 0.25, 0.65)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_super_combo"]
+content_margin_left = 4.0
+content_margin_top = 4.0
+content_margin_right = 4.0
+content_margin_bottom = 4.0
+bg_color = Color(0.14, 0.1, 0.02, 0.92)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.85, 0.22, 0.98)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_threat"]
 bg_color = Color(0.85, 0.15, 0.25, 0.9)
@@ -56,40 +109,22 @@ corner_radius_top_right = 4
 corner_radius_bottom_right = 4
 corner_radius_bottom_left = 4
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_btn"]
-bg_color = Color(0.06, 0.12, 0.22, 0.95)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 2
-border_color = Color(0.15, 0.65, 0.95, 0.9)
-corner_radius_top_left = 8
-corner_radius_top_right = 8
-corner_radius_bottom_right = 8
-corner_radius_bottom_left = 8
-shadow_color = Color(0, 0.4, 0.8, 0.25)
-shadow_size = 4
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_holo_card"]
-bg_color = Color(0.04, 0.08, 0.16, 0.96)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.2, 0.85, 1, 0.95)
-corner_radius_top_left = 8
-corner_radius_top_right = 8
-corner_radius_bottom_right = 8
-corner_radius_bottom_left = 8
-shadow_color = Color(0, 0.8, 1, 0.3)
-shadow_size = 6
-
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_enemy_fill"]
 bg_color = Color(1, 0.28, 0.2, 1)
 corner_radius_top_left = 3
 corner_radius_top_right = 3
 corner_radius_bottom_right = 3
 corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_passive"]
+content_margin_left = 10.0
+content_margin_top = 2.0
+content_margin_right = 10.0
+content_margin_bottom = 2.0
+bg_color = Color(0.04, 0.07, 0.14, 0.94)
+border_width_top = 1
+border_width_bottom = 1
+border_color = Color(0.25, 0.85, 1, 0.65)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_guard_btn"]
 bg_color = Color(0.05, 0.16, 0.24, 0.96)
@@ -105,6 +140,34 @@ corner_radius_bottom_left = 16
 shadow_color = Color(0.1, 0.85, 0.75, 0.35)
 shadow_size = 6
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_guard_cd_bg"]
+bg_color = Color(0.03, 0.06, 0.12, 0.9)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_guard_cd_fill"]
+bg_color = Color(0.2, 0.9, 1, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_guard_parry_ring"]
+bg_color = Color(0.15, 0.95, 0.45, 0.16)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.45, 1, 0.58, 1)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_right = 16
+corner_radius_bottom_left = 16
+shadow_color = Color(0.25, 1, 0.55, 0.78)
+shadow_size = 10
+
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_shoot_btn"]
 bg_color = Color(0.06, 0.15, 0.3, 0.96)
 border_width_left = 2
@@ -119,6 +182,47 @@ corner_radius_bottom_left = 16
 shadow_color = Color(0, 0.7, 1, 0.35)
 shadow_size = 6
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_shoot_charge_fill"]
+bg_color = Color(0.25, 0.9, 1, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_btn"]
+bg_color = Color(0.06, 0.12, 0.22, 0.95)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 2
+border_color = Color(0.15, 0.65, 0.95, 0.9)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+shadow_color = Color(0, 0.4, 0.8, 0.25)
+shadow_size = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_order_btn"]
+bg_color = Color(0.05, 0.14, 0.24, 0.96)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.25, 0.85, 1, 0.95)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_parry_edge"]
+bg_color = Color(0, 0, 0, 0)
+border_width_left = 6
+border_width_top = 6
+border_width_right = 6
+border_width_bottom = 6
+border_color = Color(0.25, 1, 0.55, 0.85)
+
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_parry_banner"]
 bg_color = Color(0.04, 0.08, 0.15, 0.92)
 border_width_left = 2
@@ -132,40 +236,6 @@ corner_radius_bottom_right = 10
 corner_radius_bottom_left = 10
 shadow_color = Color(0, 0, 0, 0.45)
 shadow_size = 8
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_parry_edge"]
-bg_color = Color(0, 0, 0, 0)
-border_width_left = 6
-border_width_top = 6
-border_width_right = 6
-border_width_bottom = 6
-border_color = Color(0.25, 1, 0.55, 0.85)
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pause_card"]
-bg_color = Color(0.03, 0.07, 0.15, 0.98)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.25, 0.85, 1, 0.95)
-corner_radius_top_left = 12
-corner_radius_top_right = 12
-corner_radius_bottom_right = 12
-corner_radius_bottom_left = 12
-shadow_color = Color(0, 0.5, 1, 0.45)
-shadow_size = 14
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_retreat_btn"]
-bg_color = Color(0.18, 0.05, 0.08, 0.95)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.95, 0.32, 0.38, 0.92)
-corner_radius_top_left = 8
-corner_radius_top_right = 8
-corner_radius_bottom_right = 8
-corner_radius_bottom_left = 8
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_dbg_panel"]
 bg_color = Color(0.03, 0.06, 0.14, 0.97)
@@ -193,6 +263,44 @@ corner_radius_top_right = 4
 corner_radius_bottom_right = 4
 corner_radius_bottom_left = 4
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_cam_panel"]
+bg_color = Color(0.03, 0.06, 0.14, 0.9)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.25, 0.85, 1, 0.9)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pause_card"]
+bg_color = Color(0.03, 0.07, 0.15, 0.98)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.25, 0.85, 1, 0.95)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+shadow_color = Color(0, 0.5, 1, 0.45)
+shadow_size = 14
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_retreat_btn"]
+bg_color = Color(0.18, 0.05, 0.08, 0.95)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.95, 0.32, 0.38, 0.92)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
 [node name="BattleHUD" type="Control" unique_id=967372298]
 layout_mode = 3
 anchors_preset = 15
@@ -200,9 +308,11 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+metadata/ui_floor_skip_size = true
 script = ExtResource("1_hud")
 
 [node name="RootVBox" type="VBoxContainer" parent="." unique_id=142857101]
+unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -212,7 +322,7 @@ grow_vertical = 2
 theme_override_constants/separation = 0
 
 [node name="TopBar" type="Panel" parent="RootVBox" unique_id=717228664]
-custom_minimum_size = Vector2(0, 50)
+custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_top")
 
@@ -228,43 +338,83 @@ grow_vertical = 2
 theme_override_constants/separation = 8
 
 [node name="PauseBtn" type="Button" parent="RootVBox/TopBar/HBox" unique_id=142857201]
-custom_minimum_size = Vector2(88, 38)
+unique_name_in_owner = true
+custom_minimum_size = Vector2(68, 52)
 layout_mode = 2
 size_flags_vertical = 4
-theme_override_colors/font_color = Color(0.85, 0.94, 1, 1)
-theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.929, 0.902, 0.851, 1)
+theme_override_fonts/font = ExtResource("3_font_impact")
+theme_override_font_sizes/font_size = 13
 theme_override_styles/normal = SubResource("StyleBoxFlat_pause_btn")
-text = "⏸ PAUSE"
+text = "‖ PAUSE"
 
-[node name="ComputeContainer" type="HBoxContainer" parent="RootVBox/TopBar/HBox" unique_id=173829104]
+[node name="ComputeContainer" type="VBoxContainer" parent="RootVBox/TopBar/HBox" unique_id=173829104]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_constants/separation = 3
+alignment = 1
+
+[node name="ComputeRow" type="HBoxContainer" parent="RootVBox/TopBar/HBox/ComputeContainer" unique_id=892374611]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 6
 alignment = 1
 
-[node name="ComputeTitle" type="Label" parent="RootVBox/TopBar/HBox/ComputeContainer" unique_id=892374612]
+[node name="ComputeTitle" type="Label" parent="RootVBox/TopBar/HBox/ComputeContainer/ComputeRow" unique_id=892374612]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.25, 0.9, 1, 1)
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 13
 text = "⚡"
 
-[node name="ComputeBar" type="ProgressBar" parent="RootVBox/TopBar/HBox/ComputeContainer" unique_id=148392015]
+[node name="ComputeBar" type="ProgressBar" parent="RootVBox/TopBar/HBox/ComputeContainer/ComputeRow" unique_id=148392015]
+unique_name_in_owner = true
 texture_filter = 1
-custom_minimum_size = Vector2(100, 14)
+custom_minimum_size = Vector2(80, 12)
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
-value = 50.0
+value = 0.0
 show_percentage = false
 
-[node name="ComputeStatus" type="Label" parent="RootVBox/TopBar/HBox/ComputeContainer" unique_id=184920473]
+[node name="ComputeStatus" type="Label" parent="RootVBox/TopBar/HBox/ComputeContainer/ComputeRow" unique_id=184920473]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(72, 0)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.3, 1, 0.5, 1)
-theme_override_font_sizes/font_size = 11
-text = "50% READY"
+theme_override_fonts/font = ExtResource("4_font_mono")
+theme_override_font_sizes/font_size = 12
+text = "0%"
+horizontal_alignment = 2
+
+[node name="ExpRow" type="HBoxContainer" parent="RootVBox/TopBar/HBox/ComputeContainer"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+
+[node name="ExpLabel" type="Label" parent="RootVBox/TopBar/HBox/ComputeContainer/ExpRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(72, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.86, 0.35, 1)
+theme_override_fonts/font = ExtResource("4_font_mono")
+theme_override_font_sizes/font_size = 10
+text = "LV 1 EXP 0/100"
+
+[node name="ExpBar" type="ProgressBar" parent="RootVBox/TopBar/HBox/ComputeContainer/ExpRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 8)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_styles/background = SubResource("StyleBoxFlat_exp_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_exp_fill")
+show_percentage = false
 
 [node name="DebugBtn" type="Button" parent="RootVBox/TopBar/HBox" unique_id=987162534]
-custom_minimum_size = Vector2(60, 38)
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(50, 36)
 layout_mode = 2
 size_flags_vertical = 4
 theme_override_colors/font_color = Color(1, 0.85, 0.3, 1)
@@ -273,19 +423,204 @@ theme_override_styles/normal = SubResource("StyleBoxFlat_dbg_btn")
 text = "⚡ DBG"
 
 [node name="ViewportContainer" type="SubViewportContainer" parent="RootVBox" unique_id=870399319]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
 stretch = true
 
 [node name="SubViewport" type="SubViewport" parent="RootVBox/ViewportContainer" unique_id=2117719485]
+unique_name_in_owner = true
 handle_input_locally = false
-size = Vector2i(480, 600)
+size = Vector2i(480, 560)
 render_target_update_mode = 2
 
 [node name="Arena25D" parent="RootVBox/ViewportContainer/SubViewport" unique_id=813870062 instance=ExtResource("2_arena3d")]
+unique_name_in_owner = true
+
+[node name="TutorialBanner" type="PanelContainer" parent="RootVBox/ViewportContainer"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 12.0
+offset_top = 8.0
+offset_right = -12.0
+offset_bottom = 66.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_tut_banner")
+
+[node name="VBox" type="VBoxContainer" parent="RootVBox/ViewportContainer/TutorialBanner"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="StepLbl" type="Label" parent="RootVBox/ViewportContainer/TutorialBanner/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_fonts/font = ExtResource("4_font_mono")
+theme_override_font_sizes/font_size = 12
+
+[node name="DescLbl" type="Label" parent="RootVBox/ViewportContainer/TutorialBanner/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.95, 0.98, 1, 1)
+theme_override_font_sizes/font_size = 13
+autowrap_mode = 3
+
+[node name="UltAuraFrame" type="Panel" parent="RootVBox/ViewportContainer"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_ult_aura")
+metadata/tk_skip = true
+
+[node name="ArenaStatusBorder" type="Control" parent="RootVBox/ViewportContainer"]
+unique_name_in_owner = true
+visible = false
+clip_contents = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="TopBar" type="ColorRect" parent="RootVBox/ViewportContainer/ArenaStatusBorder"]
+clip_contents = true
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 36.0
+grow_horizontal = 2
+mouse_filter = 2
+
+[node name="TapeLabel" type="Label" parent="RootVBox/ViewportContainer/ArenaStatusBorder/TopBar"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.05, 0.05, 0.07, 1)
+theme_override_font_sizes/font_size = 16
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="BotBar" type="ColorRect" parent="RootVBox/ViewportContainer/ArenaStatusBorder"]
+clip_contents = true
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -36.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+
+[node name="TapeLabel" type="Label" parent="RootVBox/ViewportContainer/ArenaStatusBorder/BotBar"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.05, 0.05, 0.07, 1)
+theme_override_font_sizes/font_size = 16
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="LeftBar" type="ColorRect" parent="RootVBox/ViewportContainer/ArenaStatusBorder"]
+clip_contents = true
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1.0
+offset_top = 36.0
+offset_right = 36.0
+offset_bottom = -36.0
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="TapeLabel" type="Label" parent="RootVBox/ViewportContainer/ArenaStatusBorder/LeftBar"]
+layout_mode = 0
+offset_top = 420.0
+offset_right = 600.0
+offset_bottom = 456.0
+rotation = -1.5707964
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.05, 0.05, 0.07, 1)
+theme_override_font_sizes/font_size = 16
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="RightBar" type="ColorRect" parent="RootVBox/ViewportContainer/ArenaStatusBorder"]
+clip_contents = true
+layout_mode = 1
+anchors_preset = 11
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -36.0
+offset_top = 36.0
+offset_bottom = -36.0
+grow_horizontal = 0
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="TapeLabel" type="Label" parent="RootVBox/ViewportContainer/ArenaStatusBorder/RightBar"]
+layout_mode = 0
+offset_left = 36.0
+offset_top = -60.0
+offset_right = 636.0
+offset_bottom = -24.0
+rotation = 1.5707964
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.05, 0.05, 0.07, 1)
+theme_override_font_sizes/font_size = 16
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="SuperComboBanner" type="PanelContainer" parent="RootVBox/ViewportContainer"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -195.0
+offset_top = -74.0
+offset_right = 195.0
+offset_bottom = -42.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_super_combo")
+
+[node name="Label" type="Label" parent="RootVBox/ViewportContainer/SuperComboBanner"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.92, 0.45, 1)
+theme_override_font_sizes/font_size = 14
+horizontal_alignment = 1
 
 [node name="StatusStrip" type="Panel" parent="RootVBox" unique_id=1326273678]
-custom_minimum_size = Vector2(0, 36)
+custom_minimum_size = Vector2(0, 46)
 layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_top")
 
@@ -295,46 +630,74 @@ anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_left = 8.0
-offset_top = 2.0
+offset_top = 3.0
 offset_right = -8.0
-offset_bottom = -2.0
+offset_bottom = -3.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/separation = 16
+theme_override_constants/separation = 8
 
 [node name="PlayerHpContainer" type="HBoxContainer" parent="RootVBox/StatusStrip/HBox" unique_id=752824069]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 4
+theme_override_constants/separation = 0
 
-[node name="HpLbl" type="Label" parent="RootVBox/StatusStrip/HBox/PlayerHpContainer" unique_id=1615193645]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.2, 0.9, 0.5, 1)
-theme_override_font_sizes/font_size = 11
-text = "NOVA:"
-
-[node name="HpBar" type="ProgressBar" parent="RootVBox/StatusStrip/HBox/PlayerHpContainer" unique_id=2063063619]
-custom_minimum_size = Vector2(50, 14)
+[node name="Stack" type="VBoxContainer" parent="RootVBox/StatusStrip/HBox/PlayerHpContainer"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
+theme_override_constants/separation = 2
+
+[node name="TopRow" type="HBoxContainer" parent="RootVBox/StatusStrip/HBox/PlayerHpContainer/Stack"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="HpLbl" type="Label" parent="RootVBox/StatusStrip/HBox/PlayerHpContainer/Stack/TopRow" unique_id=1615193645]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.28, 0.78, 0.64, 1)
+theme_override_font_sizes/font_size = 13
+text = "NOVA"
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="HpText" type="Label" parent="RootVBox/StatusStrip/HBox/PlayerHpContainer/Stack/TopRow" unique_id=502548573]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.929, 0.902, 0.851, 1)
+theme_override_fonts/font = ExtResource("4_font_mono")
+theme_override_font_sizes/font_size = 13
+text = "100/100"
+
+[node name="HpBar" type="ProgressBar" parent="RootVBox/StatusStrip/HBox/PlayerHpContainer/Stack" unique_id=2063063619]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 10)
+layout_mode = 2
+size_flags_horizontal = 3
 value = 100.0
 show_percentage = false
 
-[node name="HpText" type="Label" parent="RootVBox/StatusStrip/HBox/PlayerHpContainer" unique_id=502548573]
+[node name="VsDivider" type="Label" parent="RootVBox/StatusStrip/HBox"]
+unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.2, 0.95, 0.55, 1)
-theme_override_font_sizes/font_size = 11
-text = "100/100"
+size_flags_vertical = 4
+theme_override_colors/font_color = Color(0.710, 0.690, 0.765, 0.9)
+theme_override_fonts/font = ExtResource("4_font_mono")
+theme_override_font_sizes/font_size = 12
+text = "VS"
+horizontal_alignment = 1
 
 [node name="ThreatBadge" type="Panel" parent="RootVBox/StatusStrip/HBox" unique_id=777015498]
+unique_name_in_owner = true
 visible = false
-custom_minimum_size = Vector2(100, 26)
+custom_minimum_size = Vector2(112, 32)
 layout_mode = 2
 size_flags_vertical = 4
 theme_override_styles/panel = SubResource("StyleBoxFlat_threat")
 
 [node name="ThreatLabel" type="Label" parent="RootVBox/StatusStrip/HBox/ThreatBadge" unique_id=1904865276]
+unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
@@ -344,11 +707,13 @@ offset_right = -2.0
 offset_bottom = 18.0
 grow_horizontal = 2
 theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_font_sizes/font_size = 10
+theme_override_fonts/font = ExtResource("3_font_impact")
+theme_override_font_sizes/font_size = 14
 text = "! RAM 1.3s"
 horizontal_alignment = 1
 
 [node name="ThreatBar" type="ProgressBar" parent="RootVBox/StatusStrip/HBox/ThreatBadge" unique_id=522252689]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 4)
 layout_mode = 1
 anchors_preset = 12
@@ -364,35 +729,97 @@ grow_vertical = 0
 value = 100.0
 show_percentage = false
 
+[node name="ThreatParryZone" type="Control" parent="RootVBox/StatusStrip/HBox/ThreatBadge"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 2.0
+offset_top = -5.0
+offset_right = -2.0
+offset_bottom = -1.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+
+[node name="Fill" type="ColorRect" parent="RootVBox/StatusStrip/HBox/ThreatBadge/ThreatParryZone"]
+unique_name_in_owner = true
+layout_mode = 1
+anchor_right = 0.3
+anchor_bottom = 1.0
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.25, 1, 0.52, 0.55)
+
 [node name="EnemyHpContainer" type="HBoxContainer" parent="RootVBox/StatusStrip/HBox" unique_id=752824070]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 4
+theme_override_constants/separation = 0
 alignment = 2
 
-[node name="EnemyHpText" type="Label" parent="RootVBox/StatusStrip/HBox/EnemyHpContainer" unique_id=502548574]
-layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.45, 0.35, 1)
-theme_override_font_sizes/font_size = 11
-text = "80/80"
-
-[node name="EnemyHpBar" type="ProgressBar" parent="RootVBox/StatusStrip/HBox/EnemyHpContainer" unique_id=2063063620]
-custom_minimum_size = Vector2(50, 14)
+[node name="Stack" type="VBoxContainer" parent="RootVBox/StatusStrip/HBox/EnemyHpContainer"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
+theme_override_constants/separation = 2
+
+[node name="TopRow" type="HBoxContainer" parent="RootVBox/StatusStrip/HBox/EnemyHpContainer/Stack"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="EnemyHpText" type="Label" parent="RootVBox/StatusStrip/HBox/EnemyHpContainer/Stack/TopRow" unique_id=502548574]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.929, 0.902, 0.851, 1)
+theme_override_fonts/font = ExtResource("4_font_mono")
+theme_override_font_sizes/font_size = 13
+text = "80/80"
+
+[node name="EnemyNameLbl" type="Label" parent="RootVBox/StatusStrip/HBox/EnemyHpContainer/Stack/TopRow" unique_id=1615193646]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.92, 0.44, 0.46, 1)
+theme_override_fonts/font = ExtResource("5_font_bahn")
+theme_override_font_sizes/font_size = 13
+text = "ENEMY"
+horizontal_alignment = 2
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="EnemyHpBar" type="ProgressBar" parent="RootVBox/StatusStrip/HBox/EnemyHpContainer/Stack" unique_id=2063063620]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 10)
+layout_mode = 2
+size_flags_horizontal = 3
 theme_override_styles/fill = SubResource("StyleBoxFlat_enemy_fill")
 value = 100.0
 show_percentage = false
 
-[node name="EnemyNameLbl" type="Label" parent="RootVBox/StatusStrip/HBox/EnemyHpContainer" unique_id=1615193646]
+[node name="PassiveStrip" type="PanelContainer" parent="RootVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 26)
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.38, 0.28, 1)
-theme_override_font_sizes/font_size = 11
-text = ":ENEMY"
+theme_override_styles/panel = SubResource("StyleBoxFlat_passive")
+
+[node name="PassiveLabel" type="Label" parent="RootVBox/PassiveStrip"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.929, 0.902, 0.851, 1)
+theme_override_fonts/font = ExtResource("4_font_mono")
+theme_override_font_sizes/font_size = 12
+text = "HITS BUILD CHARGE | PROMPTS BREAK ARMOR & 1.5X WEAK"
+horizontal_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
 
 [node name="Controls" type="Panel" parent="RootVBox" unique_id=1815042801]
-custom_minimum_size = Vector2(0, 178)
+custom_minimum_size = Vector2(0, 184)
 layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_top")
 
@@ -407,7 +834,7 @@ offset_right = -8.0
 offset_bottom = -8.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 10
 
 [node name="LeftWing" type="VBoxContainer" parent="RootVBox/Controls/DeckHBox" unique_id=142857204]
 layout_mode = 2
@@ -415,69 +842,81 @@ size_flags_horizontal = 3
 theme_override_constants/separation = 8
 
 [node name="GuardBtn" type="Button" parent="RootVBox/Controls/DeckHBox/LeftWing" unique_id=1277188617]
-custom_minimum_size = Vector2(0, 76)
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 78)
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 theme_override_colors/font_color = Color(0.85, 1, 0.96, 1)
-theme_override_font_sizes/font_size = 13
+theme_override_fonts/font = ExtResource("3_font_impact")
+theme_override_font_sizes/font_size = 14
 theme_override_styles/normal = SubResource("StyleBoxFlat_guard_btn")
-text = "◆ PARRY
-TIMED SHIELD"
+text = "PARRY
+TAP TO BLOCK"
+
+[node name="GuardCdBar" type="ProgressBar" parent="RootVBox/Controls/DeckHBox/LeftWing/GuardBtn"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 14.0
+offset_top = -12.0
+offset_right = -14.0
+offset_bottom = -6.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_guard_cd_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_guard_cd_fill")
+show_percentage = false
+
+[node name="GuardParryRing" type="Panel" parent="RootVBox/Controls/DeckHBox/LeftWing/GuardBtn"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_guard_parry_ring")
+metadata/tk_skip = true
 
 [node name="ShootBtn" type="Button" parent="RootVBox/Controls/DeckHBox/LeftWing" unique_id=1042748132]
-custom_minimum_size = Vector2(0, 76)
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 78)
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 theme_override_colors/font_color = Color(0.88, 0.96, 1, 1)
-theme_override_font_sizes/font_size = 13
+theme_override_fonts/font = ExtResource("3_font_impact")
+theme_override_font_sizes/font_size = 14
 theme_override_styles/normal = SubResource("StyleBoxFlat_shoot_btn")
-text = "• PULSE SHOT
-PULSE CHARGE"
+text = "PULSE SHOT
+HIT TO CHARGE"
 
-[node name="CenterHoloCard" type="PanelContainer" parent="RootVBox/Controls/DeckHBox" unique_id=142857208]
-custom_minimum_size = Vector2(104, 160)
-layout_mode = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_holo_card")
-
-[node name="CardVBox" type="VBoxContainer" parent="RootVBox/Controls/DeckHBox/CenterHoloCard" unique_id=142857209]
-layout_mode = 2
-theme_override_constants/separation = 4
-alignment = 1
-
-[node name="HoloTag" type="Label" parent="RootVBox/Controls/DeckHBox/CenterHoloCard/CardVBox" unique_id=142857210]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.2, 0.9, 1, 1)
-theme_override_font_sizes/font_size = 10
-text = "[STRIKE]"
-horizontal_alignment = 1
-
-[node name="HoloArt" type="TextureRect" parent="RootVBox/Controls/DeckHBox/CenterHoloCard/CardVBox" unique_id=142857211]
-custom_minimum_size = Vector2(44, 44)
-layout_mode = 2
-size_flags_horizontal = 4
-expand_mode = 1
-stretch_mode = 5
-
-[node name="HoloName" type="Label" parent="RootVBox/Controls/DeckHBox/CenterHoloCard/CardVBox" unique_id=142857212]
-layout_mode = 2
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_font_sizes/font_size = 12
-text = "CANNON"
-horizontal_alignment = 1
-clip_text = true
-
-[node name="HoloDmg" type="Label" parent="RootVBox/Controls/DeckHBox/CenterHoloCard/CardVBox" unique_id=142857213]
-layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.85, 0.2, 1)
-theme_override_font_sizes/font_size = 11
-text = "40 DMG"
-horizontal_alignment = 1
-
-[node name="HoloCardBtn" type="Button" parent="RootVBox/Controls/DeckHBox/CenterHoloCard" unique_id=142857214]
-layout_mode = 2
-flat = true
+[node name="ShootChargeBar" type="ProgressBar" parent="RootVBox/Controls/DeckHBox/LeftWing/ShootBtn"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 14.0
+offset_top = -12.0
+offset_right = -14.0
+offset_bottom = -6.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_guard_cd_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_shoot_charge_fill")
+show_percentage = false
 
 [node name="RightWing" type="VBoxContainer" parent="RootVBox/Controls/DeckHBox" unique_id=142857203]
 layout_mode = 2
@@ -485,28 +924,84 @@ size_flags_horizontal = 3
 theme_override_constants/separation = 8
 
 [node name="CastPromptBtn" type="Button" parent="RootVBox/Controls/DeckHBox/RightWing" unique_id=142857104]
-custom_minimum_size = Vector2(0, 76)
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 78)
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 theme_override_colors/font_color = Color(1, 0.95, 0.4, 1)
-theme_override_font_sizes/font_size = 13
+theme_override_fonts/font = ExtResource("3_font_impact")
+theme_override_font_sizes/font_size = 14
 theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
-text = "▲ CAST
-EXECUTE CHIP"
+
+[node name="CastHBox" type="HBoxContainer" parent="RootVBox/Controls/DeckHBox/RightWing/CastPromptBtn"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 10.0
+offset_right = -10.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="CastArt" type="TextureRect" parent="RootVBox/Controls/DeckHBox/RightWing/CastPromptBtn/CastHBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(44, 44)
+layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="CastVBox" type="VBoxContainer" parent="RootVBox/Controls/DeckHBox/RightWing/CastPromptBtn/CastHBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_constants/separation = 1
+alignment = 1
+
+[node name="CastTag" type="Label" parent="RootVBox/Controls/DeckHBox/RightWing/CastPromptBtn/CastHBox/CastVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_font_sizes/font_size = 13
+text = "⚡ CAST!"
+clip_text = true
+
+[node name="CastName" type="Label" parent="RootVBox/Controls/DeckHBox/RightWing/CastPromptBtn/CastHBox/CastVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_font_sizes/font_size = 14
+text = "CANNON"
+clip_text = true
+
+[node name="CastDmg" type="Label" parent="RootVBox/Controls/DeckHBox/RightWing/CastPromptBtn/CastHBox/CastVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.9, 0.35, 1)
+theme_override_font_sizes/font_size = 14
+text = "40 DMG"
+clip_text = true
 
 [node name="OrderBtn" type="Button" parent="RootVBox/Controls/DeckHBox/RightWing" unique_id=649206221]
-custom_minimum_size = Vector2(0, 76)
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 78)
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 theme_override_colors/font_color = Color(0.35, 0.95, 1, 1)
-theme_override_font_sizes/font_size = 13
+theme_override_fonts/font = ExtResource("3_font_impact")
+theme_override_font_sizes/font_size = 14
 theme_override_styles/normal = SubResource("StyleBoxFlat_order_btn")
-text = "◀ QUEUE
-(3 CHIPS)"
+text = "MY PROMPTS
+PICK 3"
 
 [node name="ParryOverlay" type="Control" parent="." unique_id=142857205]
+unique_name_in_owner = true
 layout_mode = 0
 offset_top = 50.0
 offset_right = 480.0
@@ -514,6 +1009,7 @@ offset_bottom = 650.0
 mouse_filter = 2
 
 [node name="ParryEdgeFlash" type="Panel" parent="ParryOverlay" unique_id=142857206]
+unique_name_in_owner = true
 visible = false
 layout_mode = 1
 anchors_preset = 15
@@ -523,8 +1019,10 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_parry_edge")
+metadata/tk_skip = true
 
 [node name="ParryCueBanner" type="Panel" parent="ParryOverlay" unique_id=142857207]
+unique_name_in_owner = true
 visible = false
 layout_mode = 1
 anchors_preset = 7
@@ -542,6 +1040,7 @@ mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_parry_banner")
 
 [node name="ParryCueLabel" type="Label" parent="ParryOverlay/ParryCueBanner" unique_id=142857208]
+unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
@@ -552,6 +1051,7 @@ offset_bottom = 30.0
 grow_horizontal = 2
 mouse_filter = 2
 theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_fonts/font = ExtResource("3_font_impact")
 theme_override_font_sizes/font_size = 14
 text = "★ PARRY NOW! ★"
 horizontal_alignment = 1
@@ -582,6 +1082,7 @@ mouse_filter = 2
 color = Color(0.06, 0.1, 0.18, 0.95)
 
 [node name="ParryZoneRect" type="ColorRect" parent="ParryOverlay/ParryCueBanner/ParryTimingBar" unique_id=142857211]
+unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = -1
 anchor_right = 0.35
@@ -591,6 +1092,7 @@ mouse_filter = 2
 color = Color(0.18, 0.95, 0.48, 0.42)
 
 [node name="TimeFillRect" type="ColorRect" parent="ParryOverlay/ParryCueBanner/ParryTimingBar" unique_id=142857212]
+unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = -1
 anchor_right = 1.0
@@ -600,6 +1102,7 @@ mouse_filter = 2
 color = Color(1, 0.42, 0.18, 0.95)
 
 [node name="ZoneDivider" type="ColorRect" parent="ParryOverlay/ParryCueBanner/ParryTimingBar" unique_id=142857213]
+unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = -1
 anchor_left = 0.35
@@ -611,7 +1114,20 @@ grow_vertical = 2
 mouse_filter = 2
 color = Color(1, 0.96, 0.65, 1)
 
+[node name="ParryReticle" type="Control" parent="."]
+unique_name_in_owner = true
+z_index = 20
+layout_mode = 0
+mouse_filter = 2
+script = ExtResource("6_reticle")
+
+[node name="BattleTutorialOverlay" parent="." instance=ExtResource("7_tut_overlay")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+
 [node name="DebugPanel" type="Panel" parent="." unique_id=1492067182]
+unique_name_in_owner = true
 visible = false
 layout_mode = 1
 anchors_preset = 15
@@ -672,7 +1188,7 @@ size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.2, 0.9, 1, 1)
 theme_override_font_sizes/font_size = 11
 theme_override_styles/normal = SubResource("StyleBoxFlat_dbg_action")
-text = "🔄 RESET"
+text = "⇄ RESET"
 
 [node name="MaxComputeBtn" type="Button" parent="DebugPanel/Margin/VBox/ActionRow" unique_id=192837462]
 custom_minimum_size = Vector2(0, 28)
@@ -690,7 +1206,7 @@ size_flags_horizontal = 3
 theme_override_colors/font_color = Color(1, 0.5, 0.6, 1)
 theme_override_font_sizes/font_size = 11
 theme_override_styles/normal = SubResource("StyleBoxFlat_dbg_action")
-text = "❤️ FULL HEAL"
+text = "⊕ FULL HEAL"
 
 [node name="KillBtn" type="Button" parent="DebugPanel/Margin/VBox/ActionRow" unique_id=192837464]
 custom_minimum_size = Vector2(0, 28)
@@ -699,7 +1215,25 @@ size_flags_horizontal = 3
 theme_override_colors/font_color = Color(1, 0.8, 0.2, 1)
 theme_override_font_sizes/font_size = 11
 theme_override_styles/normal = SubResource("StyleBoxFlat_dbg_action")
-text = "💀 KILL"
+text = "✕ KILL"
+
+[node name="HeroModelBtn" type="Button" parent="DebugPanel/Margin/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+text = "Hero: CUSTOM"
+
+[node name="RandomLookBtn" type="Button" parent="DebugPanel/Margin/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+text = "Random look"
+
+[node name="GodModeBtn" type="Button" parent="DebugPanel/Margin/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+text = "God: OFF"
 
 [node name="CameraBtn" type="Button" parent="DebugPanel/Margin/VBox" unique_id=142857105]
 custom_minimum_size = Vector2(0, 28)
@@ -707,13 +1241,19 @@ layout_mode = 2
 theme_override_colors/font_color = Color(0.45, 0.95, 1, 1)
 theme_override_font_sizes/font_size = 11
 theme_override_styles/normal = SubResource("StyleBoxFlat_dbg_action")
-text = "📷 MANUAL CAMERA CONTROLS (LIVE VIEW)"
+text = "⌘ MANUAL CAMERA CONTROLS (LIVE VIEW)"
+
+[node name="TuningBtn" type="Button" parent="DebugPanel/Margin/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+text = "TUNING (speed, damage, enemies, video)"
 
 [node name="GridSectionLabel" type="Label" parent="DebugPanel/Margin/VBox" unique_id=982736154]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.25, 0.85, 1, 1)
 theme_override_font_sizes/font_size = 11
-text = "📐 ARENA TILES TOPOLOGY:"
+text = "⊞ ARENA TILES TOPOLOGY:"
 
 [node name="GridPresetsHBox" type="GridContainer" parent="DebugPanel/Margin/VBox" unique_id=982736155]
 layout_mode = 2
@@ -761,7 +1301,7 @@ text = "5×8 Overdrive (40 Tiles)"
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.45, 0.55, 1)
 theme_override_font_sizes/font_size = 11
-text = "👾 CHANGE ENEMY / VIRUS:"
+text = "◈ CHANGE ENEMY / VIRUS:"
 
 [node name="EnemyGrid" type="GridContainer" parent="DebugPanel/Margin/VBox" unique_id=782910385]
 layout_mode = 2
@@ -841,7 +1381,48 @@ theme_override_font_sizes/font_size = 10
 theme_override_styles/normal = SubResource("StyleBoxFlat_dbg_action")
 text = "Worm (35 HP)"
 
+[node name="Phase3Row" type="HBoxContainer" parent="DebugPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Phase3TrapsBtn" type="Button" parent="DebugPanel/Margin/VBox/Phase3Row"]
+custom_minimum_size = Vector2(0, 26)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1, 0.55, 0.3, 1)
+theme_override_font_sizes/font_size = 9
+theme_override_styles/normal = SubResource("StyleBoxFlat_dbg_action")
+text = "⚡ TRAPS"
+
+[node name="Phase3PABtn" type="Button" parent="DebugPanel/Margin/VBox/Phase3Row"]
+custom_minimum_size = Vector2(0, 26)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1, 0.9, 0.25, 1)
+theme_override_font_sizes/font_size = 9
+theme_override_styles/normal = SubResource("StyleBoxFlat_dbg_action")
+text = "★ COMBO"
+
+[node name="Phase3MothballBtn" type="Button" parent="DebugPanel/Margin/VBox/Phase3Row"]
+custom_minimum_size = Vector2(0, 26)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.85, 0.55, 1, 1)
+theme_override_font_sizes/font_size = 9
+theme_override_styles/normal = SubResource("StyleBoxFlat_dbg_action")
+text = "Mothball"
+
+[node name="Phase3DuoBtn" type="Button" parent="DebugPanel/Margin/VBox/Phase3Row"]
+custom_minimum_size = Vector2(0, 26)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1, 0.45, 0.45, 1)
+theme_override_font_sizes/font_size = 9
+theme_override_styles/normal = SubResource("StyleBoxFlat_dbg_action")
+text = "Klaxon+Husk"
+
 [node name="DebugToastLabel" type="Label" parent="DebugPanel/Margin/VBox" unique_id=102938475]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 20)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.2, 1, 0.5, 1)
@@ -849,7 +1430,223 @@ theme_override_font_sizes/font_size = 10
 text = "● DEBUG READY: TAP AN ACTION, VIRUS, OR TOPOLOGY."
 horizontal_alignment = 1
 
+[node name="CameraDebugPanel" type="Panel" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 6.0
+offset_top = -236.0
+offset_right = -6.0
+offset_bottom = -4.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_styles/panel = SubResource("StyleBoxFlat_cam_panel")
+
+[node name="Margin" type="MarginContainer" parent="CameraDebugPanel"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 6
+
+[node name="VBox" type="VBoxContainer" parent="CameraDebugPanel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Header" type="HBoxContainer" parent="CameraDebugPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Title" type="Label" parent="CameraDebugPanel/Margin/VBox/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1, 0.85, 0.25, 1)
+theme_override_font_sizes/font_size = 11
+text = "⌘ CAMERA"
+
+[node name="CamModeBtn" type="Button" parent="CameraDebugPanel/Margin/VBox/Header"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(72, 24)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.3, 1, 0.5, 1)
+theme_override_font_sizes/font_size = 9
+theme_override_styles/normal = SubResource("StyleBoxFlat_dbg_action")
+text = "LOCK: ON"
+
+[node name="CamPauseBtn" type="Button" parent="CameraDebugPanel/Margin/VBox/Header"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(68, 24)
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.85, 0.3, 1)
+theme_override_font_sizes/font_size = 9
+theme_override_styles/normal = SubResource("StyleBoxFlat_dbg_action")
+text = "‖ PAUSE"
+
+[node name="ResetCamBtn" type="Button" parent="CameraDebugPanel/Margin/VBox/Header"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(54, 24)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.25, 0.9, 1, 1)
+theme_override_font_sizes/font_size = 9
+theme_override_styles/normal = SubResource("StyleBoxFlat_dbg_action")
+text = "↺ RST"
+
+[node name="CopyCamBtn" type="Button" parent="CameraDebugPanel/Margin/VBox/Header"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(60, 24)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9, 0.85, 1, 1)
+theme_override_font_sizes/font_size = 9
+theme_override_styles/normal = SubResource("StyleBoxFlat_dbg_action")
+text = "≡ COPY"
+
+[node name="CloseCamBtn" type="Button" parent="CameraDebugPanel/Margin/VBox/Header"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(28, 24)
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.4, 0.45, 1)
+theme_override_font_sizes/font_size = 9
+theme_override_styles/normal = SubResource("StyleBoxFlat_dbg_action")
+text = "✕"
+
+[node name="Presets" type="HBoxContainer" parent="CameraDebugPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="TopDownBtn" type="Button" parent="CameraDebugPanel/Margin/VBox/Presets"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 22)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.85, 0.95, 1, 1)
+theme_override_font_sizes/font_size = 9
+theme_override_styles/normal = SubResource("StyleBoxFlat_dbg_action")
+text = "Top-Down"
+
+[node name="HighBtn" type="Button" parent="CameraDebugPanel/Margin/VBox/Presets"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 22)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.85, 0.95, 1, 1)
+theme_override_font_sizes/font_size = 9
+theme_override_styles/normal = SubResource("StyleBoxFlat_dbg_action")
+text = "High"
+
+[node name="CloseBtn" type="Button" parent="CameraDebugPanel/Margin/VBox/Presets"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 22)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.85, 0.95, 1, 1)
+theme_override_font_sizes/font_size = 9
+theme_override_styles/normal = SubResource("StyleBoxFlat_dbg_action")
+text = "Close"
+
+[node name="Side3DBtn" type="Button" parent="CameraDebugPanel/Margin/VBox/Presets"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 22)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.85, 0.95, 1, 1)
+theme_override_font_sizes/font_size = 9
+theme_override_styles/normal = SubResource("StyleBoxFlat_dbg_action")
+text = "Side 3D"
+
+[node name="AxisGrid" type="GridContainer" parent="CameraDebugPanel/Margin/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 3
+columns = 2
+
+[node name="AxisX" parent="CameraDebugPanel/Margin/VBox/AxisGrid" instance=ExtResource("9_cam_row")]
+layout_mode = 2
+axis_key = "x"
+axis_label = "X"
+min_val = -10.0
+max_val = 10.0
+step_val = 0.1
+fmt_str = "%.1f"
+
+[node name="AxisPitch" parent="CameraDebugPanel/Margin/VBox/AxisGrid" instance=ExtResource("9_cam_row")]
+layout_mode = 2
+axis_key = "pitch"
+axis_label = "PITCH"
+min_val = -75.0
+max_val = 15.0
+step_val = 0.5
+fmt_str = "%.1f"
+
+[node name="AxisY" parent="CameraDebugPanel/Margin/VBox/AxisGrid" instance=ExtResource("9_cam_row")]
+layout_mode = 2
+axis_key = "y"
+axis_label = "Y"
+min_val = 0.5
+max_val = 16.0
+step_val = 0.1
+fmt_str = "%.1f"
+
+[node name="AxisYaw" parent="CameraDebugPanel/Margin/VBox/AxisGrid" instance=ExtResource("9_cam_row")]
+layout_mode = 2
+axis_key = "yaw"
+axis_label = "YAW"
+min_val = -60.0
+max_val = 60.0
+step_val = 0.5
+fmt_str = "%.1f"
+
+[node name="AxisZ" parent="CameraDebugPanel/Margin/VBox/AxisGrid" instance=ExtResource("9_cam_row")]
+layout_mode = 2
+axis_key = "z"
+axis_label = "Z"
+min_val = 1.5
+max_val = 20.0
+step_val = 0.1
+fmt_str = "%.1f"
+
+[node name="AxisFov" parent="CameraDebugPanel/Margin/VBox/AxisGrid" instance=ExtResource("9_cam_row")]
+layout_mode = 2
+axis_key = "fov"
+axis_label = "FOV"
+min_val = 25.0
+max_val = 90.0
+step_val = 1.0
+fmt_str = "%.0f"
+
+[node name="CamReadoutLabel" type="Label" parent="CameraDebugPanel/Margin/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 16)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.35, 1, 0.7, 1)
+theme_override_font_sizes/font_size = 9
+text = "POS(0.0, 3.6, 6.8)  ROT(-12.5, 0.0, 0.0)  FOV:62"
+horizontal_alignment = 1
+
+[node name="TuningPanel" type="Panel" parent="."]
+unique_name_in_owner = true
+process_mode = 3
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("8_tuning")
+
 [node name="PauseOverlay" type="Control" parent="." unique_id=142857214]
+unique_name_in_owner = true
 process_mode = 3
 visible = false
 layout_mode = 1
@@ -877,6 +1674,7 @@ grow_horizontal = 2
 grow_vertical = 2
 
 [node name="PauseCard" type="PanelContainer" parent="PauseOverlay/Center" unique_id=142857217]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(328, 0)
 layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_pause_card")
@@ -896,26 +1694,28 @@ theme_override_constants/separation = 10
 layout_mode = 2
 theme_override_colors/font_color = Color(0.35, 0.92, 1, 1)
 theme_override_font_sizes/font_size = 18
-text = "⏸ BATTLE PAUSED"
+text = "‖ BATTLE PAUSED"
 horizontal_alignment = 1
 
 [node name="PauseSectorLabel" type="Label" parent="PauseOverlay/Center/PauseCard/Margin/VBox" unique_id=142857221]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.7, 0.85, 0.98, 1)
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 13
 text = "TENSOR ARENA"
 horizontal_alignment = 1
 
 [node name="ControlTipLabel" type="Label" parent="PauseOverlay/Center/PauseCard/Margin/VBox" unique_id=142857222]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.72, 0.8, 0.9, 1)
-theme_override_font_sizes/font_size = 11
+theme_override_font_sizes/font_size = 15
 text = "Tap blue tiles to move • Swipe left for Prompt Order
 Press PARRY when ring & bar turn GREEN"
 horizontal_alignment = 1
 autowrap_mode = 3
 
 [node name="ResumeBtn" type="Button" parent="PauseOverlay/Center/PauseCard/Margin/VBox" unique_id=142857223]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.88, 1, 0.95, 1)
@@ -924,25 +1724,28 @@ theme_override_styles/normal = SubResource("StyleBoxFlat_order_btn")
 text = "▶ RESUME BATTLE"
 
 [node name="PauseOrderBtn" type="Button" parent="PauseOverlay/Center/PauseCard/Margin/VBox" unique_id=142857224]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.35, 0.95, 1, 1)
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 14
 theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
 text = "◀ PROMPT ORDER"
 
 [node name="RestartBtn" type="Button" parent="PauseOverlay/Center/PauseCard/Margin/VBox" unique_id=142857225]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.9, 0.45, 1)
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 14
 theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
-text = "🔄 RESTART SECTOR"
+text = "⇄ RESTART SECTOR"
 
 [node name="RetreatBtn" type="Button" parent="PauseOverlay/Center/PauseCard/Margin/VBox" unique_id=142857226]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.65, 0.68, 1)
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 14
 theme_override_styles/normal = SubResource("StyleBoxFlat_retreat_btn")
-text = "🚪 RETREAT TO PET"
+text = "← RETREAT TO PET"

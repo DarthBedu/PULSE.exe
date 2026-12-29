@@ -2,389 +2,729 @@ extends Control
 
 signal start_battle_requested(fight_config: Dictionary)
 signal open_sector_nav_requested
+signal open_agent_stats_requested
+signal open_enemy_library_requested
 signal open_loadout_requested
+signal open_shop_requested
 signal open_story_requested
+signal open_story_chapter_requested(chapter_id: int)
+signal go_to_desk_requested
+signal open_deep_scan_requested
+signal open_net_requested
+signal open_net_node_requested(node_id: String)
+signal start_story_sector_requested(wave_idx: int)
 
-@onready var banner_title: Label = $Scroll/Content/StoryBanner/VBox/Title
-@onready var banner_desc: Label = $Scroll/Content/StoryBanner/VBox/Desc
-@onready var banner_reqs: Label = $Scroll/Content/StoryBanner/VBox/StoryReqs
-@onready var story_btn: Button = $Scroll/Content/StoryBanner/VBox/StoryBtn
-@onready var port_in_btn: Button = $Scroll/Content/PortInBtn
-@onready var daily_btn: Button = $Scroll/Content/ModeGrid/DailyBtn
-@onready var sandbox_btn: Button = $Scroll/Content/ModeGrid/SandboxBtn
-@onready var tutorial_btn: Button = $Scroll/Content/ModeGrid/TutorialBtn
-@onready var loadout_row: HBoxContainer = $Scroll/Content/LoadoutCard/VBox/PromptRow
-@onready var loadout_name_lbl: Label = $Scroll/Content/LoadoutCard/VBox/Header/NameLabel
-@onready var edit_loadout_btn: Button = $Scroll/Content/LoadoutCard/VBox/Header/EditBtn
+const CHAPTER_BTN_SCENE: PackedScene = preload("res://scenes/ui/components/grid_chapter_btn.tscn")
+const SUBCHAPTER_BTN_SCENE: PackedScene = preload("res://scenes/ui/components/grid_subchapter_btn.tscn")
+const LOADOUT_MINI_CARD_SCENE: PackedScene = preload("res://scenes/ui/components/grid_loadout_mini_card.tscn")
+const COOP_BOSS_CARD_SCENE: PackedScene = preload("res://scenes/ui/components/grid_coop_boss_card.tscn")
+const GridChapterBtnScript = preload("res://scripts/ui/components/grid_chapter_btn.gd")
+const GridSubchapterBtnScript = preload("res://scripts/ui/components/grid_subchapter_btn.gd")
+const GridLoadoutMiniCardScript = preload("res://scripts/ui/components/grid_loadout_mini_card.gd")
+const GridCoopBossCardScript = preload("res://scripts/ui/components/grid_coop_boss_card.gd")
+const GridSandboxOptionRowScript = preload("res://scripts/ui/components/grid_sandbox_option_row.gd")
+const STORY_ROADMAP_SCRIPT = preload("res://scripts/ui/components/story_roadmap_view.gd")
+
+@onready var banner_title: Label = %Title
+@onready var banner_desc: Label = %Desc
+@onready var banner_reqs: Label = %StoryReqs
+@onready var story_btn: Button = %StoryBtn
+@onready var port_in_btn: Button = %PortInBtn
+@onready var daily_btn: Button = %DailyBtn
+@onready var daily_hard_btn: Button = %DailyHardBtn
+@onready var sandbox_btn: Button = %SandboxBtn
+@onready var tutorial_btn: Button = %TutorialBtn
+@onready var enemy_library_btn: Button = %EnemyLibraryBtn
+@onready var loadout_row: HBoxContainer = %PromptRow
+@onready var loadout_name_lbl: Label = %NameLabel
+@onready var edit_loadout_btn: Button = %EditBtn
+@onready var shop_shortcut_btn: Button = %ShopShortcutBtn
+@onready var deep_scan_btn: Button = %DeepScanBtn
+
+@onready var _story_banner: PanelContainer = %StoryBanner
+@onready var _loadout_card: PanelContainer = %LoadoutCard
+@onready var _modes_header: Label = %ModesHeader
+@onready var _mode_grid: GridContainer = %ModeGrid
+@onready var _vitals_banner: Button = %HubVitalsBanner
+@onready var _chapter_row: HBoxContainer = %ChapterReplayRow
+@onready var _subchapter_grid: GridContainer = %SubchapterGrid
+@onready var _s_rank_lbl: Label = %SRankProgress
+@onready var _patrol_gatekeeper_btn: Button = %GatekeeperPatrolBtn
+@onready var _coop_raid_btn: Button = %CoopRaidBtn
+@onready var _sector_scan_btn: Button = %SectorScanSweepBtn
+
+@onready var _story_tab_btn: Button = %StoryTabBtn
+@onready var _patrol_tab_btn: Button = %PatrolTabBtn
+@onready var _modes_tab_btn: Button = %ModesTabBtn
+
+@onready var _coop_overlay: PanelContainer = %CoopBossSelectOverlay
+@onready var _coop_close_btn: Button = %CloseBtn
+@onready var _coop_boss_list: VBoxContainer = %BossList
+
+@onready var _celebration_overlay: PanelContainer = %ChapterCompleteOverlay
+@onready var _celebration_title: Label = %CelebrationTitle
+@onready var _celebration_desc: Label = %CelebrationDesc
+@onready var _celebration_btn: Button = %ContinueBtn
+
+@onready var _sb_overlay: Control = %SandboxSetupOverlay
+@onready var _sb_enemy1_row: GridSandboxOptionRowScript = %Enemy1Row
+@onready var _sb_enemy2_row: GridSandboxOptionRowScript = %Enemy2Row
+@onready var _sb_enemy3_row: GridSandboxOptionRowScript = %Enemy3Row
+@onready var _sb_lanes_row: GridSandboxOptionRowScript = %LanesRow
+@onready var _sb_rows_row: GridSandboxOptionRowScript = %RowsRow
+@onready var _sb_diff_row: GridSandboxOptionRowScript = %DiffRow
+@onready var _sb_cancel_btn: Button = %CancelBtn
+@onready var _sb_start_btn: Button = %StartBtn
+
+var _selected_story_chapter: int = 1
+var _last_synced_chapter: int = -1
+var _hub_tab: String = "story"
+var _hub_tab_btns: Dictionary = {}
+var _sandbox_ctrl: GridSandboxController = null
+var _roadmap_view: StoryRoadmapView = null
+
+func _ensure_sandbox_ctrl() -> GridSandboxController:
+	if _sandbox_ctrl == null:
+		_sandbox_ctrl = GridSandboxController.new(self)
+	return _sandbox_ctrl
 
 func _ready() -> void:
-	port_in_btn.pressed.connect(func():
-		SoundManager.play_confirm()
-		open_sector_nav_requested.emit()
-	)
-	
+	# Port In (sector map) is disabled: battle modes are Story, Scan and Battle Simulation.
+	port_in_btn.disabled = true
+
 	daily_btn.pressed.connect(_on_daily_pressed)
+	daily_hard_btn.pressed.connect(_on_daily_hard_pressed)
 	sandbox_btn.pressed.connect(_on_sandbox_pressed)
 	tutorial_btn.pressed.connect(_on_tutorial_pressed)
 	edit_loadout_btn.pressed.connect(func(): open_loadout_requested.emit())
-	story_btn.pressed.connect(func():
+	shop_shortcut_btn.pressed.connect(func():
 		SoundManager.play_confirm()
-		open_story_requested.emit()
+		open_shop_requested.emit()
 	)
-	
-	_arrange_for_thumb()
+	story_btn.pressed.connect(_on_story_btn_pressed)
+	deep_scan_btn.pressed.connect(func():
+		SoundManager.play_confirm()
+		open_deep_scan_requested.emit()
+	)
+	enemy_library_btn.pressed.connect(func():
+		SoundManager.play_confirm()
+		open_enemy_library_requested.emit()
+	)
+	_vitals_banner.pressed.connect(func():
+		if not Global.can_afford_port_in():
+			SoundManager.play_confirm()
+			go_to_desk_requested.emit()
+	)
+	_patrol_gatekeeper_btn.pressed.connect(func():
+		var gk_ok := StoryManager.get_chapter() >= 2 or Global.wave_records.has("0")
+		if not gk_ok:
+			SoundManager.play_cancel()
+			UIManager.show_toast("⊘ Defeat the Gatekeeper in Subchapter 1.6 to unlock farming.")
+			return
+		SoundManager.play_confirm()
+		_launch_gatekeeper_miniboss(true)
+	)
+	_coop_raid_btn.pressed.connect(func():
+		SoundManager.play_confirm()
+		_open_coop_boss_select()
+	)
+	_sector_scan_btn.pressed.connect(_on_sector_scan_sweep_pressed)
+
+	_hub_tab_btns = {
+		"story": _story_tab_btn,
+		"patrol": _patrol_tab_btn,
+		"modes": _modes_tab_btn
+	}
+	for tid in _hub_tab_btns.keys():
+		var t_key: String = str(tid)
+		var b: Button = _hub_tab_btns[tid]
+		b.pressed.connect(func():
+			if t_key == "patrol" and not _is_patrol_tab_unlocked():
+				SoundManager.play_cancel()
+				UIManager.show_toast("⊘ Daily Patrols unlock during Subchapter 1.4 (Reach Level 4).")
+				return
+			SoundManager.play_select()
+			_hub_tab = t_key
+			_apply_hub_tab()
+		)
+
+	_coop_close_btn.pressed.connect(func():
+		SoundManager.play_cancel()
+		_coop_overlay.visible = false
+	)
+	_celebration_btn.pressed.connect(func():
+		SoundManager.play_confirm()
+		_celebration_overlay.visible = false
+	)
+	_sb_cancel_btn.pressed.connect(func():
+		SoundManager.play_cancel()
+		_sb_overlay.visible = false
+	)
+	_sb_start_btn.pressed.connect(_on_sandbox_start_pressed)
+	_ensure_roadmap_view()
+	if not QuestManager.quest_changed.is_connected(_on_roadmap_state_changed):
+		QuestManager.quest_changed.connect(_on_roadmap_state_changed)
+	if not QuestManager.clearance_changed.is_connected(_on_roadmap_clearance_changed):
+		QuestManager.clearance_changed.connect(_on_roadmap_clearance_changed)
+	if not StoryManager.subchapter_cleared.is_connected(_on_roadmap_sub_cleared):
+		StoryManager.subchapter_cleared.connect(_on_roadmap_sub_cleared)
+
 	refresh_hub()
 	if OS.is_debug_build():
 		_start_autotest_poll()
 
-## Info on top (story, loadout), actions at the bottom next to the dock where the thumb is:
-## sandbox/daily/tutorial, then the big PORT IN button last. The spare height goes in between.
-func _arrange_for_thumb() -> void:
-	var content: Control = $Scroll/Content
-	content.add_theme_constant_override("separation", 16)
-	
-	var spacer := Control.new()
-	spacer.name = "Spacer"
-	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	content.add_child(spacer)
-	content.move_child(spacer, $Scroll/Content/ModesHeader.get_index())
-	
-	# Tutorial replay is rare: it gets its own full-width row under the two main modes.
-	var grid: Node = tutorial_btn.get_parent()
-	grid.remove_child(tutorial_btn)
-	content.add_child(tutorial_btn)
-	content.move_child(tutorial_btn, $Scroll/Content/ModeGrid.get_index() + 1)
-	
-	for b: Button in [daily_btn, sandbox_btn, tutorial_btn]:
-		b.custom_minimum_size.y = 56.0
-	port_in_btn.custom_minimum_size.y = 64.0
-	content.move_child(port_in_btn, content.get_child_count() - 1)
-	
-	# A scroll box stretches a child that has "expand" set to the full box height,
-	# so the spacer gets all the spare room (and nothing scrolls when it fits).
-	content.size_flags_vertical = Control.SIZE_EXPAND_FILL
+func _target_wave_for_chapter(ch: int) -> int:
+	if not StoryManager.is_chapter_released(ch):
+		return -1
+	return -1
+
+func _on_story_btn_pressed() -> void:
+	SoundManager.play_confirm()
+	var active_ch := int(Global.p2.get("story_chapter", 1))
+	if active_ch >= 2 and not StoryManager.is_net_tour_done():
+		open_net_node_requested.emit("net_2_0_home")
+		return
+	var target_ch := _selected_story_chapter
+	if not StoryManager.is_chapter_released(target_ch):
+		SoundManager.play_cancel()
+		return
+	if target_ch < active_ch:
+		open_story_chapter_requested.emit(target_ch)
+		return
+	if target_ch == 1:
+		var st := Global.get_ch1_stage()
+		if st in ["1.1_boot", "1.2_scan", "1.2_worm"]:
+			open_deep_scan_requested.emit()
+			return
+		elif st == "1.3_loadout":
+			open_loadout_requested.emit()
+			return
+		elif st == "1.4_levelup":
+			open_deep_scan_requested.emit()
+			return
+		elif st == "1.3_breach":
+			start_story_sector_requested.emit(0)
+			return
+	else:
+		var active_sub := StoryManager.get_active_subchapter(target_ch)
+		if StoryManager.get_subchapter_lock_reason(target_ch, active_sub) != "":
+			open_net_node_requested.emit("net_2_0_home")
+			return
+		if _launch_data_subchapter(target_ch, active_sub, false):
+			return
+		var tw := _target_wave_for_chapter(target_ch)
+		if tw >= 0:
+			start_story_sector_requested.emit(tw)
+			return
+	open_story_chapter_requested.emit(target_ch)
 
 func refresh_hub() -> void:
-	var ch := int(Global.p2.get("story_chapter", 1))
-	banner_title.text = "STORY MISSION // CHAPTER %d" % ch
-	match ch:
-		1:
-			banner_desc.text = "Task Sector Anomaly: Stray Trojan feeding on system logs."
-		2:
-			banner_desc.text = "Body Sector Thermal Spike: Boss MOTHBALL corrupting panels."
-		3:
-			banner_desc.text = "Memory Archive Breach: Void Singularity LACUNA detected."
-		4:
-			banner_desc.text = "Deep Net Night Shift: Cloaked predator NIGHTJAR prowling."
-		5:
-			banner_desc.text = "Deep Net Descent: Tracing L.'s lost reminders toward the Core."
-		_:
-			banner_desc.text = "Deep Core Finale: Confront UNDONE and stabilize the network."
-	
-	# What it takes to unlock the next story scene (this used to sit on the Pet screen).
-	var todos_ticked: int = int(Global.totals.get("todo", 0))
-	var lvl_ok: bool = Global.level >= 2
-	var todo_ok: bool = todos_ticked >= 3
-	banner_reqs.text = "%s Level >= 2 (%d)   %s Complete >= 3 To-dos (%d/3)" % [
-		"✓" if lvl_ok else "○", Global.level,
-		"✓" if todo_ok else "○", todos_ticked
-	]
-	
+	var active_ch := int(Global.p2.get("story_chapter", 1))
+	var effective_unlocked := mini(active_ch, StoryManager.MAX_RELEASED_CHAPTER)
+	if _last_synced_chapter != active_ch:
+		_last_synced_chapter = active_ch
+		_selected_story_chapter = maxi(1, effective_unlocked)
+	elif _selected_story_chapter > effective_unlocked or _selected_story_chapter < 1:
+		_selected_story_chapter = maxi(1, effective_unlocked)
+
+	_refresh_story_banner(active_ch, _selected_story_chapter)
+	if _vitals_banner:
+		var stake := Global.get_port_in_stake()
+		var sync_str := "+15% ⚡" if Global.sync_rate >= 80.0 else ("-15% ▲" if Global.sync_rate < 50.0 else "NORMAL")
+		if Global.can_afford_port_in():
+			_vitals_banner.text = "PET HP: %d/%d (Stake -%d)  ·  SYNAPSE: %d%% (%s)" % [Global.pet_hp, Global.max_hp, stake, int(Global.sync_rate), sync_str]
+			_vitals_banner.modulate = Color(0.75, 0.92, 1.0)
+		else:
+			_vitals_banner.text = "▲ LOW PET HP (%d/%d) — TAP HERE TO FEED SNACK ON DESK" % [Global.pet_hp, Global.max_hp]
+			_vitals_banner.modulate = Color(1.0, 0.55, 0.35)
+	_ensure_deep_scan_button()
+	_refresh_daily_patrol_buttons()
+	_refresh_chapter_replay_row(active_ch)
 	_refresh_loadout_display()
+
+func _refresh_daily_patrol_buttons() -> void:
+	if daily_btn:
+		daily_btn.text = GridPatrolModes.format_daily_button_text(false)
+		daily_btn.modulate = Color(0.68, 0.90, 0.78) if GridPatrolModes.daily_claimed_today() else Color.WHITE
+	if daily_hard_btn:
+		daily_hard_btn.text = GridPatrolModes.format_daily_button_text(true)
+		daily_hard_btn.modulate = Color(0.68, 0.90, 0.78) if GridPatrolModes.daily_hard_claimed_today() else Color.WHITE
+
+func _refresh_story_banner(active_ch: int, display_ch: int) -> void:
+	if active_ch >= 2 and not StoryManager.is_net_tour_done():
+		banner_title.text = "STORY // CH 1.6 COMPLETE — TOUR NET 2.0"
+		banner_desc.text = "The Gatekeeper virus is gone and your PULSE app is online! Join IRIS inside Net 2.0 for your plaza tour and investigate what happened."
+		banner_reqs.text = "Objective: Complete IRIS's Net 2.0 Home Base tour"
+		if story_btn:
+			story_btn.disabled = false
+			story_btn.text = "◎ JACK INTO NET 2.0 (TOUR WITH IRIS)"
+		return
+
+	if not StoryManager.is_chapter_released(active_ch) and display_ch >= StoryManager.MAX_RELEASED_CHAPTER:
+		var max_ch := StoryManager.MAX_RELEASED_CHAPTER
+		banner_title.text = "STORY // CHAPTER %d COMPLETE" % max_ch
+		banner_desc.text = "Chapter %d is currently in development! Replay cleared subchapters for S-Ranks or farm Gatekeeper in Daily Patrol." % (max_ch + 1)
+		banner_reqs.text = "Status: Chapter %d locked until story release." % (max_ch + 1)
+		if story_btn:
+			story_btn.text = "⊘ CHAPTER %d COMING SOON" % (max_ch + 1)
+			story_btn.disabled = true
+		return
+
+	var ch_def: Dictionary = StoryManager.get_chapter_def(display_ch)
+	if display_ch < active_ch:
+		banner_title.text = "STORY // CH %d: %s (CLEARED)" % [display_ch, str(ch_def.get("title", "CHAPTER %d" % display_ch))]
+		banner_desc.text = str(ch_def.get("desc", ""))
+		banner_reqs.text = "Status: Cleared — Tap LOG on any milestone below to review what happened."
+		if story_btn:
+			story_btn.disabled = true
+			story_btn.text = "✓ CHAPTER %d COMPLETE (SEE LOG)" % display_ch
+		return
+
+	if display_ch == 2 and int(StoryManager.get_subchapter_progress(2).get("cleared", 0)) >= StoryManager.MAX_RELEASED_CH2_SUB:
+		banner_title.text = "STORY // CH 2 ACT I COMPLETE"
+		banner_desc.text = "Noir's meetup is set! Explore Net 2.0 Side Quests, Bounties, and Hex's Mod Forge while Subchapters 2.6–2.10 are in development."
+		banner_reqs.text = "Status: Subchapter 2.6+ coming in the next story update."
+		if story_btn:
+			story_btn.disabled = true
+			story_btn.text = "⊘ CH 2.6+ COMING SOON"
+		return
+
+	banner_title.text = "STORY // CH %d: %s" % [display_ch, str(ch_def.get("title", "CHAPTER %d" % display_ch))]
+	banner_desc.text = str(ch_def.get("desc", ""))
+	banner_reqs.text = "Objective: %s" % str(ch_def.get("objective", ""))
+
+	if display_ch == 1:
+		var st := Global.get_ch1_stage()
+		if st == "1.1_boot":
+			banner_title.text = "STORY // CH 1.1: FIRST BOOT"
+			banner_desc.text = "Clear the calibration Trojan to initialize your PULSE Desk."
+		elif st in ["1.2_scan", "1.2_worm"]:
+			banner_title.text = "STORY // CH 1.2: APP CORE ANOMALY"
+			banner_desc.text = "External Net blocked. Tap SCAN CORE! below to sweep the App Core and find the Worm."
+			banner_reqs.text = "Objective: Run SCAN CORE! in the Tensor Grid"
+		elif st == "1.3_loadout":
+			banner_title.text = "STORY // CH 1.3: BATTLE PROMPTS"
+			banner_desc.text = "Open AGENT > LOADOUTS to check your Battle Prompts and inspect Loadout #1."
+			banner_reqs.text = "Objective: Inspect Loadout #1 in AGENT > LOADOUTS"
+		elif st == "1.4_levelup":
+			banner_title.text = "STORY // CH 1.4 PREP: POWER UP"
+			banner_desc.text = "IRIS is scanning why the Net is unreachable. Reach Level %d via Daily Quests & Deep Scan!" % Global.STORY_GATE_LEVEL
+			banner_reqs.text = "Objective: Reach Level %d (now Lv %d) to unlock Subchapter 1.4." % [Global.STORY_GATE_LEVEL, Global.level]
+		elif st == "1.3_breach":
+			if not bool(Global.p2.get("ch1_4_cleared", false)):
+				banner_title.text = "STORY // CH 1.4: GRID BONUSES & HAZARDS"
+				banner_desc.text = "Level %d reached! Learn Bonus & Hazard panels in the Tensor Grid arena." % Global.STORY_GATE_LEVEL
+				banner_reqs.text = "Objective: Clear the Subchapter 1.4 Grid Tile Trial"
+			elif not bool(Global.p2.get("ch1_5_cleared", false)):
+				banner_title.text = "STORY // CH 1.5: STATS & ELEMENTS TRIAL"
+				banner_desc.text = "Test your upgrades against Rootkit & Keylogger in an elemental tile arena."
+				banner_reqs.text = "Objective: Clear the Subchapter 1.5 Elemental Trial"
+			else:
+				banner_title.text = "STORY // CH 1.6: GATEKEEPER VIRUS"
+				banner_desc.text = "Elemental Trial cleared! Defeat the Gatekeeper virus blocking your PULSE app to open the external Net."
+				banner_reqs.text = "Objective: Defeat the Gatekeeper virus"
+	if story_btn:
+		story_btn.disabled = false
+		story_btn.text = "▶ PLAY CHAPTER %d BRIEFING" % display_ch
+		if display_ch == 1:
+			var st := Global.get_ch1_stage()
+			if st in ["1.2_scan", "1.2_worm"]:
+				story_btn.text = "◎ SCAN CORE!"
+			elif st == "1.3_loadout":
+				story_btn.text = "≡ OPEN AGENT LOADOUTS"
+			elif st == "1.3_breach":
+				if not bool(Global.p2.get("ch1_4_cleared", false)):
+					if Global.has_method("is_ch1_4_stats_alloc_required") and Global.is_ch1_4_stats_alloc_required():
+						story_btn.text = "★ ALLOCATE STAT POINTS (AGENT > STATS) ➔"
+					else:
+						story_btn.text = "◆ START CH 1.4: GRID TILES"
+				elif not bool(Global.p2.get("ch1_5_cleared", false)):
+					story_btn.text = "◆ START CH 1.5: ELEMENTS TRIAL"
+				else:
+					story_btn.text = "◆ START CH 1.6: GATEKEEPER"
+			elif st == "1.4_levelup":
+				story_btn.text = "★ LEVEL UP: LV %d / %d (DEEP SCAN)" % [Global.level, Global.STORY_GATE_LEVEL]
+		else:
+			var active_sub := StoryManager.get_active_subchapter(display_ch)
+			var sub_def := StoryManager.get_subchapter_def(display_ch, active_sub)
+			var lock_reason := StoryManager.get_subchapter_lock_reason(display_ch, active_sub)
+			if not sub_def.is_empty():
+				if str(sub_def.get("title", "")) != "":
+					banner_title.text = "STORY // CH %d.%d: %s" % [display_ch, active_sub, str(sub_def["title"]).to_upper()]
+				if str(sub_def.get("desc", "")) != "":
+					banner_desc.text = str(sub_def["desc"])
+				if lock_reason != "":
+					banner_reqs.text = lock_reason
+					if "Level" in lock_reason:
+						story_btn.text = "◎ TRAIN IN NET 2.0 (LV %d / 10)" % Global.level
+					else:
+						story_btn.text = "◎ EARN CLEARANCE IN NET 2.0 (%d/%d CP)" % [QuestManager.get_clearance_cp(), QuestManager.get_next_clearance_cp()]
+					return
+				if str(sub_def.get("objective", "")) != "":
+					banner_reqs.text = "Objective: %s" % str(sub_def["objective"])
+				if str(sub_def.get("cta_label", "")) != "":
+					story_btn.text = str(sub_def["cta_label"])
+					return
+			story_btn.text = "▶ PLAY CHAPTER %d BRIEFING" % display_ch
+
+func _ensure_deep_scan_button() -> void:
+	if deep_scan_btn == null or not is_instance_valid(deep_scan_btn):
+		return
+	var is_scan_stage := (int(Global.p2.get("story_chapter", 1)) == 1 and Global.get_ch1_stage() in ["1.2_scan", "1.2_worm"])
+	deep_scan_btn.text = "◎ SCAN CORE!" if is_scan_stage else "◎ DEEP SCAN"
+	deep_scan_btn.modulate = Color(1.0, 0.90, 0.35) if is_scan_stage else Color.WHITE
+
+const MAX_SCAN_SWEEPS: int = 3
+const SCAN_REFRESH_SECONDS: int = 3600
+const SCAN_ENEMY_POOL: Array[String] = ["spike", "drone", "trojan", "blotch", "adware", "snoozle"]
+
+const SUBCHAPTER_NAMES: Array[String] = ["Boot", "Anomaly", "Prompts", "Grid/Hazard", "Stats/Elem", "Gatekeeper"]
+
+func _refresh_chapter_replay_row(unlocked_ch: int) -> void:
+	if not _chapter_row or not _subchapter_grid:
+		return
+	var effective_unlocked := mini(unlocked_ch, StoryManager.MAX_RELEASED_CHAPTER)
+	if _selected_story_chapter > effective_unlocked:
+		_selected_story_chapter = maxi(1, effective_unlocked)
+	for c in _chapter_row.get_children():
+		c.queue_free()
+	for ci in range(1, 7):
+		var c_idx: int = ci
+		var is_unlocked := c_idx <= effective_unlocked
+		var is_sel := c_idx == _selected_story_chapter
+		var b: GridChapterBtnScript = CHAPTER_BTN_SCENE.instantiate() as GridChapterBtnScript
+		_chapter_row.add_child(b)
+		b.setup(c_idx, is_unlocked, is_sel)
+		if is_unlocked:
+			b.chapter_selected.connect(func(picked_ch: int):
+				SoundManager.play_select()
+				_selected_story_chapter = picked_ch
+				_refresh_story_banner(unlocked_ch, _selected_story_chapter)
+				_refresh_chapter_replay_row(unlocked_ch)
+			)
+
+	for c in _subchapter_grid.get_children():
+		c.queue_free()
+	_subchapter_grid.visible = false
+	_s_rank_lbl.visible = false
+	_ensure_roadmap_view()
+	if _roadmap_view:
+		_roadmap_view.visible = true
+		_roadmap_view.render_chapter(_selected_story_chapter)
+
+	_ensure_gatekeeper_patrol_button()
+	_ensure_coop_raid_button()
+	_apply_hub_tab()
+
+func _ensure_roadmap_view() -> void:
+	if _roadmap_view != null and is_instance_valid(_roadmap_view):
+		return
+	if _subchapter_grid == null:
+		return
+	var host_vbox := _subchapter_grid.get_parent()
+	if host_vbox == null:
+		return
+	_roadmap_view = STORY_ROADMAP_SCRIPT.new() as StoryRoadmapView
+	_roadmap_view.name = "StoryRoadmapView"
+	host_vbox.add_child(_roadmap_view)
+	host_vbox.move_child(_roadmap_view, _subchapter_grid.get_index())
+	_roadmap_view.subchapter_activated.connect(func(ch: int, sub: int): _on_subchapter_pressed(ch, sub))
+	_roadmap_view.open_net_node_requested.connect(func(node_id: String): open_net_node_requested.emit(node_id))
+
+func _on_roadmap_state_changed(_qid: String = "") -> void:
+	if is_visible_in_tree() and _roadmap_view != null:
+		_refresh_story_banner(int(Global.p2.get("story_chapter", 1)), _selected_story_chapter)
+		_roadmap_view.render_chapter(_selected_story_chapter)
+
+func _on_roadmap_clearance_changed(_lvl: int) -> void:
+	_on_roadmap_state_changed()
+
+func _on_roadmap_sub_cleared(_ch: int, _sub: int) -> void:
+	_on_roadmap_state_changed()
+
+func _launch_data_subchapter(ch: int, sub: int, is_cleared: bool) -> bool:
+	var sub_def := StoryManager.get_subchapter_def(ch, sub)
+	if sub_def.is_empty():
+		return false
+	var etype := str(sub_def.get("entry_type", ""))
+	match etype:
+		"net_zone":
+			open_net_node_requested.emit(str(sub_def.get("net_node_id", "net_2_0_home")))
+			return true
+		"battle":
+			var cfg: Dictionary = sub_def.get("battle_config", {})
+			var r_cfg = sub_def.get("replay_config", {})
+			if is_cleared and r_cfg is Dictionary and not (r_cfg as Dictionary).is_empty():
+				cfg = r_cfg as Dictionary
+			if cfg.is_empty():
+				return false
+			var out := cfg.duplicate(true)
+			out["story_chapter"] = ch
+			out["story_subchapter"] = sub
+			if is_cleared:
+				out["reward"] = ""
+				out["tokens"] = 0
+				out["exp"] = 0
+				out["scrap"] = ""
+				out["next_chapter"] = 0
+				out["is_replay"] = true
+			start_battle_requested.emit(out)
+			return true
+		"dialogue":
+			var did := str(sub_def.get("dialogue_id", ""))
+			if did != "":
+				DialogueManager.play(did)
+				return true
+	return false
+
+func _on_subchapter_pressed(ch: int, sub: int) -> void:
+	var prog := StoryManager.get_subchapter_progress(ch)
+	var is_cleared := sub <= int(prog.get("cleared", 0))
+	if is_cleared:
+		# Finished story milestones open Chronicle Log instead of replaying battles
+		SoundManager.play_select()
+		if _roadmap_view != null:
+			_roadmap_view.toggle_log_key("sub_%d_%d" % [ch, sub])
+		return
+	SoundManager.play_confirm()
+	if ch == 1:
+		match sub:
+			1:
+				start_battle_requested.emit({
+					"id": "tutorial_trojan", "area": "task", "name": "CH 1.1 // TROJAN CALIBRATION",
+					"enemies": [["trojan_tut", 4, 1]], "traps": {}, "reward": "", "tokens": 0, "exp": 0,
+					"is_tutorial": not is_cleared, "is_replay": is_cleared
+				})
+				return
+			2:
+				start_battle_requested.emit({
+					"id": "ch1_2_worm_tut", "area": "task", "name": "CH 1.2 // APP CORE WORM",
+					"enemies": [["worm", 4, 0], ["worm", 5, 2]], "traps": {},
+					"reward": "" if is_cleared else "Cannon", "tokens": 0 if is_cleared else 30, "exp": 0 if is_cleared else 50,
+					"is_replay": is_cleared
+				})
+				return
+			3:
+				start_battle_requested.emit({
+					"id": "ch1_3_loadout_purge", "area": "task", "name": "CH 1.3 // LOADOUT CACHE PURGE",
+					"enemies": [["snoozle", 4, 0], ["adware", 5, 2]], "traps": {},
+					"reward": "" if is_cleared else "Snooze", "tokens": 0 if is_cleared else 40, "exp": 0 if is_cleared else 80,
+					"is_replay": is_cleared
+				})
+				return
+			4:
+				start_battle_requested.emit({
+					"id": "ch1_4_tile_tut",
+					"area": "task",
+					"name": "CH 1.4 // GRID BONUSES & HAZARDS",
+					"enemies": [["spike", 4, 1], ["drone", 5, 2]],
+					"traps": {"0,1": "heal", "1,1": "overclock", "2,0": "spike", "2,2": "cracked", "1,0": "lava"},
+					"reward": "" if is_cleared else "Spread",
+					"tokens": 0 if is_cleared else 45,
+					"exp": 0 if is_cleared else 90,
+					"is_tile_tutorial": not is_cleared,
+					"is_replay": is_cleared
+				})
+				return
+			5:
+				if is_cleared:
+					start_battle_requested.emit({
+						"id": "ch1_5_stats_trial",
+						"area": "task",
+						"name": "CH 1.5 // ELEMENTS & STATS TRIAL",
+						"enemies": [["rootkit", 4, 0], ["keylogger", 5, 2]],
+						"traps": {"0,1": "heal", "1,1": "overclock", "2,0": "spike", "2,2": "cracked", "1,0": "lava"},
+						"hp_mult": 1.65,
+						"dmg_mult": 0.90,
+						"reward": "",
+						"tokens": 0,
+						"exp": 0,
+						"is_replay": true
+					})
+				else:
+					start_story_sector_requested.emit(0)
+				return
+			6:
+				if is_cleared:
+					var cfg := EnemyManager.build_story_trial_config(0)
+					cfg["reward"] = ""
+					cfg["tokens"] = 0
+					cfg["exp"] = 0
+					cfg["scrap"] = ""
+					cfg["next_chapter"] = 0
+					cfg["is_replay"] = true
+					start_battle_requested.emit(cfg)
+				else:
+					start_story_sector_requested.emit(0)
+				return
+	var lock_reason := StoryManager.get_subchapter_lock_reason(ch, sub)
+	if lock_reason != "":
+		SoundManager.play_cancel()
+		UIManager.show_toast(lock_reason)
+		return
+	if _launch_data_subchapter(ch, sub, is_cleared):
+		return
+	open_story_chapter_requested.emit(ch)
+
+func _launch_gatekeeper_miniboss(is_patrol: bool) -> void:
+	start_battle_requested.emit(GridPatrolModes.build_gatekeeper_config(is_patrol))
+
+func _ensure_gatekeeper_patrol_button() -> void:
+	if _patrol_gatekeeper_btn == null or not is_instance_valid(_patrol_gatekeeper_btn):
+		return
+	var gk_unlocked := StoryManager.get_chapter() >= 2 or Global.wave_records.has("0")
+	_patrol_gatekeeper_btn.disabled = false
+	_patrol_gatekeeper_btn.modulate = Color.WHITE if gk_unlocked else Color(0.68, 0.72, 0.78)
+	_patrol_gatekeeper_btn.text = ("◆ PATROL // GATEKEEPER (%s)" % str(Global.get_gatekeeper_patrol_tier().get("label", "3/3 FULL"))) if gk_unlocked else "⊘ PATROL // GATEKEEPER (Clear 1.6)"
+
+func _ensure_coop_raid_button() -> void:
+	if _coop_raid_btn == null or not is_instance_valid(_coop_raid_btn):
+		return
+	var ch6_cleared := Global.wave_records.has("5")
+	_coop_raid_btn.disabled = not ch6_cleared
+	_coop_raid_btn.text = "◎ CO-OP RAID // BOSS SELECT" if ch6_cleared else "⊘ CO-OP RAID (Clear Ch.6)"
+
+func _open_coop_boss_select() -> void:
+	for c in _coop_boss_list.get_children():
+		c.queue_free()
+	var bosses := [
+		{"name": "GATEKEEPER EX", "tag": "Armored • Weak: Disrupt", "note": "2-4 Players • Bring Armor Break & Team Shield"},
+		{"name": "CLASSIFIED RAID BOSS II", "tag": "Locked • Coming in Chapter 2", "note": "Unlocks with future story chapters"},
+		{"name": "CLASSIFIED RAID BOSS III", "tag": "Locked • Coming in Chapter 3", "note": "Unlocks with future story chapters"},
+		{"name": "CLASSIFIED RAID BOSS IV", "tag": "Locked • Coming in Chapter 4+", "note": "Unlocks with future story chapters"}
+	]
+	for b in bosses:
+		var card: GridCoopBossCardScript = COOP_BOSS_CARD_SCENE.instantiate() as GridCoopBossCardScript
+		_coop_boss_list.add_child(card)
+		card.setup(str(b["name"]), str(b["tag"]), str(b["note"]))
+	_coop_overlay.visible = true
+
+func _is_patrol_tab_unlocked() -> bool:
+	return StoryManager.get_chapter() >= 2 or Global.get_ch1_stage() in ["1.4_levelup", "1.3_breach"]
+
+func _apply_hub_tab() -> void:
+	var patrol_unlocked := _is_patrol_tab_unlocked()
+	if not patrol_unlocked and _hub_tab == "patrol":
+		_hub_tab = "story"
+	var hub_order: Array[String] = ["story", "patrol", "modes"]
+	var hub_btns: Array = []
+	var hub_active: int = maxi(0, hub_order.find(_hub_tab))
+	for tid in hub_order:
+		var b: Button = _hub_tab_btns.get(tid, null)
+		if is_instance_valid(b):
+			if tid == "patrol":
+				b.disabled = false
+				b.text = "◆ PATROL" if patrol_unlocked else "⊘ PATROL (Ch.1.4)"
+		hub_btns.append(b)
+	PulseUiKit.style_segmented_tabs(hub_btns, hub_active)
+	var is_story := (_hub_tab == "story")
+	var is_patrol := (_hub_tab == "patrol")
+	var is_modes := (_hub_tab == "modes")
+	if is_patrol:
+		_refresh_daily_patrol_buttons()
+	if _story_banner:
+		_story_banner.visible = is_story
+	if deep_scan_btn and is_instance_valid(deep_scan_btn):
+		deep_scan_btn.visible = is_story
+	if _loadout_card:
+		_loadout_card.visible = is_story
+	if _modes_header:
+		_modes_header.visible = is_patrol or is_modes
+		_modes_header.text = "DAILY PATROLS & FARMING" if is_patrol else "CO-OP RAID & SIMULATIONS"
+	if _mode_grid:
+		_mode_grid.visible = is_patrol or is_modes
+		for ch in _mode_grid.get_children():
+			if not (ch is Control):
+				continue
+			var nm := ch.name.to_lower()
+			var is_patrol_item := ("daily" in nm or "gatekeeper" in nm or "scan" in nm)
+			(ch as Control).visible = is_patrol_item if is_patrol else (not is_patrol_item)
+
+func show_chapter_complete_banner(chapter_id: int) -> void:
+	_celebration_title.text = "★ CHAPTER %d COMPLETE! ★" % chapter_id
+	var next_released := StoryManager.is_chapter_released(chapter_id + 1)
+	if chapter_id == 1:
+		if next_released:
+			_celebration_desc.text = "Daily Patrol & Gatekeeper Mini-Boss farming are now open! Chapter %d is unlocked." % (chapter_id + 1)
+		else:
+			_celebration_desc.text = "Daily Patrol & Gatekeeper Mini-Boss farming are now open! Chapter %d is coming soon." % (chapter_id + 1)
+	else:
+		var suffix := "unlocked." if next_released else "coming soon."
+		_celebration_desc.text = "Chapter %d cleared! Replay subchapters for S-Ranks or keep exploring the Net. Chapter %d is %s" % [chapter_id, chapter_id + 1, suffix]
+	_celebration_btn.text = ("CONTINUE TO CHAPTER %d ▸" % (chapter_id + 1)) if next_released else "RETURN TO HUB ▸"
+	_celebration_overlay.visible = true
 
 func _refresh_loadout_display() -> void:
 	for child in loadout_row.get_children():
 		child.queue_free()
-	
+
 	var lo = Global.get_active_loadout()
-	loadout_name_lbl.text = "ACTIVE LOADOUT: %s" % Global.shown_loadout_name(str(lo.get("name", "Standard")))
-	var prompts = lo.get("prompts", ["Cannon", "Cannon", "Spread", "Sword", "Heal"])
-	
+	var full_prompts: Array = Global.get_active_loadout_prompts()
+	loadout_name_lbl.text = "LOADOUT: %s (%d/10)" % [Global.shown_loadout_name(str(lo.get("name", "Standard"))), full_prompts.size()]
+	var prompts = full_prompts.slice(0, 5)
+
 	for pid in prompts:
-		var pinfo = PromptData.get_prompt(pid)
-		var p_tag = pinfo.get("tag", "Strike")
-		var p_color = PromptData.TAG_COLORS.get(p_tag, Color.WHITE)
-		
-		var card = PanelContainer.new()
-		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		card.custom_minimum_size = Vector2(0, 96)
-		var style = StyleBoxFlat.new()
-		style.bg_color = Color(0.08, 0.12, 0.2, 0.95)
-		style.border_width_left = 1
-		style.border_width_top = 1
-		style.border_width_right = 1
-		style.border_width_bottom = 2
-		style.border_color = p_color
-		style.set_corner_radius_all(4)
-		card.add_theme_stylebox_override("panel", style)
-		
-		var vbox = VBoxContainer.new()
-		vbox.alignment = BoxContainer.ALIGNMENT_CENTER
-		vbox.add_theme_constant_override("separation", 2)
-		
-		var chip_tex = BnAtlas.get_chip_texture(pid)
-		if chip_tex:
-			var tr = TextureRect.new()
-			tr.texture = chip_tex
-			tr.custom_minimum_size = Vector2(36, 32)
-			tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			vbox.add_child(tr)
-		
-		var p_name = pinfo.get("name", pid)
-		var name_lbl = Label.new()
-		name_lbl.text = p_name
-		name_lbl.clip_text = true
-		name_lbl.add_theme_font_size_override("font_size", 10)
-		name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		vbox.add_child(name_lbl)
-		
-		var tag_lbl = Label.new()
-		tag_lbl.text = p_tag
-		tag_lbl.modulate = p_color
-		tag_lbl.add_theme_font_size_override("font_size", 10)
-		tag_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		vbox.add_child(tag_lbl)
-		
-		var dmg_lbl = Label.new()
-		var dmg = int(pinfo.get("dmg", pinfo.get("damage", 0)))
-		var is_heal := (str(pinfo.get("kind", "")) == "Heal")
-		if is_heal and dmg > 0:
-			dmg_lbl.text = "+%d HP" % dmg
-		elif dmg > 0:
-			dmg_lbl.text = "%d DMG" % dmg
-		else:
-			dmg_lbl.text = "UTIL"
-		dmg_lbl.add_theme_font_size_override("font_size", 10)
-		dmg_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		vbox.add_child(dmg_lbl)
-		
-		card.add_child(vbox)
+		var pinfo: Dictionary = PromptData.get_prompt(pid)
+		var p_tag := str(pinfo.get("tag", "Strike"))
+		var p_color: Color = PromptData.TAG_COLORS.get(p_tag, Color.WHITE)
+		var chip_tex: Texture2D = BnAtlas.get_chip_texture(pid)
+		var card: GridLoadoutMiniCardScript = LOADOUT_MINI_CARD_SCENE.instantiate() as GridLoadoutMiniCardScript
 		loadout_row.add_child(card)
+		card.setup(str(pid), pinfo, chip_tex, p_color)
 
 func _on_daily_pressed() -> void:
 	SoundManager.play_confirm()
-	var config = {
-		"id": "daily_encounter",
-		"area": "task",
-		"name": "DAILY VIRUS PATROL",
-		"enemies": [["klaxon", 4, 0], ["husk", 5, 2]],
-		"traps": {"1,1": "spike", "0,2": "heal", "4,1": "spike"},
-		"reward": "Tensor Beam",
-		"tokens": 50,
-		"exp": 100
-	}
-	# The patrol pays once per calendar day. Later runs the same day are practice (no rewards).
-	if daily_claimed_today():
-		config["name"] = "DAILY PATROL // PRACTICE"
-		config["reward"] = ""
-		config["tokens"] = 0
-		config["exp"] = 0
-	start_battle_requested.emit(config)
+	start_battle_requested.emit(GridPatrolModes.build_daily_config())
+
+func _on_daily_hard_pressed() -> void:
+	SoundManager.play_confirm()
+	start_battle_requested.emit(GridPatrolModes.build_daily_hard_config())
 
 ## True when today's DAILY PATROL reward was already won. A save without the key = not claimed.
 static func daily_claimed_today() -> bool:
-	return str(Global.p2.get("daily_patrol_day", "")) == Global.today_key()
+	return GridPatrolModes.daily_claimed_today()
+
+static func daily_hard_claimed_today() -> bool:
+	return GridPatrolModes.daily_hard_claimed_today()
 
 ## True when the tutorial already paid its reward once (or was finished in an older build).
 static func tutorial_reward_done() -> bool:
-	if bool(Global.p2.get("tutorial_reward_paid", false)):
-		return true
-	for td in Global.todos:
-		if td is Dictionary and str(td.get("id", "")) == "t2" and bool(td.get("done", false)):
-			return true   # older saves: the tutorial to-do is ticked when the tutorial is won
-	return false
-
-const SB_DIFFS: Array = [
-	["EASY", {"hp": 0.5, "dmg": 0.6, "fire": 1.3}],
-	["NORMAL", {"hp": 1.0, "dmg": 0.75, "fire": 1.0}],
-	["HARD", {"hp": 1.6, "dmg": 1.4, "fire": 0.8}],
-	["BRUTAL", {"hp": 2.5, "dmg": 2.0, "fire": 0.65}],
-]
-const SB_LANES: Array = [3, 4, 5]
-const SB_ROWS: Array = [6, 8]
-# Remembered between visits: enemy ids (3 slots), lanes index, rows index, difficulty index
-static var _sb_enemies: Array = ["dummy", "", ""]
-static var _sb_lanes_i: int = 0
-static var _sb_rows_i: int = 0
-static var _sb_diff_i: int = 1
-var _sb_overlay: Control = null
+	return GridPatrolModes.tutorial_reward_done()
 
 func _on_sandbox_pressed() -> void:
 	SoundManager.play_confirm()
-	_open_sandbox_setup()
+	_ensure_sandbox_ctrl().open_setup()
 
-func _sb_option(label_text: String, items: Array, selected: int, parent: Control) -> OptionButton:
-	var row := HBoxContainer.new()
-	var l := Label.new()
-	l.text = label_text
-	l.custom_minimum_size = Vector2(110, 0)
-	l.add_theme_font_size_override("font_size", 16)
-	row.add_child(l)
-	var ob := OptionButton.new()
-	ob.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	ob.custom_minimum_size = Vector2(0, 56)   # 56 units is about 48 dp (was 46)
-	ob.add_theme_font_size_override("font_size", 16)
-	for it in items:
-		ob.add_item(str(it))
-	ob.select(clampi(selected, 0, maxi(0, items.size() - 1)))
-	row.add_child(ob)
-	parent.add_child(row)
-	return ob
-
-func _open_sandbox_setup() -> void:
-	if is_instance_valid(_sb_overlay):
-		_sb_overlay.queue_free()
-	var ids: Array = []
-	var names: Array = []
-	for k in VirusDatabase.TYPES.keys():
-		var v: Dictionary = VirusDatabase.TYPES[k]
-		if v.has("hp"):
-			ids.append(str(k))
-			names.append("%s  (HP %d)" % [str(v.get("name", k)), int(v.get("hp", 0))])
-	var overlay := Control.new()
-	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
-	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
-	var dim := ColorRect.new()
-	dim.color = Color(0, 0, 0, 0.72)
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	overlay.add_child(dim)
-	var panel := PanelContainer.new()
-	panel.anchor_left = 0.04
-	panel.anchor_right = 0.96
-	panel.anchor_top = 0.14
-	panel.anchor_bottom = 0.14
-	panel.grow_vertical = Control.GROW_DIRECTION_END
-	overlay.add_child(panel)
-	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 10)
-	panel.add_child(vb)
-	var title := Label.new()
-	title.text = "SANDBOX SETUP"
-	title.add_theme_font_size_override("font_size", 26)
-	vb.add_child(title)
-	var enemy_obs: Array = []
-	for i in range(3):
-		var items: Array = []
-		if i > 0:
-			items.append("(none)")
-		items.append_array(names)
-		var cur: int = ids.find(str(_sb_enemies[i]))
-		var sel: int = (cur + 1) if i > 0 else maxi(0, cur)
-		if i > 0 and str(_sb_enemies[i]) == "":
-			sel = 0
-		enemy_obs.append(_sb_option("ENEMY %d" % (i + 1), items, sel, vb))
-	var lane_ob := _sb_option("LANES", SB_LANES, _sb_lanes_i, vb)
-	var row_ob := _sb_option("ROWS", SB_ROWS, _sb_rows_i, vb)
-	var diff_names: Array = []
-	for d in SB_DIFFS:
-		diff_names.append(d[0])
-	var diff_ob := _sb_option("DIFFICULTY", diff_names, _sb_diff_i, vb)
-	var btns := HBoxContainer.new()
-	btns.add_theme_constant_override("separation", 10)
-	var cancel := Button.new()
-	cancel.text = "CANCEL"
-	cancel.custom_minimum_size = Vector2(0, 56)
-	cancel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	cancel.pressed.connect(func():
-		SoundManager.play_cancel()
-		overlay.queue_free())
-	var go := Button.new()
-	go.text = "START"
-	go.custom_minimum_size = Vector2(0, 56)
-	go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	go.pressed.connect(func():
-		var picks: Array = []
-		for i in range(3):
-			var idx: int = enemy_obs[i].selected
-			if i > 0:
-				idx -= 1
-			if idx >= 0 and idx < ids.size():
-				picks.append(ids[idx])
-			else:
-				picks.append("")
-		_sb_enemies = picks
-		_sb_lanes_i = lane_ob.selected
-		_sb_rows_i = row_ob.selected
-		_sb_diff_i = diff_ob.selected
-		overlay.queue_free()
-		_start_sandbox())
-	btns.add_child(cancel)
-	btns.add_child(go)
-	vb.add_child(btns)
-	add_child(overlay)
-	_sb_overlay = overlay
+func _on_sandbox_start_pressed() -> void:
+	_ensure_sandbox_ctrl().on_start_pressed()
 
 ## DEBUG TEST HOOK: a test script drops user://sandbox_cmd.json and this starts that sandbox fight.
 func _start_autotest_poll() -> void:
-	var t := Timer.new()
-	t.wait_time = 1.0
-	t.autostart = true
-	t.timeout.connect(func():
-		if not visible or not is_visible_in_tree():
-			return
-		var path := "user://sandbox_cmd.json"
-		if not FileAccess.file_exists(path):
-			return
-		var txt := FileAccess.get_file_as_string(path)
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
-		var d = JSON.parse_string(txt)
-		if d is Dictionary:
-			_sb_enemies = d.get("enemies", ["dummy", "", ""])
-			_sb_lanes_i = clampi(int(d.get("lanes_i", 0)), 0, SB_LANES.size() - 1)
-			_sb_rows_i = clampi(int(d.get("rows_i", 0)), 0, SB_ROWS.size() - 1)
-			_sb_diff_i = clampi(int(d.get("diff_i", 1)), 0, SB_DIFFS.size() - 1)
-			print("[AUTOTEST] START enemies=%s lanes=%d rows=%d diff=%s" % [str(_sb_enemies), int(SB_LANES[_sb_lanes_i]), int(SB_ROWS[_sb_rows_i]), str(SB_DIFFS[_sb_diff_i][0])])
-			_start_sandbox())
-	add_child(t)
-
-func _start_sandbox() -> void:
-	SoundManager.play_confirm()
-	var lanes: int = int(SB_LANES[_sb_lanes_i])
-	var rows: int = int(SB_ROWS[_sb_rows_i])
-	var er: int = rows / 2
-	var spots: Array = [[er + 1, lanes / 2], [er + 1, 0], [er + 1, lanes - 1]]
-	var defs: Array = []
-	for i in range(3):
-		if str(_sb_enemies[i]) != "":
-			defs.append([str(_sb_enemies[i]), spots[defs.size()][0], spots[defs.size()][1]])
-	if defs.is_empty():
-		defs.append(["dummy", spots[0][0], spots[0][1]])
-	var diff: Array = SB_DIFFS[_sb_diff_i]
-	var config = {
-		"id": "sandbox_custom",
-		"area": "task",
-		"name": "SANDBOX // %s" % str(diff[0]),
-		"enemies": defs,
-		"lanes": lanes,
-		"rows": rows,
-		"player_max_row": er - 1,
-		"enemy_min_row": er,
-		"difficulty_mult": diff[1],
-		"traps": {"0,0": "heal", "0,2": "spike", "1,0": "cracked"},
-		"reward": "",
-		"tokens": 0,
-		"exp": 0,
-		"is_sandbox": true
-	}
-	start_battle_requested.emit(config)
+	_ensure_sandbox_ctrl().start_autotest_poll()
 
 func _on_tutorial_pressed() -> void:
 	SoundManager.play_confirm()
-	var config = {
-		"id": "tutorial_trojan",
-		"area": "task",
-		"name": "GUIDED CALIBRATION // TROJAN",
-		"enemies": [["trojan_tut", 4, 1]],
-		"traps": {},
-		"reward": "Token Stream",
-		"tokens": 20,
-		"exp": 50,
-		"is_tutorial": true
-	}
-	# Replays are for practice: the tutorial reward is paid only once.
-	if tutorial_reward_done():
-		config["reward"] = ""
-		config["tokens"] = 0
-		config["exp"] = 0
+	start_battle_requested.emit(GridPatrolModes.build_tutorial_config())
+
+func _ensure_sector_scan_button() -> void:
+	if _sector_scan_btn == null or not is_instance_valid(_sector_scan_btn):
+		return
+	_sector_scan_btn.visible = true
+	_refresh_sector_scan_button()
+
+func _refresh_sector_scan_button() -> void:
+	if _sector_scan_btn == null or not is_instance_valid(_sector_scan_btn):
+		return
+	var st: Dictionary = GridPatrolModes.format_scan_button_state()
+	_sector_scan_btn.disabled = bool(st["disabled"])
+	_sector_scan_btn.text = str(st["text"])
+
+func _on_sector_scan_sweep_pressed() -> void:
+	var config: Dictionary = GridPatrolModes.consume_scan_sweep_and_build_config()
+	if config.is_empty():
+		SoundManager.play_cancel()
+		_refresh_sector_scan_button()
+		return
+	SoundManager.play_confirm()
+	_refresh_sector_scan_button()
 	start_battle_requested.emit(config)

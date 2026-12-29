@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="AgentProfile" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/agent_profile.gd" id="1_agent"]
+
+[resource]
+script = ExtResource("1_agent")
+id = "sera"
+display_name = "Sera"
+role = "Tactician"
+accent_color = Color(0.75, 0.55, 1, 1)
+portrait_path = "res://assets/sprites/characters/sera/portrait.png"
+model_path = "res://assets/sprites/characters/sera/model.png"
+battle_path = "res://assets/sprites/characters/sera/battle.png"
+ultimate_name = "Checkmate"
+ultimate_desc = "Marks targets and executes a precision tactical strike."
+base_hp = 95
+base_atk = 11
+voice_pitch = 1.08
+base_crit = 0.1
+base_def = 0.0
+base_strike_atk = 0.0
+base_disrupt_atk = 0.12
+base_strike_res = 0.0
+base_disrupt_res = 0.05

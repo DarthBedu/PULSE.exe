@@ -10,12 +10,13 @@ uniform vec3 cyan = vec3(0.0, 0.85, 1.0);
 uniform vec3 violet = vec3(0.48, 0.30, 1.0);
 uniform vec3 magenta = vec3(1.0, 0.25, 0.65);
 uniform float strength = 1.25;
+uniform float motion_scale = 1.0;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 
 void fragment() {
 	vec2 uv = UV;
-	float t = TIME;
+	float t = TIME * motion_scale;
 	float aspect = 0.46; // phone portrait: width / height
 	vec2 p = vec2(uv.x * aspect, uv.y);
 	vec3 col = vec3(0.0);
@@ -75,22 +76,65 @@ func _ready() -> void:
 	var mat := ShaderMaterial.new()
 	mat.shader = sh
 	material = mat
+	if not Global.theme_changed.is_connected(apply_theme):
+		Global.theme_changed.connect(apply_theme)
+	if Global.has_signal("calm_bg_changed") and not Global.calm_bg_changed.is_connected(_on_calm_bg_changed):
+		Global.calm_bg_changed.connect(_on_calm_bg_changed)
+	apply_theme(Global.theme_id)
 
-## Soft neon glow under every panel (palette-matched to its own border colour).
+func _on_calm_bg_changed(_enabled: bool) -> void:
+	apply_theme(Global.theme_id)
+
+func apply_theme(_theme_id: String = "") -> void:
+	var mat: ShaderMaterial = material as ShaderMaterial
+	if mat == null:
+		return
+	var th: Dictionary = Global.get_current_theme()
+	var pri: Color = th.get("primary", Color(0.941, 0.678, 0.302))
+	var acc: Color = th.get("accent", Color(0.239, 0.722, 0.690))
+	var ter: Color = th.get("tertiary", acc.lerp(pri, 0.5))
+	mat.set_shader_parameter("cyan", Vector3(pri.r, pri.g, pri.b))
+	mat.set_shader_parameter("violet", Vector3(acc.r, acc.g, acc.b))
+	mat.set_shader_parameter("magenta", Vector3(ter.r, ter.g, ter.b))
+	var eff_id: String = str(Global.theme_id)
+	var calm: bool = bool(Global.calm_bg_enabled) if "calm_bg_enabled" in Global else false
+	var strength: float = 0.40 if eff_id == "warm_dusk" else (0.78 if eff_id == "one_bit" else 1.15)
+	if calm:
+		strength = minf(strength, 0.22 if eff_id == "warm_dusk" else 0.28)
+	mat.set_shader_parameter("strength", strength)
+	mat.set_shader_parameter("motion_scale", 0.0 if calm else (0.35 if eff_id == "warm_dusk" else 1.0))
+
+const NO_GLOW_THEMES: Array[String] = ["warm_dusk", "tactical_rig", "one_bit", "void_archive"]
+
+## Soft neon glow under every panel (skipped for calm/eye-comfort themes like Warm Dusk).
 static func glow_panels(root: Node) -> void:
 	for n in root.find_children("*", "PanelContainer", true, false):
 		_glow_one(n)
 
 static func _glow_one(pc: PanelContainer) -> void:
+	if pc.has_meta("tk_skip"):
+		return
+	var no_glow: bool = NO_GLOW_THEMES.has(str(Global.theme_id))
+	var sb: StyleBox = pc.get_theme_stylebox("panel")
+	if no_glow:
+		if sb is StyleBoxFlat and pc.has_meta("_glow"):
+			var calm_sb: StyleBoxFlat = (sb as StyleBoxFlat).duplicate() as StyleBoxFlat
+			calm_sb.shadow_color = Color(0.07, 0.08, 0.14, 0.65)
+			calm_sb.shadow_size = 2
+			calm_sb.bg_color.a = maxf(calm_sb.bg_color.a, 0.94)
+			pc.add_theme_stylebox_override("panel", calm_sb)
+		return
 	if pc.has_meta("_glow"):
 		return
-	var sb := pc.get_theme_stylebox("panel")
 	if sb is StyleBoxFlat:
-		var f: StyleBoxFlat = sb.duplicate()
+		var f: StyleBoxFlat = (sb as StyleBoxFlat).duplicate() as StyleBoxFlat
 		var bc: Color = f.border_color
 		if f.border_width_left > 0 or f.border_width_top > 0:
 			f.shadow_color = Color(bc.r, bc.g, bc.b, 0.42)
 			f.shadow_size = 14
-			f.bg_color.a = minf(f.bg_color.a, 0.80)  # let the animated background show through
+			if pc.has_meta("modal_opaque"):
+				f.bg_color.a = maxf(f.bg_color.a, 0.95)
+			else:
+				f.bg_color.a = minf(f.bg_color.a, 0.80)  # let the animated background show through
 			pc.add_theme_stylebox_override("panel", f)
 			pc.set_meta("_glow", true)

@@ -4,102 +4,132 @@ signal open_grid_requested
 signal open_talk_requested
 signal open_case_file_requested
 signal open_settings_requested
+signal open_deep_scan_requested
+
+const TODO_ROW_SCENE: PackedScene = preload("res://scenes/ui/components/desk_todo_row.tscn")
+const DeskTodoRowScript = preload("res://scripts/ui/components/desk_todo_row.gd")
 
 # Hero Companion Stage Elements (Exact match to stylized-theme-mockup.html)
-@onready var hero_card: PanelContainer = get_node_or_null("Scroll/Content/HeroCompanion")
-@onready var mood_tag: Label = get_node_or_null("Scroll/Content/HeroCompanion/MoodTagPanel/MoodTag")
-@onready var hero_iris: TextureRect = get_node_or_null("Scroll/Content/HeroCompanion/HeroIris")
-@onready var poke_btn: Button = get_node_or_null("Scroll/Content/HeroCompanion/PokeBtn")
-@onready var speech_speaker: Label = get_node_or_null("Scroll/Content/HeroCompanion/SpeechCapsule/VBox/SpeakerLabel")
-@onready var speech_text: Label = get_node_or_null("Scroll/Content/HeroCompanion/SpeechCapsule/VBox/SpeechText")
+@onready var hero_card: PanelContainer = %HeroCompanion
+@onready var mood_tag: Label = %MoodTag
+@onready var hero_iris: CharacterPortrait = %HeroIris
+@onready var poke_btn: Button = %PokeBtn
+@onready var speech_speaker: Label = %SpeakerLabel
+@onready var speech_text: Label = %SpeechText
 
 # 3 Tactile Pet Interaction Buttons (TALK lives in the dock)
-@onready var pet_poke_btn: Button = get_node_or_null("Scroll/Content/PetCluster/PetBtnPoke")
-@onready var pet_snack_btn: Button = get_node_or_null("Scroll/Content/PetCluster/PetBtnSnack")
-@onready var pet_scan_btn: Button = get_node_or_null("Scroll/Content/PetCluster/PetBtnScan")
+@onready var pet_poke_btn: Button = %PetBtnPoke
+@onready var pet_snack_btn: Button = %PetBtnSnack
+@onready var pet_scan_btn: Button = %PetBtnScan
 
 # Hardware Segmented Status Dossier
-@onready var hero_hp_val: Label = get_node_or_null("Scroll/Content/StatusDossier/VBox/HpRow/Meta/HpVal")
-@onready var hero_hp_bar: ProgressBar = get_node_or_null("Scroll/Content/StatusDossier/VBox/HpRow/HpBar")
-@onready var hero_synapse_val: Label = get_node_or_null("Scroll/Content/StatusDossier/VBox/SynapseRow/Meta/SynapseVal")
-@onready var hero_synapse_bar: ProgressBar = get_node_or_null("Scroll/Content/StatusDossier/VBox/SynapseRow/SynapseBar")
+@onready var hero_hp_val: Label = %HpVal
+@onready var hero_hp_bar: ProgressBar = %HpBar
+@onready var hero_synapse_val: Label = %SynapseVal
+@onready var hero_synapse_bar: ProgressBar = %SynapseBar
 
 # Massive Kinetic Combat CTA
-@onready var hero_portin_btn: Button = get_node_or_null("Scroll/Content/HeroPortInBtn")
+@onready var hero_portin_btn: Button = %HeroPortInBtn
 
 # To-do list (the story log and its unlock info now live on the Battle tab)
-@onready var todo_container: VBoxContainer = get_node_or_null("Scroll/Content/TodayCard/VBox/TodoList")
-@onready var add_todo_btn: Button = get_node_or_null("Scroll/Content/TodayCard/VBox/ActionRow/AddTodoBtn")
-@onready var add_remind_btn: Button = get_node_or_null("Scroll/Content/TodayCard/VBox/ActionRow/AddRemindBtn")
-@onready var log_day_btn: Button = get_node_or_null("Scroll/Content/TodayCard/VBox/ActionRow/LogDayBtn")
+@onready var todo_open_btn: Button = %OpenTodoListBtn
+@onready var todo_container: VBoxContainer = %TodoList
+@onready var todo_empty_lbl: Label = %EmptyLabel
+@onready var add_todo_btn: Button = %AddTodoBtn
+@onready var add_remind_btn: Button = %AddRemindBtn
+@onready var log_day_btn: Button = %LogDayBtn
 
-@onready var case_btn: Button = get_node_or_null("Scroll/Content/MoreCard/Grid/CaseBtn")
-@onready var tour_btn: Button = get_node_or_null("Scroll/Content/MoreCard/Grid/TourBtn")
-@onready var port_in_btn: Button = get_node_or_null("Scroll/Content/MoreCard/Grid/PortInBtn")
-@onready var settings_btn: Button = get_node_or_null("Scroll/Content/MoreCard/Grid/SettingsBtn")
+@onready var case_btn: Button = %CaseBtn
+@onready var tour_btn: Button = %TourBtn
+@onready var port_in_btn: Button = %PortInBtn
+@onready var settings_btn: Button = %SettingsBtn
 
-# Fallback bindings
+# Todo Sheet overlay
+@onready var todo_sheet: Control = %TodoSheet
+@onready var todo_sheet_panel: PanelContainer = %Panel
+@onready var todo_sheet_title: Label = %SheetTitle
+@onready var sheet_list: VBoxContainer = %SheetList
+@onready var sheet_empty_lbl: Label = %SheetEmptyLabel
+@onready var sheet_remind_btn: Button = %SheetRemindBtn
+@onready var sheet_close_btn: Button = %SheetCloseBtn
 
 # Input Dialog for adding tasks
-@onready var add_modal: Control = get_node_or_null("AddModal")
-@onready var modal_center: CenterContainer = get_node_or_null("AddModal/CenterContainer")
-@onready var modal_title: Label = get_node_or_null("AddModal/CenterContainer/PanelContainer/Box/Title")
-@onready var modal_edit: LineEdit = get_node_or_null("AddModal/CenterContainer/PanelContainer/Box/LineEdit")
-@onready var modal_ok: Button = get_node_or_null("AddModal/CenterContainer/PanelContainer/Box/BtnRow/OkBtn")
-@onready var modal_cancel: Button = get_node_or_null("AddModal/CenterContainer/PanelContainer/Box/BtnRow/CancelBtn")
+@onready var add_modal: Control = %AddModal
+@onready var modal_center: CenterContainer = %CenterContainer
+@onready var modal_title: Label = %Title
+@onready var modal_edit: LineEdit = %LineEdit
+@onready var modal_ok: Button = %OkBtn
+@onready var modal_cancel: Button = %CancelBtn
+
 var modal_mode: String = "todo"
-var todo_open_btn: Button = null
-var todo_sheet: Control = null
-var sheet_list: VBoxContainer = null
+var _todo_unfolded: bool = false
+var _idle_tw: Tween = null
+var _poke_gen: int = 0
 
 func _ready() -> void:
-	# Poke button on hero card
 	if poke_btn:
 		poke_btn.pressed.connect(_poke_iris)
-	
-	# 3 pet cluster buttons
+
 	if pet_poke_btn:
 		pet_poke_btn.pressed.connect(_poke_iris)
 	if pet_snack_btn:
 		pet_snack_btn.pressed.connect(_on_snack_clicked)
-	if pet_scan_btn:
-		pet_scan_btn.pressed.connect(_on_scan_clicked)
-	
-	# Hero Port In CTA
+
 	if hero_portin_btn:
 		hero_portin_btn.pressed.connect(func():
 			SoundManager.play_confirm()
 			open_grid_requested.emit()
 		)
-	
-	# To-do dialog
-	if add_todo_btn: add_todo_btn.pressed.connect(_on_add_todo_clicked)
-	_apply_pet_fit()
-	_build_todo_sheet()
+
+	if todo_open_btn:
+		todo_open_btn.pressed.connect(_toggle_todo_unfold)
+		if Global.font_tech:
+			todo_open_btn.add_theme_font_override("font", Global.font_tech)
+
+	if sheet_remind_btn:
+		sheet_remind_btn.pressed.connect(func(): _sheet_action(_on_add_remind_clicked))
+	if sheet_close_btn:
+		sheet_close_btn.pressed.connect(func():
+			if todo_sheet:
+				todo_sheet.visible = false
+		)
+
 	_start_idle_life()
+	if add_todo_btn: add_todo_btn.pressed.connect(_on_add_todo_clicked)
 	if add_remind_btn: add_remind_btn.pressed.connect(_on_add_remind_clicked)
-	if log_day_btn: log_day_btn.pressed.connect(_on_log_day_clicked)
 	if case_btn: case_btn.pressed.connect(func(): open_case_file_requested.emit())
 	if port_in_btn: port_in_btn.pressed.connect(func(): open_grid_requested.emit())
 	if settings_btn: settings_btn.pressed.connect(func(): open_settings_requested.emit())
 	if tour_btn: tour_btn.pressed.connect(func(): open_talk_requested.emit())
-	
+
 	if modal_ok: modal_ok.pressed.connect(_on_modal_ok)
 	if modal_cancel: modal_cancel.pressed.connect(_on_modal_cancel)
 	if modal_edit: modal_edit.text_submitted.connect(func(_t): _on_modal_ok())
-	
-	# Fonts
+
 	_setup_fonts()
-	
+
 	Global.todo_list_updated.connect(refresh_todo_list)
 	Global.fuel_changed.connect(_update_fuel)
 	Global.compute_charge_changed.connect(_update_charges)
 	Global.pet_sync_changed.connect(_update_sync)
 	Global.theme_changed.connect(_apply_theme)
 	Global.stats_changed.connect(_on_stats_changed)
-	
+	Global.pet_hp_changed.connect(_on_pet_hp_changed)
+	Global.character_changed.connect(func(_id): refresh_all())
+	Global.setup_completed.connect(refresh_all)
+
 	_apply_theme(Global.theme_id)
 	refresh_all()
+
+func _process(delta: float) -> void:
+	if not visible or not add_modal or not add_modal.visible or not modal_center or DisplayServer.get_name() == "headless":
+		return
+	var win_h := DisplayServer.window_get_size().y
+	var vp_h := get_viewport_rect().size.y
+	var scale_factor := (vp_h / float(win_h)) if win_h > 0 else 1.0
+	var k_raw := float(DisplayServer.virtual_keyboard_get_height())
+	var target_bottom := -(k_raw * scale_factor) if k_raw > 0.0 else 0.0
+	modal_center.offset_bottom = lerpf(modal_center.offset_bottom, target_bottom, delta * 15.0)
 
 func _setup_fonts() -> void:
 	if Global.font_display:
@@ -114,8 +144,6 @@ func _setup_fonts() -> void:
 		if speech_speaker: speech_speaker.add_theme_font_override("font", Global.font_mono)
 		if hero_hp_val: hero_hp_val.add_theme_font_override("font", Global.font_mono)
 		if hero_synapse_val: hero_synapse_val.add_theme_font_override("font", Global.font_mono)
-
-var _idle_tw: Tween = null
 
 ## The portrait is the player's own created agent. Give it a calm "alive" loop:
 ## slow breathing, a tiny sway, and now and then a quick glance to the side.
@@ -157,7 +185,11 @@ func _happy_hop() -> void:
 	tw.finished.connect(_start_idle_life)
 
 func _poke_iris() -> void:
-	SoundManager.play_chirp()
+	_poke_gen += 1
+	SoundManager.play_agent_chirp()
+	Global.record_quest_progress("poke", 1)
+	if Global._consume_daily_reward_slot("poke"):
+		Global.boost_sync(8.0)
 	if hero_iris:
 		if _idle_tw: _idle_tw.kill()
 		hero_iris.pivot_offset = hero_iris.size * 0.5
@@ -166,146 +198,253 @@ func _poke_iris() -> void:
 		tw.tween_property(hero_iris, "scale", Vector2(1.08, 0.94), 0.08).set_trans(Tween.TRANS_SPRING)
 		tw.tween_property(hero_iris, "scale", Vector2(1.0, 1.0), 0.12).set_trans(Tween.TRANS_SPRING)
 		tw.finished.connect(_start_idle_life)
-	
-	var quotes := [
-		"\"Hehe! That tickles Operator! Shall we port into Tensor Grid?\"",
-		"\"Synapse links calibrated and locked at 100%!\"",
-		"\"Today's priority task is ready for compilation!\"",
-		"\"Pulse Shot charged! Let's clear some viruses together!\"",
-		"\"All subroutines optimal. Operator, lead the way!\""
-	]
-	quotes.shuffle()
+
+	var resp := CharacterManager.get_poke_response("active")
+	var emo: String = str(resp.get("emotion", "happy"))
 	if speech_text:
-		speech_text.text = quotes[0]
+		speech_text.text = str(resp.get("line", ""))
 	if mood_tag:
-		mood_tag.text = "• STATUS: CHEERFUL"
+		mood_tag.text = "• STATUS: %s" % emo.to_upper()
+	if hero_iris:
+		hero_iris.talk(emo, 0.55)
 
 func _on_snack_clicked() -> void:
+	if Global.pet_hp >= Global.max_hp:
+		SoundManager.play_select()
+		if speech_text:
+			speech_text.text = "\"I'm already at full PET Energy! Ready to Port In.\""
+		return
+	var heal_amt := maxi(20, int(round(float(Global.max_hp) * 0.25)))
+	if Global.tokens < Global.SNACK_TOKEN_COST and not Global.can_afford_port_in():
+		SoundManager.play_confirm()
+		_happy_hop()
+		var healed := Global.restore_pet_hp(heal_amt)
+		Global.boost_sync(10.0)
+		Global.record_quest_progress("snack", 1)
+		if speech_text:
+			speech_text.text = "\"Quick recharge complete! PET Energy restored +%d (Emergency Rest).\"" % healed
+		if mood_tag:
+			mood_tag.text = "• STATUS: RECHARGED"
+		refresh_all()
+		return
+	if Global.tokens < Global.SNACK_TOKEN_COST:
+		SoundManager.play_cancel()
+		if speech_text:
+			speech_text.text = "\"Need %d Tokens for a snack! Clear a fight or Desk task first.\"" % Global.SNACK_TOKEN_COST
+		return
+	Global.award_tokens(-Global.SNACK_TOKEN_COST, "PET Snack")
+	var healed := Global.restore_pet_hp(heal_amt)
+	Global.boost_sync(10.0)
+	Global.record_quest_progress("snack", 1)
 	SoundManager.play_confirm()
 	_happy_hop()
-	Global.hp = mini(Global.max_hp, Global.hp + 20)
-	Global.emit_signal("stats_changed", Global.hp, Global.max_hp, Global.tokens, Global.exp_points)
+	var cid := Global.get_character_id()
 	if speech_text:
-		speech_text.text = "\"Yum! Cyber-snack energy absorbed! HP restored +20.\""
+		speech_text.text = CharacterManager.get_snack_line(cid, healed, Global.SNACK_TOKEN_COST)
+	if hero_iris:
+		hero_iris.set_emotion("happy")
 	if mood_tag:
 		mood_tag.text = "• STATUS: RECHARGED"
 	refresh_all()
 
 func _on_scan_clicked() -> void:
 	SoundManager.play_select()
-	if speech_text:
-		speech_text.text = "\"Scanning Tensor Grid... Sector 01-04 clear. Trojan signal dormant.\""
-	if mood_tag:
-		mood_tag.text = "• STATUS: SCANNING"
+	open_deep_scan_requested.emit()
 
 func _apply_theme(_theme_id: String = "") -> void:
 	var th: Dictionary = Global.get_current_theme()
-	var pri: Color = th.get("primary", Color(0.25, 0.9, 1.0))
-	var acc: Color = th.get("accent", Color(1.0, 0.0, 0.33))
-	var bg: Color = th.get("bg", Color(0.04, 0.05, 0.08))
+	var pri: Color = th.get("primary", Color(0.941, 0.678, 0.302))
+	var acc: Color = th.get("accent", Color(0.239, 0.722, 0.690))
+	var bg: Color = th.get("bg", Color(0.118, 0.122, 0.176))
+	var surface: Color = th.get("surface", bg.lerp(Color(0.16, 0.17, 0.23), 0.7))
+	var text_col: Color = th.get("text", Color(0.929, 0.902, 0.851))
 	var rad: int = int(th.get("corner_radius", 6))
 	var bw: int = int(th.get("border_width", 2))
-	
+	var is_dusk: bool = (str(Global.theme_id) == "warm_dusk")
+
 	if hero_card:
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = bg.lerp(Color(0.06, 0.08, 0.14), 0.5)
-		sb.border_width_left = bw
-		sb.border_width_top = bw
-		sb.border_width_right = bw
-		sb.border_width_bottom = bw
-		sb.border_color = pri
+		var base := ThemeKit.unwrap(hero_card.get_theme_stylebox("panel"))
+		var sb: StyleBoxFlat = (base.duplicate() as StyleBoxFlat) if base is StyleBoxFlat else StyleBoxFlat.new()
+		sb.bg_color = surface if is_dusk else bg.lerp(Color(0.06, 0.08, 0.14), 0.5)
+		sb.set_border_width_all(bw)
+		sb.border_color = acc if is_dusk else pri
 		sb.set_corner_radius_all(rad)
-		sb.shadow_color = Color(0, 0, 0, 0.85)
-		sb.shadow_size = 8
 		hero_card.add_theme_stylebox_override("panel", sb)
-	
+
 	if speech_speaker:
 		speech_speaker.add_theme_color_override("font_color", pri)
+	if speech_text:
+		speech_text.add_theme_color_override("font_color", text_col)
 	if mood_tag:
-		mood_tag.add_theme_color_override("font_color", pri)
-	
+		mood_tag.add_theme_color_override("font_color", acc if is_dusk else pri)
+
 	if hero_portin_btn:
-		var btn_sb := StyleBoxFlat.new()
-		btn_sb.bg_color = pri
-		btn_sb.border_width_left = bw
-		btn_sb.border_width_top = bw
-		btn_sb.border_width_right = bw
-		btn_sb.border_width_bottom = bw
-		btn_sb.border_color = Color.BLACK
-		btn_sb.set_corner_radius_all(rad)
-		btn_sb.shadow_color = Color(0, 0, 0, 0.8)
-		btn_sb.shadow_size = 5
-		btn_sb.shadow_offset = Vector2(3, 3)
-		hero_portin_btn.add_theme_stylebox_override("normal", btn_sb)
-		hero_portin_btn.add_theme_stylebox_override("hover", btn_sb)
-		hero_portin_btn.add_theme_stylebox_override("pressed", btn_sb)
-		hero_portin_btn.add_theme_stylebox_override("focus", btn_sb)
-		hero_portin_btn.add_theme_color_override("font_color", Color.BLACK)
-	
+		PulseUiKit.style_primary_cta(hero_portin_btn, pri)
+
 	if hero_hp_bar:
-		var fill_sb := StyleBoxFlat.new()
-		fill_sb.bg_color = pri
-		fill_sb.set_corner_radius_all(mini(rad, 2))
+		var base_hp := hero_hp_bar.get_theme_stylebox("fill")
+		var fill_sb: StyleBoxFlat = (base_hp.duplicate() as StyleBoxFlat) if base_hp is StyleBoxFlat else StyleBoxFlat.new()
+		fill_sb.bg_color = Color(0.28, 0.78, 0.64) if is_dusk else pri
+		fill_sb.set_corner_radius_all(mini(rad, 3))
 		hero_hp_bar.add_theme_stylebox_override("fill", fill_sb)
-	
+		var bg_hp := hero_hp_bar.get_theme_stylebox("background")
+		if bg_hp is StyleBoxFlat:
+			var tr_hp: StyleBoxFlat = (bg_hp as StyleBoxFlat).duplicate() as StyleBoxFlat
+			tr_hp.bg_color = Color(0.086, 0.094, 0.141, 0.96)
+			hero_hp_bar.add_theme_stylebox_override("background", tr_hp)
+
 	if hero_synapse_bar:
-		var syn_sb := StyleBoxFlat.new()
-		syn_sb.bg_color = acc
-		syn_sb.set_corner_radius_all(mini(rad, 2))
+		var base_syn := hero_synapse_bar.get_theme_stylebox("fill")
+		var syn_sb: StyleBoxFlat = (base_syn.duplicate() as StyleBoxFlat) if base_syn is StyleBoxFlat else StyleBoxFlat.new()
+		syn_sb.bg_color = pri if is_dusk else acc
+		syn_sb.set_corner_radius_all(mini(rad, 3))
 		hero_synapse_bar.add_theme_stylebox_override("fill", syn_sb)
-	
-	# 3 pet cluster buttons restyle
+		var bg_syn := hero_synapse_bar.get_theme_stylebox("background")
+		if bg_syn is StyleBoxFlat:
+			var tr_syn: StyleBoxFlat = (bg_syn as StyleBoxFlat).duplicate() as StyleBoxFlat
+			tr_syn.bg_color = Color(0.086, 0.094, 0.141, 0.96)
+			hero_synapse_bar.add_theme_stylebox_override("background", tr_syn)
+
 	for b in [pet_poke_btn, pet_snack_btn, pet_scan_btn]:
 		if b:
-			var bsb := StyleBoxFlat.new()
-			bsb.bg_color = bg.darkened(0.15)
-			bsb.border_width_left = bw
-			bsb.border_width_top = bw
-			bsb.border_width_right = bw
-			bsb.border_width_bottom = bw
-			bsb.border_color = pri.lerp(Color.WHITE, 0.2)
-			bsb.set_corner_radius_all(rad)
-			bsb.shadow_color = Color(0, 0, 0, 0.6)
-			bsb.shadow_size = 4
-			bsb.shadow_offset = Vector2(2, 2)
-			b.add_theme_stylebox_override("normal", bsb)
-			b.add_theme_stylebox_override("hover", bsb)
-			b.add_theme_stylebox_override("pressed", bsb)
-			b.add_theme_stylebox_override("focus", bsb)
-			b.add_theme_color_override("font_color", Color.WHITE)
+			b.custom_minimum_size.y = maxf(b.custom_minimum_size.y, 52.0)
+			PulseUiKit.style_secondary_btn(b, acc if is_dusk else pri)
+
+	if todo_sheet_panel:
+		var base_sh := ThemeKit.unwrap(todo_sheet_panel.get_theme_stylebox("panel"))
+		var sh_sb: StyleBoxFlat = (base_sh.duplicate() as StyleBoxFlat) if base_sh is StyleBoxFlat else StyleBoxFlat.new()
+		sh_sb.bg_color = surface if is_dusk else sh_sb.bg_color
+		sh_sb.border_color = pri
+		todo_sheet_panel.add_theme_stylebox_override("panel", sh_sb)
+	if todo_sheet_title:
+		todo_sheet_title.modulate = pri
 
 func refresh_all() -> void:
 	if hero_iris:
-		var _pt = AgentLookCompositor.compose_bust_portrait(Global.hero_look, "normal")
-		if _pt:
-			hero_iris.texture = _pt
+		hero_iris.set_active_agent("neutral", false)
 	_update_greeting()
+	if Global.get_ch1_stage() == "1.2_scan":
+		if speech_text:
+			speech_text.text = "\"External Net is blocked. Open TENSOR GRID and tap SCAN CORE! to sweep the app core.\""
+	else:
+		if Global.get_ch1_stage() == "1.3_loadout" and speech_text and (speech_text.text.strip_edges() == "" or "SCAN CORE" in speech_text.text):
+			speech_text.text = "\"App Core Worm cleared! Open AGENT > LOADOUTS to inspect Loadout #1.\""
+		elif Global.get_ch1_stage() == "1.4_levelup" and speech_text and (speech_text.text.strip_edges() == "" or "SCAN CORE" in speech_text.text or "LOADOUT" in speech_text.text):
+			speech_text.text = "\"Loadout #1 is clean! IRIS is tracing the gateway blockage — let's reach Level %d via Daily Quests and Deep Scan.\"" % Global.STORY_GATE_LEVEL
+		elif Global.get_ch1_stage() == "1.3_breach" and speech_text and (speech_text.text.strip_edges() == "" or "SCAN CORE" in speech_text.text or "LOADOUT" in speech_text.text):
+			speech_text.text = "\"Level %d reached! Spend our Upgrade Points in AGENT > STATS, then let's clear the gateway trials.\"" % Global.STORY_GATE_LEVEL
 	_update_hero_stats()
+	_refresh_snack_btn()
 	refresh_todo_list()
+
+func _refresh_snack_btn() -> void:
+	if not pet_snack_btn:
+		return
+	if Global.pet_hp >= Global.max_hp:
+		pet_snack_btn.text = "SNACK (FULL)"
+	elif Global.tokens < Global.SNACK_TOKEN_COST and not Global.can_afford_port_in():
+		pet_snack_btn.text = "REST (FREE)"
+	else:
+		pet_snack_btn.text = "SNACK (%d Tk)" % Global.SNACK_TOKEN_COST
+
+func _refresh_vitals_labels() -> void:
+	if hero_hp_val:
+		if not Global.can_afford_port_in():
+			hero_hp_val.text = "%d / %d  (LOW!)" % [Global.pet_hp, Global.max_hp]
+			hero_hp_val.modulate = Color(1.0, 0.45, 0.40)
+		else:
+			hero_hp_val.text = "%d / %d" % [Global.pet_hp, Global.max_hp]
+			hero_hp_val.modulate = Color.WHITE
+	if hero_synapse_val:
+		var s := int(Global.sync_rate)
+		var chg_cnt: int = int(Global.p2.get("charges", 1))
+		var chg_tag: String = " · ⚡%d/3" % chg_cnt
+		if Global.sync_rate >= 80.0:
+			hero_synapse_val.text = "%d%% (+15%%⚡)%s" % [s, chg_tag]
+			hero_synapse_val.modulate = Color(0.35, 1.0, 0.85)
+		elif Global.sync_rate < 50.0:
+			hero_synapse_val.text = "%d%% (-15%%▲)%s" % [s, chg_tag]
+			hero_synapse_val.modulate = Color(1.0, 0.72, 0.30)
+		else:
+			hero_synapse_val.text = "%d%%%s" % [s, chg_tag]
+			hero_synapse_val.modulate = Color.WHITE
 
 func _update_hero_stats() -> void:
 	if hero_hp_bar:
 		hero_hp_bar.max_value = Global.max_hp
-		hero_hp_bar.value = Global.hp
-	if hero_hp_val:
-		hero_hp_val.text = "%d / %d" % [Global.hp, Global.max_hp]
+		hero_hp_bar.value = Global.pet_hp
 	if hero_synapse_bar:
 		hero_synapse_bar.max_value = 100.0
 		hero_synapse_bar.value = Global.sync_rate
-	if hero_synapse_val:
-		hero_synapse_val.text = "%d%%" % int(Global.sync_rate)
+	_refresh_vitals_labels()
 
-func _on_stats_changed(hp_val: int, max_hp_val: int, _tokens: int, _exp_pts: int) -> void:
+func _on_pet_hp_changed(cur_pet_hp: int, max_val: int) -> void:
+	if hero_hp_bar:
+		hero_hp_bar.max_value = max_val
+		hero_hp_bar.value = cur_pet_hp
+	_refresh_vitals_labels()
+	_refresh_snack_btn()
+
+func _on_stats_changed(_hp_val: int, max_hp_val: int, _tokens: int, _exp_pts: int) -> void:
 	if hero_hp_bar:
 		hero_hp_bar.max_value = max_hp_val
-		hero_hp_bar.value = hp_val
-	if hero_hp_val:
-		hero_hp_val.text = "%d / %d" % [hp_val, max_hp_val]
+		hero_hp_bar.value = Global.pet_hp
+	_refresh_vitals_labels()
+	_refresh_snack_btn()
 
 func _update_greeting() -> void:
 	if speech_speaker:
 		var agent_txt = Global.shown_agent_name()
 		speech_speaker.text = "%s [AI COMPANION]" % agent_txt
+	if speech_text and (speech_text.text.strip_edges() == "" or "Compile Tensor Shaders" in speech_text.text):
+		var top_todo := ""
+		for td in Global.todos:
+			if td is Dictionary and not bool(td.get("done", false)):
+				top_todo = str(td.get("text", ""))
+				break
+		var cid := Global.get_character_id()
+		if top_todo != "":
+			match cid:
+				"irene":
+					speech_text.text = "\"Next up: '%s'. Don't keep me waiting, Operator.\"" % top_todo
+				"sera":
+					speech_text.text = "\"Priority objective: '%s'. Ready when you are.\"" % top_todo
+				"rook":
+					speech_text.text = "\"Top task on deck: '%s'. I've got your back.\"" % top_todo
+				_:
+					speech_text.text = "\"Operator, today's priority: '%s'. Shall we port in?\"" % top_todo
+		else:
+			match cid:
+				"irene":
+					speech_text.text = "\"Desk is clear, Operator. Ready to port in?\""
+				"sera":
+					speech_text.text = "\"All tasks accounted for. Shall we sweep the Grid?\""
+				"rook":
+					speech_text.text = "\"Sector desk is clear. Standing by for your order.\""
+				_:
+					speech_text.text = "\"All subroutines optimal. Operator, lead the way!\""
+
+func show_post_tutorial_greeting(play_audio: bool = true) -> void:
+	refresh_all()
+	var op := Global.shown_operator_name()
+	var cid := Global.get_character_id()
+	var line := ""
+	match cid:
+		"irene":
+			line = "\"Calibration Trojan cleared! Not bad, Operator %s—our sync is locked in. Ready to run the desk?\"" % op
+		"sera":
+			line = "\"Calibration complete, Operator %s. That Trojan didn't stand a chance. Where shall we move next?\"" % op
+		"rook":
+			line = "\"Shields held and Trojan cleared, Operator %s. Welcome to the desk—I've got your back.\"" % op
+		_:
+			line = "\"Calibration complete, Operator %s! Sector 01-04 Trojan cleared—welcome to your Cyber-PET desk!\"" % op
+	if speech_text:
+		speech_text.text = line
+	if mood_tag:
+		mood_tag.text = "• STATUS: CALIBRATED"
+	_happy_hop()
+	if play_audio:
+		SoundManager.play_agent_chirp()
 
 func _update_fuel(_val: float) -> void:
 	pass
@@ -316,28 +455,44 @@ func _update_charges(_charges: int) -> void:
 func _update_sync(sync: float) -> void:
 	if hero_synapse_bar:
 		hero_synapse_bar.value = sync
-	if hero_synapse_val:
-		hero_synapse_val.text = "%d%%" % int(sync)
+	_refresh_vitals_labels()
 
 func refresh_todo_list() -> void:
 	if not todo_container: return
-	_fill_todo_rows(todo_container, 3, 36)
+	todo_container.visible = _todo_unfolded
+	if _todo_unfolded:
+		_fill_todo_rows(todo_container, todo_empty_lbl, -1, 40)
+	var left_cnt: int = 0
+	for item in Global.todos:
+		if not item.get("done", false):
+			left_cnt += 1
+	for rem in Global.reminders:
+		if rem is Dictionary and not bool((rem as Dictionary).get("done", false)):
+			left_cnt += 1
 	if todo_open_btn:
-		todo_open_btn.text = "▸ OPEN FULL LIST (%d)" % Global.todos.size()
+		var arrow := "▴" if _todo_unfolded else "▾"
+		todo_open_btn.text = "◎ MISSIONS & TO-DOS (%d LEFT)  %s" % [left_cnt, arrow]
 	if sheet_list:
-		_fill_todo_rows(sheet_list, -1, 44)
+		_fill_todo_rows(sheet_list, sheet_empty_lbl, -1, 44)
 
-## Fills a list with task rows. limit < 0 means all rows.
-func _fill_todo_rows(target: VBoxContainer, limit: int, row_h: int) -> void:
+func _toggle_todo_unfold() -> void:
+	SoundManager.play_confirm()
+	_todo_unfolded = not _todo_unfolded
+	refresh_todo_list()
+
+## Fills a list with task rows plus active reminders. limit < 0 means all rows.
+func _fill_todo_rows(target: VBoxContainer, empty_lbl: Label, limit: int, row_h: int) -> void:
 	for child in target.get_children():
-		child.queue_free()
-	if Global.todos.is_empty():
-		var empty_lbl = Label.new()
-		empty_lbl.text = "All caught up! Tap + TO-DO to add a task."
-		empty_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		empty_lbl.modulate = Color(0.65, 0.75, 0.85)
-		empty_lbl.add_theme_font_size_override("font_size", 11)
-		target.add_child(empty_lbl)
+		if child != empty_lbl:
+			target.remove_child(child)
+			child.queue_free()
+	var active_rems: Array[int] = []
+	for ri in range(Global.reminders.size()):
+		if Global.reminders[ri] is Dictionary and not bool((Global.reminders[ri] as Dictionary).get("done", false)):
+			active_rems.append(ri)
+	if empty_lbl:
+		empty_lbl.visible = Global.todos.is_empty() and active_rems.is_empty()
+	if Global.todos.is_empty() and active_rems.is_empty():
 		return
 
 	# The first task that is not done is the "next" one: it gets an arrow and a bright colour.
@@ -349,51 +504,37 @@ func _fill_todo_rows(target: VBoxContainer, limit: int, row_h: int) -> void:
 
 	var shown: int = Global.todos.size() if limit < 0 else mini(limit, Global.todos.size())
 	for i in range(shown):
-		var idx: int = i
-		var item = Global.todos[idx]
-		var hbox = HBoxContainer.new()
-		hbox.custom_minimum_size = Vector2(0, row_h)
-		hbox.add_theme_constant_override("separation", 8)
+		var row: DeskTodoRowScript = TODO_ROW_SCENE.instantiate() as DeskTodoRowScript
+		target.add_child(row)
+		row.setup(Global.todos[i], i, i == next_idx, row_h)
+		row.toggled_item.connect(_on_todo_row_toggled)
 
-		var chk = CheckBox.new()
-		chk.button_pressed = item.get("done", false)
-		chk.toggled.connect(func(_pressed):
-			SoundManager.play_confirm()
-			Global.toggle_todo(idx)
-			refresh_all()
-		)
-		hbox.add_child(chk)
+	for rem_idx in active_rems:
+		var rdict: Dictionary = Global.reminders[rem_idx] as Dictionary
+		var due_str: String = str(rdict.get("due", ""))
+		var title_txt: String = str(rdict.get("title", rdict.get("text", "Reminder")))
+		var synth: Dictionary = {
+			"text": "[REMINDER%s] %s" % [(" · " + due_str) if due_str != "" else "", title_txt],
+			"done": false,
+			"weight": 2
+		}
+		var rrow: DeskTodoRowScript = TODO_ROW_SCENE.instantiate() as DeskTodoRowScript
+		target.add_child(rrow)
+		rrow.setup(synth, rem_idx, false, row_h)
+		rrow.toggled_item.connect(_on_reminder_row_toggled)
 
-		var lbl = Label.new()
-		lbl.text = item.get("text", "")
-		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		if item.get("done", false):
-			lbl.modulate = Color(0.66, 0.7, 0.76)
-		elif idx == next_idx:
-			lbl.text = "▶ " + lbl.text
-			lbl.modulate = Color(0.55, 0.95, 1.0)
-		else:
-			lbl.modulate = Color(0.9, 0.95, 1.0)
-		lbl.add_theme_font_size_override("font_size", 12)
-		hbox.add_child(lbl)
+func _on_todo_row_toggled(idx: int) -> void:
+	SoundManager.play_confirm()
+	Global.toggle_todo(idx)
+	_update_hero_stats()
 
-		var weight_badge = Label.new()
-		var w = item.get("weight", 2)
-		var w_str = "MED"
-		var w_col = Color(0.3, 0.8, 1.0)
-		if w >= 3:
-			w_str = "HIGH"
-			w_col = Color(1.0, 0.4, 0.4)
-		elif w <= 1:
-			w_str = "LOW"
-			w_col = Color(0.5, 0.7, 0.5)
-		weight_badge.text = "[%s]" % w_str
-		weight_badge.modulate = w_col
-		weight_badge.add_theme_font_size_override("font_size", 11)
-		hbox.add_child(weight_badge)
+func _on_reminder_row_toggled(rem_idx: int) -> void:
+	if rem_idx >= 0 and rem_idx < Global.reminders.size() and Global.reminders[rem_idx] is Dictionary:
+		SoundManager.play_confirm()
+		(Global.reminders[rem_idx] as Dictionary)["done"] = true
+		SaveManager.save_game()
+		refresh_todo_list()
 
-		target.add_child(hbox)
 func _on_add_todo_clicked() -> void:
 	if not add_modal: return
 	modal_mode = "todo"
@@ -452,110 +593,6 @@ func _on_modal_ok() -> void:
 
 func _on_modal_cancel() -> void:
 	if add_modal: add_modal.visible = false
-
-## Keeps the PET screen on one screen: a smaller hero, a short to-do list (top 3 tasks, no scrolling), and a button that opens the full list in a window.
-func _apply_pet_fit() -> void:
-	if hero_card:
-		hero_card.custom_minimum_size.y = 210.0
-	if hero_iris:
-		hero_iris.custom_minimum_size = Vector2(240, 190)
-	var _more := get_node_or_null("Scroll/Content/MoreCard")
-	if _more:
-		_more.visible = false   # CASE FILES lives in AGENT, DIALOGUE is the TALK tab: no duplicate card here
-	if settings_btn:
-		settings_btn.visible = false   # the dock SETTINGS tab does this
-	if port_in_btn:
-		port_in_btn.visible = false    # PORT IN // TENSOR ARENA above does this
-	if todo_container and todo_container.get_parent() and todo_open_btn == null:
-		var box: Node = todo_container.get_parent()
-		todo_open_btn = Button.new()
-		todo_open_btn.name = "OpenTodoListBtn"
-		todo_open_btn.custom_minimum_size = Vector2(0, 32)
-		todo_open_btn.add_theme_font_size_override("font_size", 11)
-		if Global.font_tech:
-			todo_open_btn.add_theme_font_override("font", Global.font_tech)
-		todo_open_btn.pressed.connect(_open_todo_sheet)
-		box.add_child(todo_open_btn)
-		box.move_child(todo_open_btn, todo_container.get_index() + 1)
-
-## Builds the full task-list window once. It sits above the PET page and below nothing else.
-func _build_todo_sheet() -> void:
-	todo_sheet = Control.new()
-	todo_sheet.name = "TodoSheet"
-	todo_sheet.visible = false
-	todo_sheet.mouse_filter = Control.MOUSE_FILTER_STOP
-	add_child(todo_sheet)
-	todo_sheet.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-
-	var dim := ColorRect.new()
-	dim.color = Color(0, 0, 0, 0.7)
-	dim.mouse_filter = Control.MOUSE_FILTER_STOP
-	todo_sheet.add_child(dim)
-	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-
-	var panel := PanelContainer.new()
-	todo_sheet.add_child(panel)
-	panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	panel.offset_left = 16.0
-	panel.offset_top = 90.0
-	panel.offset_right = -16.0
-	panel.offset_bottom = -100.0
-	var th: Dictionary = Global.get_current_theme()
-	var pri: Color = th.get("primary", Color(0.25, 0.9, 1.0))
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.04, 0.05, 0.08)
-	sb.border_width_left = 2
-	sb.border_width_top = 2
-	sb.border_width_right = 2
-	sb.border_width_bottom = 2
-	sb.border_color = pri
-	sb.set_corner_radius_all(6)
-	sb.content_margin_left = 12.0
-	sb.content_margin_right = 12.0
-	sb.content_margin_top = 10.0
-	sb.content_margin_bottom = 10.0
-	panel.add_theme_stylebox_override("panel", sb)
-
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 8)
-	panel.add_child(box)
-
-	var title := Label.new()
-	title.text = "TASK LIST"
-	title.modulate = pri
-	box.add_child(title)
-
-	var sc := ScrollContainer.new()
-	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	box.add_child(sc)
-	sheet_list = VBoxContainer.new()
-	sheet_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	sc.add_child(sheet_list)
-
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 6)
-	box.add_child(row)
-	var b_todo := Button.new()
-	b_todo.text = "+ TO-DO"
-	b_todo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	b_todo.pressed.connect(func(): _sheet_action(_on_add_todo_clicked))
-	row.add_child(b_todo)
-	var b_rem := Button.new()
-	b_rem.text = "+ REMIND"
-	b_rem.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	b_rem.pressed.connect(func(): _sheet_action(_on_add_remind_clicked))
-	row.add_child(b_rem)
-	var b_log := Button.new()
-	b_log.text = "LOG DAY"
-	b_log.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	b_log.pressed.connect(func(): _sheet_action(_on_log_day_clicked))
-	row.add_child(b_log)
-	var b_close := Button.new()
-	b_close.text = "CLOSE"
-	b_close.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	b_close.pressed.connect(func(): todo_sheet.visible = false)
-	row.add_child(b_close)
 
 func _open_todo_sheet() -> void:
 	if todo_sheet == null:

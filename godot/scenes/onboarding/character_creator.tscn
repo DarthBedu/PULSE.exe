@@ -1,15 +1,114 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene format=3 uid="uid://d1ikn1lf7kyya"]
 
-[ext_resource type="Script" path="res://scripts/onboarding/character_creator.gd" id="1_creator"]
-[ext_resource type="Texture2D" path="res://assets/sprites/agent/iris/iris_px_south.png" id="2_iris"]
-[ext_resource type="Texture2D" path="res://assets/sprites/binary_particle.png" id="3_binary"]
-[ext_resource type="Texture2D" path="res://assets/sprites/bn_assets.png" id="4_bn"]
+[ext_resource type="Script" uid="uid://ckkxlhab2ki7f" path="res://scripts/onboarding/character_creator.gd" id="1_creator"]
+[ext_resource type="Texture2D" uid="uid://doto86c2yeqex" path="res://assets/sprites/binary_particle.png" id="3_binary"]
+[ext_resource type="Texture2D" uid="uid://iv4jctuy11yi" path="res://assets/sprites/tensor_grid/enemy/bn_assets.png" id="4_bn"]
+[ext_resource type="Script" path="res://scripts/intro/intro_3d_stage.gd" id="5_stage3d"]
+[ext_resource type="Script" path="res://scripts/onboarding/prologue_env_fx.gd" id="6_envfx"]
+[ext_resource type="Shader" path="res://shaders/prologue_fx.gdshader" id="7_prologue_fx"]
+[ext_resource type="Shader" path="res://shaders/tech_womb_backdrop.gdshader" id="8_womb_bg"]
+[ext_resource type="Shader" path="res://shaders/tech_womb_beam.gdshader" id="9_womb_beam"]
+[ext_resource type="Shader" path="res://shaders/tech_womb_holopad.gdshader" id="10_womb_pad"]
+[ext_resource type="Shader" path="res://shaders/hologram_materialize.gdshader" id="11_holo_mat"]
+[ext_resource type="PackedScene" uid="uid://bwvmroxloebn6" path="res://scenes/character/character_portrait.tscn" id="12_portrait"]
+[ext_resource type="PackedScene" path="res://scenes/ui/components/modal_choice_pill.tscn" id="13_choice_pill"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_prologue_fx"]
+shader = ExtResource("7_prologue_fx")
+
+[sub_resource type="Gradient" id="Gradient_bottom_fade"]
+offsets = PackedFloat32Array(0, 0.45, 0.82, 1)
+colors = PackedColorArray(0.012, 0.02, 0.04, 0, 0.012, 0.02, 0.04, 0.45, 0.012, 0.02, 0.04, 0.94, 0.012, 0.02, 0.04, 1)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_bottom_fade"]
+gradient = SubResource("Gradient_bottom_fade")
+width = 4
+height = 128
+fill_from = Vector2(0.5, 0)
+fill_to = Vector2(0.5, 1)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_womb_backdrop"]
+shader = ExtResource("8_womb_bg")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_womb_beam"]
+shader = ExtResource("9_womb_beam")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_womb_holopad"]
+shader = ExtResource("10_womb_pad")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_stage_holo"]
+shader = ExtResource("11_holo_mat")
+
+[sub_resource type="Shader" id="Shader_alarm_vignette"]
+code = "shader_type canvas_item;
+render_mode unshaded;
+uniform float vignette_intensity : hint_range(0.0, 1.0) = 0.0;
+uniform float flash_intensity : hint_range(0.0, 1.0) = 0.0;
+uniform vec4 fx_color : source_color = vec4(1.0, 0.12, 0.22, 1.0);
+void fragment() {
+	float d = length((UV - vec2(0.5)) * vec2(1.15, 0.95));
+	float vig = smoothstep(0.32, 0.92, d) * vignette_intensity;
+	float a = clamp(max(vig * 0.72, flash_intensity), 0.0, 1.0);
+	COLOR = vec4(fx_color.rgb, a);
+}
+"
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_alarm_vignette"]
+shader = SubResource("Shader_alarm_vignette")
+shader_parameter/vignette_intensity = 0.0
+shader_parameter/flash_intensity = 0.0
+shader_parameter/fx_color = Color(1, 0.12, 0.22, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_dot"]
+bg_color = Color(0.4, 0.55, 0.7, 0.35)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_dialogue"]
+bg_color = Color(0.02, 0.05, 0.11, 0.96)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.2, 0.85, 1, 0.85)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+shadow_color = Color(0, 0.4, 0.7, 0.3)
+shadow_size = 14
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_portrait"]
+bg_color = Color(0.03, 0.09, 0.16, 0.92)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.3, 0.9, 1, 0.75)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_intermission"]
+bg_color = Color(0.18, 0.02, 0.04, 0.96)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.2, 0.35, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_trojan"]
 atlas = ExtResource("4_bn")
 region = Rect2(0, 0, 169, 128)
 
-[node name="CharacterCreator" type="Control"]
+[node name="CharacterCreator" type="Control" unique_id=179100411]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -18,7 +117,8 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_creator")
 
-[node name="Background" type="ColorRect" parent="."]
+[node name="Background" type="ColorRect" parent="." unique_id=1904423521]
+unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -27,7 +127,96 @@ grow_horizontal = 2
 grow_vertical = 2
 color = Color(0.012, 0.02, 0.04, 1)
 
-[node name="TechWomb" type="Control" parent="."]
+[node name="Stage3DContainer" type="SubViewportContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+offset_right = 480.0
+offset_bottom = 620.0
+mouse_filter = 2
+stretch = true
+
+[node name="Stage3DViewport" type="SubViewport" parent="Stage3DContainer"]
+unique_name_in_owner = true
+own_world_3d = true
+handle_input_locally = false
+size = Vector2i(480, 620)
+render_target_update_mode = 0
+
+[node name="Intro3DStage" type="Node3D" parent="Stage3DContainer/Stage3DViewport"]
+unique_name_in_owner = true
+script = ExtResource("5_stage3d")
+
+[node name="PrologueFrame" type="Control" parent="." unique_id=813281471]
+unique_name_in_owner = true
+visible = false
+clip_contents = true
+layout_mode = 0
+offset_right = 480.0
+offset_bottom = 560.0
+mouse_filter = 2
+
+[node name="PrologueMapPrev" type="TextureRect" parent="PrologueFrame"]
+unique_name_in_owner = true
+visible = false
+texture_filter = 1
+layout_mode = 0
+offset_right = 480.0
+offset_bottom = 560.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 6
+
+[node name="PrologueMap" type="TextureRect" parent="PrologueFrame" unique_id=813281472]
+unique_name_in_owner = true
+texture_filter = 1
+layout_mode = 0
+offset_right = 480.0
+offset_bottom = 560.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 6
+
+[node name="PrologueEnvFX" type="Control" parent="PrologueFrame"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_right = 480.0
+offset_bottom = 560.0
+mouse_filter = 2
+script = ExtResource("6_envfx")
+
+[node name="PrologueFX" type="ColorRect" parent="PrologueFrame"]
+unique_name_in_owner = true
+material = SubResource("ShaderMaterial_prologue_fx")
+layout_mode = 0
+offset_right = 480.0
+offset_bottom = 560.0
+mouse_filter = 2
+
+[node name="PrologueBottomFade" type="TextureRect" parent="PrologueFrame" unique_id=813281473]
+unique_name_in_owner = true
+layout_mode = 0
+offset_top = 360.0
+offset_right = 480.0
+offset_bottom = 560.0
+mouse_filter = 2
+texture = SubResource("GradientTexture2D_bottom_fade")
+expand_mode = 1
+
+[node name="PrologueDim" type="ColorRect" parent="." unique_id=1381668861]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+
+[node name="TechWomb" type="Control" parent="." unique_id=2105017800]
+unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -36,12 +225,24 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="BinaryParticles" type="CPUParticles2D" parent="TechWomb"]
-position = Vector2(206, 450)
+[node name="WombBackdrop" type="ColorRect" parent="TechWomb"]
+unique_name_in_owner = true
+material = SubResource("ShaderMaterial_womb_backdrop")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="BinaryParticles" type="CPUParticles2D" parent="TechWomb" unique_id=1275027344]
+unique_name_in_owner = true
+position = Vector2(240, 450)
 amount = 45
-lifetime = 3.5
-preprocess = 2.0
 texture = ExtResource("3_binary")
+lifetime = 3.5
+preprocess = 2.41
 emission_shape = 3
 emission_rect_extents = Vector2(180, 20)
 direction = Vector2(0, -1)
@@ -49,11 +250,12 @@ spread = 8.0
 gravity = Vector2(0, -35)
 initial_velocity_min = 20.0
 initial_velocity_max = 50.0
-scale_amount_min = 1.0
 scale_amount_max = 1.6
 color = Color(0.2, 0.9, 1, 0.7)
 
-[node name="Spotlight" type="ColorRect" parent="TechWomb"]
+[node name="Spotlight" type="ColorRect" parent="TechWomb" unique_id=1753665439]
+unique_name_in_owner = true
+material = SubResource("ShaderMaterial_womb_beam")
 layout_mode = 0
 offset_left = 90.0
 offset_top = 220.0
@@ -62,7 +264,9 @@ offset_bottom = 490.0
 mouse_filter = 2
 color = Color(0.06, 0.22, 0.38, 0.35)
 
-[node name="StasisBeam" type="ColorRect" parent="TechWomb"]
+[node name="StasisBeam" type="ColorRect" parent="TechWomb" unique_id=907895607]
+unique_name_in_owner = true
+material = SubResource("ShaderMaterial_womb_beam")
 layout_mode = 0
 offset_left = 165.0
 offset_top = 260.0
@@ -71,7 +275,9 @@ offset_bottom = 480.0
 mouse_filter = 2
 color = Color(0.08, 0.45, 0.75, 0.25)
 
-[node name="StasisFloor" type="ColorRect" parent="TechWomb"]
+[node name="StasisFloor" type="ColorRect" parent="TechWomb" unique_id=824293687]
+unique_name_in_owner = true
+material = SubResource("ShaderMaterial_womb_holopad")
 layout_mode = 0
 offset_left = 130.0
 offset_top = 476.0
@@ -80,7 +286,9 @@ offset_bottom = 480.0
 mouse_filter = 2
 color = Color(0.25, 0.85, 1, 0.8)
 
-[node name="FloorRings" type="ColorRect" parent="TechWomb"]
+[node name="FloorRings" type="ColorRect" parent="TechWomb" unique_id=190541034]
+unique_name_in_owner = true
+visible = false
 layout_mode = 0
 offset_left = 110.0
 offset_top = 480.0
@@ -89,104 +297,90 @@ offset_bottom = 482.0
 mouse_filter = 2
 color = Color(0.15, 0.5, 0.8, 0.5)
 
-[node name="StageSprite" type="Sprite2D" parent="TechWomb"]
-texture_filter = 0
-position = Vector2(240, 385)
+[node name="StageSprite" type="Sprite2D" parent="TechWomb" unique_id=1550318751]
+unique_name_in_owner = true
+material = SubResource("ShaderMaterial_stage_holo")
+position = Vector2(240, 328)
 scale = Vector2(2.5, 2.5)
-texture = ExtResource("2_iris")
 
-[node name="HeaderTag" type="Label" parent="."]
+[node name="AlarmVignette" type="ColorRect" parent="TechWomb"]
+unique_name_in_owner = true
+visible = false
+material = SubResource("ShaderMaterial_alarm_vignette")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="HeaderTag" type="Label" parent="." unique_id=2138704465]
+unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
-offset_top = 18.0
-offset_bottom = 38.0
+offset_left = 16.0
+offset_top = 10.0
+offset_right = -140.0
+offset_bottom = 62.0
 grow_horizontal = 2
-mouse_filter = 2
 theme_override_colors/font_color = Color(0.2, 0.85, 1, 0.9)
-theme_override_font_sizes/font_size = 11
+theme_override_font_sizes/font_size = 13
 text = "PULSE PROTOCOL // THE EMERGENCE"
-horizontal_alignment = 1
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
 
-[node name="CustomizationCard" type="PanelContainer" parent="."]
+[node name="PrologueDots" type="HBoxContainer" parent="."]
+unique_name_in_owner = true
 visible = false
-custom_minimum_size = Vector2(0, 248)
-layout_mode = 1
-anchors_preset = 12
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = 8.0
-offset_top = -532.0
-offset_right = -8.0
-offset_bottom = -284.0
-grow_horizontal = 2
-grow_vertical = 0
-
-[node name="Margin" type="MarginContainer" parent="CustomizationCard"]
-layout_mode = 2
-theme_override_constants/margin_left = 10
-theme_override_constants/margin_top = 8
-theme_override_constants/margin_right = 10
-theme_override_constants/margin_bottom = 8
-
-[node name="VBox" type="VBoxContainer" parent="CustomizationCard/Margin"]
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="CategoryTabs" type="HBoxContainer" parent="CustomizationCard/Margin/VBox"]
-visible = false
-custom_minimum_size = Vector2(0, 30)
-layout_mode = 2
-theme_override_constants/separation = 4
-
-[node name="TabGender" type="Button" parent="CustomizationCard/Margin/VBox/CategoryTabs"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 10
-text = "GENDER"
-
-[node name="TabFace" type="Button" parent="CustomizationCard/Margin/VBox/CategoryTabs"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 10
-text = "FACE"
-
-[node name="TabHair" type="Button" parent="CustomizationCard/Margin/VBox/CategoryTabs"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 10
-text = "HAIR"
-
-[node name="TabColor" type="Button" parent="CustomizationCard/Margin/VBox/CategoryTabs"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 10
-text = "COLOR"
-
-[node name="TabOutfit" type="Button" parent="CustomizationCard/Margin/VBox/CategoryTabs"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 10
-text = "OUTFIT"
-
-[node name="OptionsContainer" type="HFlowContainer" parent="CustomizationCard/Margin/VBox"]
-custom_minimum_size = Vector2(0, 48)
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_vertical = 3
-theme_override_constants/h_separation = 8
-theme_override_constants/v_separation = 8
+layout_mode = 0
+offset_top = 502.0
+offset_right = 480.0
+offset_bottom = 512.0
+mouse_filter = 2
+theme_override_constants/separation = 6
 alignment = 1
 
-[node name="ConfirmLookBtn" type="Button" parent="CustomizationCard/Margin/VBox"]
-custom_minimum_size = Vector2(0, 56)
+[node name="Dot0" type="Panel" parent="PrologueDots"]
+custom_minimum_size = Vector2(6, 6)
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_font_sizes/font_size = 14
-text = "CONFIRM LOOK & WAKE AGENT >>"
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_dot")
 
-[node name="DialogueBox" type="PanelContainer" parent="."]
+[node name="Dot1" type="Panel" parent="PrologueDots"]
+custom_minimum_size = Vector2(6, 6)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_dot")
+
+[node name="Dot2" type="Panel" parent="PrologueDots"]
+custom_minimum_size = Vector2(6, 6)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_dot")
+
+[node name="Dot3" type="Panel" parent="PrologueDots"]
+custom_minimum_size = Vector2(6, 6)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_dot")
+
+[node name="Dot4" type="Panel" parent="PrologueDots"]
+custom_minimum_size = Vector2(6, 6)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_dot")
+
+[node name="Dot5" type="Panel" parent="PrologueDots"]
+custom_minimum_size = Vector2(6, 6)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_dot")
+
+[node name="DialogueBox" type="PanelContainer" parent="." unique_id=1150680563]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 300)
 layout_mode = 1
 anchors_preset = 12
@@ -199,102 +393,130 @@ offset_right = -20.0
 offset_bottom = -36.0
 grow_horizontal = 2
 grow_vertical = 0
+theme_override_styles/panel = SubResource("StyleBoxFlat_dialogue")
 
-[node name="Margin" type="MarginContainer" parent="DialogueBox"]
+[node name="Margin" type="MarginContainer" parent="DialogueBox" unique_id=1847179001]
 layout_mode = 2
 theme_override_constants/margin_left = 14
 theme_override_constants/margin_top = 12
 theme_override_constants/margin_right = 14
 theme_override_constants/margin_bottom = 12
 
-[node name="VBox" type="VBoxContainer" parent="DialogueBox/Margin"]
+[node name="VBox" type="VBoxContainer" parent="DialogueBox/Margin" unique_id=249356277]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="SpeakerRow" type="HBoxContainer" parent="DialogueBox/Margin/VBox"]
+[node name="SpeakerRow" type="HBoxContainer" parent="DialogueBox/Margin/VBox" unique_id=197625403]
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="PortraitBox" type="PanelContainer" parent="DialogueBox/Margin/VBox/SpeakerRow"]
-custom_minimum_size = Vector2(50, 50)
+[node name="PortraitBox" type="PanelContainer" parent="DialogueBox/Margin/VBox/SpeakerRow" unique_id=1604165957]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(58, 58)
 layout_mode = 2
 mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_portrait")
 
-[node name="PortraitRect" type="TextureRect" parent="DialogueBox/Margin/VBox/SpeakerRow/PortraitBox"]
-texture_filter = 0
-custom_minimum_size = Vector2(46, 46)
+[node name="DialoguePortrait" parent="DialogueBox/Margin/VBox/SpeakerRow/PortraitBox" instance=ExtResource("12_portrait")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(52, 52)
 layout_mode = 2
-mouse_filter = 2
-expand_mode = 1
-stretch_mode = 5
+size_flags_horizontal = 4
+size_flags_vertical = 4
+character_id = "iris"
+emotion = "neutral"
+show_frame = false
 
-[node name="SpeakerInfo" type="VBoxContainer" parent="DialogueBox/Margin/VBox/SpeakerRow"]
+[node name="SpeakerInfo" type="VBoxContainer" parent="DialogueBox/Margin/VBox/SpeakerRow" unique_id=1594631418]
 layout_mode = 2
 size_flags_horizontal = 3
-alignment = 1
 theme_override_constants/separation = 2
+alignment = 1
 
-[node name="SpeakerName" type="Label" parent="DialogueBox/Margin/VBox/SpeakerRow/SpeakerInfo"]
+[node name="SpeakerName" type="Label" parent="DialogueBox/Margin/VBox/SpeakerRow/SpeakerInfo" unique_id=2101311605]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.85, 0.2, 1)
 theme_override_font_sizes/font_size = 15
 text = "IRIS"
 
-[node name="SpeakerRole" type="Label" parent="DialogueBox/Margin/VBox/SpeakerRow/SpeakerInfo"]
+[node name="SpeakerRole" type="Label" parent="DialogueBox/Margin/VBox/SpeakerRow/SpeakerInfo" unique_id=945799684]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.45, 0.75, 0.9, 1)
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 13
 text = "[1ST PULSE PERSONA]"
 
-[node name="HSeparator" type="HSeparator" parent="DialogueBox/Margin/VBox"]
+[node name="HSeparator" type="HSeparator" parent="DialogueBox/Margin/VBox" unique_id=454152630]
 layout_mode = 2
 
-[node name="DialogueText" type="RichTextLabel" parent="DialogueBox/Margin/VBox"]
+[node name="DialogueText" type="RichTextLabel" parent="DialogueBox/Margin/VBox" unique_id=71859624]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 72)
 layout_mode = 2
 size_flags_vertical = 3
 mouse_filter = 2
 theme_override_colors/default_color = Color(0.92, 0.96, 1, 1)
-theme_override_font_sizes/normal_font_size = 15
 theme_override_constants/line_separation = 4
+theme_override_font_sizes/normal_font_size = 15
 bbcode_enabled = true
-text = "Hello there..."
+text = ""
 scroll_active = false
 
-[node name="InputHBox" type="HBoxContainer" parent="DialogueBox/Margin/VBox"]
+[node name="InputHBox" type="HBoxContainer" parent="DialogueBox/Margin/VBox" unique_id=2138726745]
+unique_name_in_owner = true
 visible = false
 custom_minimum_size = Vector2(0, 52)
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="NameInput" type="LineEdit" parent="DialogueBox/Margin/VBox/InputHBox"]
+[node name="NameInput" type="LineEdit" parent="DialogueBox/Margin/VBox/InputHBox" unique_id=542426269]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 52)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 14
 placeholder_text = "Type name..."
+max_length = 16
+clear_button_enabled = true
 
-[node name="InputConfirmBtn" type="Button" parent="DialogueBox/Margin/VBox/InputHBox"]
+[node name="InputConfirmBtn" type="Button" parent="DialogueBox/Margin/VBox/InputHBox" unique_id=907539009]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(96, 52)
 layout_mode = 2
 theme_override_font_sizes/font_size = 14
 text = "CONFIRM"
 
-[node name="ChoiceContainer" type="HFlowContainer" parent="DialogueBox/Margin/VBox"]
+[node name="ChoiceContainer" type="HFlowContainer" parent="DialogueBox/Margin/VBox" unique_id=1598798328]
+unique_name_in_owner = true
 visible = false
 layout_mode = 2
 theme_override_constants/h_separation = 8
 theme_override_constants/v_separation = 6
 
-[node name="ActionPromptBtn" type="Button" parent="DialogueBox/Margin/VBox"]
+[node name="SampleChoice1" parent="DialogueBox/Margin/VBox/ChoiceContainer" instance=ExtResource("13_choice_pill")]
+layout_mode = 2
+text = "12 or under"
+
+[node name="SampleChoice2" parent="DialogueBox/Margin/VBox/ChoiceContainer" instance=ExtResource("13_choice_pill")]
+layout_mode = 2
+text = "13 - 17"
+
+[node name="SampleChoice3" parent="DialogueBox/Margin/VBox/ChoiceContainer" instance=ExtResource("13_choice_pill")]
+layout_mode = 2
+text = "18+"
+
+[node name="ActionPromptBtn" type="Button" parent="DialogueBox/Margin/VBox" unique_id=147950038]
+unique_name_in_owner = true
 visible = false
 custom_minimum_size = Vector2(0, 52)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.2, 0.9, 1, 1)
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 14
 text = "ASK AGENT"
 
-[node name="PortInActionBtn" type="Button" parent="DialogueBox/Margin/VBox"]
+[node name="PortInActionBtn" type="Button" parent="DialogueBox/Margin/VBox" unique_id=79508715]
+unique_name_in_owner = true
 visible = false
 custom_minimum_size = Vector2(0, 56)
 layout_mode = 2
@@ -302,42 +524,44 @@ theme_override_colors/font_color = Color(1, 0.85, 0.25, 1)
 theme_override_font_sizes/font_size = 14
 text = "ENTER TENSOR GRID TUTORIAL >>"
 
-[node name="FooterHBox" type="HBoxContainer" parent="DialogueBox/Margin/VBox"]
+[node name="FooterHBox" type="HBoxContainer" parent="DialogueBox/Margin/VBox" unique_id=1157127223]
 layout_mode = 2
 
-[node name="TapHint" type="Label" parent="DialogueBox/Margin/VBox/FooterHBox"]
+[node name="TapHint" type="Label" parent="DialogueBox/Margin/VBox/FooterHBox" unique_id=124628648]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.55, 0.85, 1, 1)
 theme_override_font_sizes/font_size = 13
-text = "Tap anywhere to continue..."
+text = "TAP TO CONTINUE  ▼"
 horizontal_alignment = 2
 
-[node name="IntermissionBanner" type="PanelContainer" parent="."]
+[node name="IntermissionBanner" type="PanelContainer" parent="." unique_id=687609208]
+unique_name_in_owner = true
 visible = false
 custom_minimum_size = Vector2(0, 80)
 layout_mode = 1
-anchors_preset = 14
-anchor_top = 0.5
+anchors_preset = 10
 anchor_right = 1.0
-anchor_bottom = 0.5
-offset_top = -40.0
-offset_bottom = 40.0
+offset_left = 16.0
+offset_top = 74.0
+offset_right = -16.0
+offset_bottom = 154.0
 grow_horizontal = 2
-grow_vertical = 2
 mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_intermission")
 
-[node name="Margin" type="MarginContainer" parent="IntermissionBanner"]
+[node name="Margin" type="MarginContainer" parent="IntermissionBanner" unique_id=1096173816]
 layout_mode = 2
 theme_override_constants/margin_left = 16
 theme_override_constants/margin_right = 16
 
-[node name="HBox" type="HBoxContainer" parent="IntermissionBanner/Margin"]
+[node name="HBox" type="HBoxContainer" parent="IntermissionBanner/Margin" unique_id=1875648149]
 layout_mode = 2
 theme_override_constants/separation = 12
 alignment = 1
 
-[node name="TrojanIcon" type="TextureRect" parent="IntermissionBanner/Margin/HBox"]
+[node name="TrojanIcon" type="TextureRect" parent="IntermissionBanner/Margin/HBox" unique_id=1016028350]
 texture_filter = 1
 custom_minimum_size = Vector2(56, 56)
 layout_mode = 2
@@ -346,35 +570,20 @@ texture = SubResource("AtlasTexture_trojan")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="VBox" type="VBoxContainer" parent="IntermissionBanner/Margin/HBox"]
+[node name="VBox" type="VBoxContainer" parent="IntermissionBanner/Margin/HBox" unique_id=948128905]
 layout_mode = 2
 size_flags_horizontal = 3
-alignment = 1
 theme_override_constants/separation = 2
+alignment = 1
 
-[node name="AlertTag" type="Label" parent="IntermissionBanner/Margin/HBox/VBox"]
+[node name="AlertTag" type="Label" parent="IntermissionBanner/Margin/HBox/VBox" unique_id=1421021136]
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.2, 0.3, 1)
 theme_override_font_sizes/font_size = 14
 text = "SECURITY BREACH // TROJAN DETECTED"
 
-[node name="AlertDesc" type="Label" parent="IntermissionBanner/Margin/HBox/VBox"]
+[node name="AlertDesc" type="Label" parent="IntermissionBanner/Margin/HBox/VBox" unique_id=1831953035]
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.8, 0.8, 0.9)
-theme_override_font_sizes/font_size = 11
-text = "Malware cluster is intercepting outside signals!"
-
-[node name="SkipButton" type="Button" parent="."]
-custom_minimum_size = Vector2(112, 52)
-layout_mode = 1
-anchors_preset = 1
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -128.0
-offset_top = 10.0
-offset_right = -16.0
-offset_bottom = 62.0
-grow_horizontal = 0
-theme_override_colors/font_color = Color(0.85, 0.95, 1, 1)
 theme_override_font_sizes/font_size = 14
-text = "SKIP SETUP"
+text = "Malware cluster is intercepting outside signals!"

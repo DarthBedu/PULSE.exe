@@ -1,7 +1,8 @@
-[gd_scene load_steps=12 format=3 uid="uid://cxp34j6r9m8f1"]
+[gd_scene format=3 uid="uid://cxp34j6r9m8f1"]
 
-[ext_resource type="Script" uid="uid://drj000f7u5b6k" path="res://scripts/ui/main_tab.gd" id="1_main"]
-[ext_resource type="Texture2D" uid="uid://df7hx8j2p4km1" path="res://assets/sprites/portrait/iris/iris_hero_cutin.tres" id="2_iris"]
+[ext_resource type="Script" path="res://scripts/ui/main_tab.gd" id="1_main"]
+[ext_resource type="PackedScene" uid="uid://bwvmroxloebn6" path="res://scenes/character/character_portrait.tscn" id="2_portrait"]
+[ext_resource type="PackedScene" path="res://scenes/ui/components/desk_todo_row.tscn" id="3_todo_row"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hero"]
 bg_color = Color(0.055, 0.075, 0.13, 0.98)
@@ -95,22 +96,6 @@ corner_radius_top_right = 2
 corner_radius_bottom_right = 2
 corner_radius_bottom_left = 2
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_task"]
-content_margin_left = 12.0
-content_margin_top = 10.0
-content_margin_right = 12.0
-content_margin_bottom = 10.0
-bg_color = Color(0.05, 0.065, 0.11, 0.95)
-border_width_left = 4
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.2, 0.85, 1, 1)
-corner_radius_top_left = 4
-corner_radius_top_right = 6
-corner_radius_bottom_right = 6
-corner_radius_bottom_left = 4
-
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_portin"]
 bg_color = Color(0.2, 0.85, 1, 1)
 border_width_left = 2
@@ -125,6 +110,37 @@ corner_radius_bottom_left = 6
 shadow_color = Color(0, 0, 0, 0.8)
 shadow_size = 5
 shadow_offset = Vector2(2, 3)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pet_btn"]
+bg_color = Color(0.034, 0.042, 0.068, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.4, 0.92, 1, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+shadow_color = Color(0, 0, 0, 0.6)
+shadow_size = 4
+shadow_offset = Vector2(2, 2)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_todo_sheet"]
+content_margin_left = 12.0
+content_margin_top = 10.0
+content_margin_right = 12.0
+content_margin_bottom = 10.0
+bg_color = Color(0.04, 0.05, 0.08, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.25, 0.9, 1, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
 
 [node name="MainTab" type="Control"]
 layout_mode = 3
@@ -154,7 +170,8 @@ size_flags_horizontal = 3
 theme_override_constants/separation = 10
 
 [node name="HeroCompanion" type="PanelContainer" parent="Scroll/Content"]
-custom_minimum_size = Vector2(0, 275)
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 210)
 layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_hero")
 
@@ -169,21 +186,23 @@ size_flags_vertical = 0
 theme_override_styles/panel = SubResource("StyleBoxFlat_mood")
 
 [node name="MoodTag" type="Label" parent="Scroll/Content/HeroCompanion/MoodTagPanel"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.2, 0.85, 1, 1)
-theme_override_font_sizes/font_size = 9
+theme_override_font_sizes/font_size = 13
 text = "• STATUS: CALM"
 
-[node name="HeroIris" type="TextureRect" parent="Scroll/Content/HeroCompanion"]
-custom_minimum_size = Vector2(240, 260)
+[node name="HeroIris" parent="Scroll/Content/HeroCompanion" instance=ExtResource("2_portrait")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(240, 190)
 layout_mode = 2
 size_flags_horizontal = 4
 size_flags_vertical = 8
-texture = ExtResource("2_iris")
-expand_mode = 1
-stretch_mode = 5
+character_id = "active"
+show_frame = false
 
 [node name="PokeBtn" type="Button" parent="Scroll/Content/HeroCompanion"]
+unique_name_in_owner = true
 layout_mode = 2
 mouse_default_cursor_shape = 2
 flat = true
@@ -198,15 +217,17 @@ layout_mode = 2
 theme_override_constants/separation = 2
 
 [node name="SpeakerLabel" type="Label" parent="Scroll/Content/HeroCompanion/SpeechCapsule/VBox"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.2, 0.85, 1, 1)
-theme_override_font_sizes/font_size = 9
+theme_override_font_sizes/font_size = 13
 text = "IRIS [AI COMPANION]"
 
 [node name="SpeechText" type="Label" parent="Scroll/Content/HeroCompanion/SpeechCapsule/VBox"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.9, 0.95, 1, 1)
-theme_override_font_sizes/font_size = 11
+theme_override_font_sizes/font_size = 15
 text = "\"Operator, today's priority: 'Compile Tensor Shaders'. Shall we port in?\""
 autowrap_mode = 3
 
@@ -216,22 +237,41 @@ layout_mode = 2
 theme_override_constants/separation = 6
 
 [node name="PetBtnPoke" type="Button" parent="Scroll/Content/PetCluster"]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 11
-text = "☺ POKE"
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 14
+theme_override_styles/normal = SubResource("StyleBoxFlat_pet_btn")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_pet_btn")
+theme_override_styles/hover = SubResource("StyleBoxFlat_pet_btn")
+theme_override_styles/focus = SubResource("StyleBoxFlat_pet_btn")
+text = "◎ POKE"
 
 [node name="PetBtnSnack" type="Button" parent="Scroll/Content/PetCluster"]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 11
-text = "♥ SNACK"
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 14
+theme_override_styles/normal = SubResource("StyleBoxFlat_pet_btn")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_pet_btn")
+theme_override_styles/hover = SubResource("StyleBoxFlat_pet_btn")
+theme_override_styles/focus = SubResource("StyleBoxFlat_pet_btn")
+text = "⊕ SNACK"
 
 [node name="PetBtnScan" type="Button" parent="Scroll/Content/PetCluster"]
+unique_name_in_owner = true
+visible = false
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 11
-text = "⚙ SCAN"
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 14
+theme_override_styles/normal = SubResource("StyleBoxFlat_pet_btn")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_pet_btn")
+theme_override_styles/hover = SubResource("StyleBoxFlat_pet_btn")
+theme_override_styles/focus = SubResource("StyleBoxFlat_pet_btn")
+text = "⌘ SCAN"
 
 [node name="StatusDossier" type="PanelContainer" parent="Scroll/Content"]
 layout_mode = 2
@@ -252,16 +292,18 @@ layout_mode = 2
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.7, 0.8, 0.9, 1)
-theme_override_font_sizes/font_size = 10
-text = "AGENT INTEGRITY (HP)"
+theme_override_font_sizes/font_size = 13
+text = "PET ENERGY (PORT-IN STAMINA)"
 
 [node name="HpVal" type="Label" parent="Scroll/Content/StatusDossier/VBox/HpRow/Meta"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.2, 0.95, 0.5, 1)
-theme_override_font_sizes/font_size = 10
+theme_override_font_sizes/font_size = 14
 text = "100 / 100"
 
 [node name="HpBar" type="ProgressBar" parent="Scroll/Content/StatusDossier/VBox/HpRow"]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 10)
 layout_mode = 2
 theme_override_styles/background = SubResource("StyleBoxFlat_track")
@@ -280,16 +322,18 @@ layout_mode = 2
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.7, 0.8, 0.9, 1)
-theme_override_font_sizes/font_size = 10
+theme_override_font_sizes/font_size = 13
 text = "SYNAPSE CHARGE"
 
 [node name="SynapseVal" type="Label" parent="Scroll/Content/StatusDossier/VBox/SynapseRow/Meta"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.2, 0.65, 1)
-theme_override_font_sizes/font_size = 10
+theme_override_font_sizes/font_size = 14
 text = "98%"
 
 [node name="SynapseBar" type="ProgressBar" parent="Scroll/Content/StatusDossier/VBox/SynapseRow"]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 10)
 layout_mode = 2
 theme_override_styles/background = SubResource("StyleBoxFlat_track")
@@ -298,10 +342,15 @@ value = 98.0
 show_percentage = false
 
 [node name="HeroPortInBtn" type="Button" parent="Scroll/Content"]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 52)
 layout_mode = 2
-theme_override_styles/normal = SubResource("StyleBoxFlat_portin")
+theme_override_colors/font_color = Color(0, 0, 0, 1)
 theme_override_font_sizes/font_size = 16
+theme_override_styles/normal = SubResource("StyleBoxFlat_portin")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_portin")
+theme_override_styles/hover = SubResource("StyleBoxFlat_portin")
+theme_override_styles/focus = SubResource("StyleBoxFlat_portin")
 text = "PORT IN // TENSOR ARENA →"
 
 [node name="TodayCard" type="PanelContainer" parent="Scroll/Content"]
@@ -315,12 +364,36 @@ theme_override_constants/separation = 8
 [node name="Title" type="Label" parent="Scroll/Content/TodayCard/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.2, 0.85, 1, 1)
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 14
 text = "AGENT TODAY // REAL-LIFE TASKS"
 
+[node name="OpenTodoListBtn" type="Button" parent="Scroll/Content/TodayCard/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "◎ DAILY QUESTS (0 LEFT)  ▾"
+
 [node name="TodoList" type="VBoxContainer" parent="Scroll/Content/TodayCard/VBox"]
+unique_name_in_owner = true
+visible = false
 layout_mode = 2
 theme_override_constants/separation = 6
+
+[node name="EmptyLabel" type="Label" parent="Scroll/Content/TodayCard/VBox/TodoList"]
+unique_name_in_owner = true
+visible = false
+modulate = Color(0.65, 0.75, 0.85, 1)
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "All caught up! Tap + TO-DO to add a task."
+autowrap_mode = 3
+
+[node name="SampleTodo1" parent="Scroll/Content/TodayCard/VBox/TodoList" instance=ExtResource("3_todo_row")]
+layout_mode = 2
+
+[node name="SampleTodo2" parent="Scroll/Content/TodayCard/VBox/TodoList" instance=ExtResource("3_todo_row")]
+layout_mode = 2
 
 [node name="ActionRow" type="HBoxContainer" parent="Scroll/Content/TodayCard/VBox"]
 custom_minimum_size = Vector2(0, 40)
@@ -328,24 +401,29 @@ layout_mode = 2
 theme_override_constants/separation = 6
 
 [node name="AddTodoBtn" type="Button" parent="Scroll/Content/TodayCard/VBox/ActionRow"]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 11
+theme_override_font_sizes/font_size = 14
 text = "+ TO-DO"
 
 [node name="AddRemindBtn" type="Button" parent="Scroll/Content/TodayCard/VBox/ActionRow"]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 11
+theme_override_font_sizes/font_size = 14
 text = "+ REMIND"
 
 [node name="LogDayBtn" type="Button" parent="Scroll/Content/TodayCard/VBox/ActionRow"]
+unique_name_in_owner = true
+visible = false
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 11
+theme_override_font_sizes/font_size = 14
 text = "LOG DAY"
 
 [node name="MoreCard" type="PanelContainer" parent="Scroll/Content"]
+visible = false
 layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_dossier")
 
@@ -356,34 +434,126 @@ theme_override_constants/v_separation = 6
 columns = 2
 
 [node name="CaseBtn" type="Button" parent="Scroll/Content/MoreCard/Grid"]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 38)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 11
-text = "📁 CASE FILES"
+theme_override_font_sizes/font_size = 14
+text = "≡ CASE FILES"
 
 [node name="SettingsBtn" type="Button" parent="Scroll/Content/MoreCard/Grid"]
+unique_name_in_owner = true
+visible = false
 custom_minimum_size = Vector2(0, 38)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 11
-text = "⚙ SETTINGS"
+theme_override_font_sizes/font_size = 14
+text = "⌘ SETTINGS"
 
 [node name="TourBtn" type="Button" parent="Scroll/Content/MoreCard/Grid"]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 38)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 11
-text = "💬 DIALOGUE"
+theme_override_font_sizes/font_size = 14
+text = "≡ DIALOGUE"
 
 [node name="PortInBtn" type="Button" parent="Scroll/Content/MoreCard/Grid"]
+unique_name_in_owner = true
+visible = false
 custom_minimum_size = Vector2(0, 38)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 11
+theme_override_font_sizes/font_size = 14
 text = "⚡ TENSOR ARENA"
 
+[node name="TodoSheet" type="Control" parent="."]
+unique_name_in_owner = true
+visible = false
+z_index = 40
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+
+[node name="Dim" type="ColorRect" parent="TodoSheet"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+color = Color(0, 0, 0, 0.7)
+
+[node name="Panel" type="PanelContainer" parent="TodoSheet"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = 90.0
+offset_right = -16.0
+offset_bottom = -100.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_todo_sheet")
+
+[node name="Box" type="VBoxContainer" parent="TodoSheet/Panel"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="SheetTitle" type="Label" parent="TodoSheet/Panel/Box"]
+unique_name_in_owner = true
+modulate = Color(0.25, 0.9, 1, 1)
+layout_mode = 2
+text = "TASK LIST"
+
+[node name="Scroll" type="ScrollContainer" parent="TodoSheet/Panel/Box"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="SheetList" type="VBoxContainer" parent="TodoSheet/Panel/Box/Scroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+
+[node name="SheetEmptyLabel" type="Label" parent="TodoSheet/Panel/Box/Scroll/SheetList"]
+unique_name_in_owner = true
+visible = false
+modulate = Color(0.65, 0.75, 0.85, 1)
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "All caught up! Tap + TO-DO to add a task."
+autowrap_mode = 3
+
+[node name="SampleSheetTodo" parent="TodoSheet/Panel/Box/Scroll/SheetList" instance=ExtResource("3_todo_row")]
+layout_mode = 2
+
+[node name="BtnRow" type="HBoxContainer" parent="TodoSheet/Panel/Box"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="SheetRemindBtn" type="Button" parent="TodoSheet/Panel/Box/BtnRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "+ REMIND"
+
+[node name="SheetCloseBtn" type="Button" parent="TodoSheet/Panel/Box/BtnRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "CLOSE"
+
 [node name="AddModal" type="Control" parent="."]
+unique_name_in_owner = true
 visible = false
 z_index = 50
 layout_mode = 1
@@ -403,6 +573,7 @@ grow_vertical = 2
 color = Color(0, 0, 0, 0.75)
 
 [node name="CenterContainer" type="CenterContainer" parent="AddModal"]
+unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -419,15 +590,17 @@ layout_mode = 2
 theme_override_constants/separation = 10
 
 [node name="Title" type="Label" parent="AddModal/CenterContainer/PanelContainer/Box"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.2, 0.85, 1, 1)
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 14
 text = "+ ADD NEW TO-DO"
 
 [node name="LineEdit" type="LineEdit" parent="AddModal/CenterContainer/PanelContainer/Box"]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 15
 placeholder_text = "What needs doing today?"
 
 [node name="BtnRow" type="HBoxContainer" parent="AddModal/CenterContainer/PanelContainer/Box"]
@@ -436,13 +609,15 @@ layout_mode = 2
 theme_override_constants/separation = 8
 
 [node name="CancelBtn" type="Button" parent="AddModal/CenterContainer/PanelContainer/Box/BtnRow"]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 11
+theme_override_font_sizes/font_size = 14
 text = "CANCEL"
 
 [node name="OkBtn" type="Button" parent="AddModal/CenterContainer/PanelContainer/Box/BtnRow"]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 11
+theme_override_font_sizes/font_size = 14
 text = "CONFIRM"

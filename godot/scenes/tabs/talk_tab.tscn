@@ -1,11 +1,32 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/talk_tab.gd" id="1_talk"]
+[ext_resource type="PackedScene" uid="uid://bwvmroxloebn6" path="res://scenes/character/character_portrait.tscn" id="2_portrait"]
+[ext_resource type="PackedScene" path="res://scenes/ui/components/desk_chat_bubble.tscn" id="3_bubble"]
+[ext_resource type="PackedScene" path="res://scenes/ui/components/desk_quick_chip.tscn" id="4_chip"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_header"]
 bg_color = Color(0.05, 0.07, 0.14, 0.95)
 border_width_bottom = 1
 border_color = Color(0.15, 0.35, 0.65, 0.8)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_portrait_frame"]
+content_margin_left = 4.0
+content_margin_top = 4.0
+content_margin_right = 4.0
+content_margin_bottom = 4.0
+bg_color = Color(0.03, 0.05, 0.1, 0.96)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.25, 0.85, 1, 0.9)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+shadow_color = Color(0.25, 0.85, 1, 0.28)
+shadow_size = 6
 
 [node name="TalkTab" type="Control"]
 layout_mode = 3
@@ -17,6 +38,7 @@ grow_vertical = 2
 script = ExtResource("1_talk")
 
 [node name="VBox" type="VBoxContainer" parent="."]
+unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -30,6 +52,7 @@ grow_vertical = 2
 theme_override_constants/separation = 6
 
 [node name="TopSection" type="PanelContainer" parent="VBox"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_header")
 
@@ -49,63 +72,102 @@ layout_mode = 2
 theme_override_constants/separation = 8
 
 [node name="NameLabel" type="Label" parent="VBox/TopSection/Margin/HeaderVBox/TitleBar"]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.2, 0.85, 1, 1)
-theme_override_font_sizes/font_size = 12
-text = "Nova"
+theme_override_font_sizes/font_size = 14
+text = "Irene"
+clip_text = true
+text_overrun_behavior = 3
 
 [node name="StatusLabel" type="Label" parent="VBox/TopSection/Margin/HeaderVBox/TitleBar"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.3, 0.9, 0.6, 1)
-theme_override_font_sizes/font_size = 10
+theme_override_font_sizes/font_size = 13
 text = "SYNC: 98.4% // ACTIVE"
+clip_text = true
+text_overrun_behavior = 3
 
 [node name="CollapseBtn" type="Button" parent="VBox/TopSection/Margin/HeaderVBox/TitleBar"]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(44, 36)
 layout_mode = 2
 size_flags_vertical = 4
-theme_override_font_sizes/font_size = 11
+theme_override_font_sizes/font_size = 14
 text = "▲"
 
-[node name="DetailsRow" type="HBoxContainer" parent="VBox/TopSection/Margin/HeaderVBox"]
+[node name="DetailsRow" type="VBoxContainer" parent="VBox/TopSection/Margin/HeaderVBox"]
+unique_name_in_owner = true
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 6
 
-[node name="PortraitRect" type="TextureRect" parent="VBox/TopSection/Margin/HeaderVBox/DetailsRow"]
-texture_filter = 1
-custom_minimum_size = Vector2(68, 68)
+[node name="PortraitFrame" type="PanelContainer" parent="VBox/TopSection/Margin/HeaderVBox/DetailsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(144, 144)
 layout_mode = 2
-expand_mode = 1
-stretch_mode = 5
+size_flags_horizontal = 4
+theme_override_styles/panel = SubResource("StyleBoxFlat_portrait_frame")
+
+[node name="AgentPortrait" parent="VBox/TopSection/Margin/HeaderVBox/DetailsRow/PortraitFrame" instance=ExtResource("2_portrait")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(136, 136)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+character_id = "active"
+show_frame = false
+play_chirp = true
 
 [node name="TipLabel" type="Label" parent="VBox/TopSection/Margin/HeaderVBox/DetailsRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.65, 0.7, 0.8, 1)
-theme_override_font_sizes/font_size = 10
+theme_override_font_sizes/font_size = 13
 text = "Commands: 'todo: ...', 'remind: ...', 'news', 'note: ...'"
+horizontal_alignment = 1
 vertical_alignment = 1
 autowrap_mode = 3
 
 [node name="ChatScroll" type="ScrollContainer" parent="VBox"]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
 
 [node name="ChatContainer" type="VBoxContainer" parent="VBox/ChatScroll"]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 6
 
+[node name="SampleAgentMsg" parent="VBox/ChatScroll/ChatContainer" instance=ExtResource("3_bubble")]
+layout_mode = 2
+
+[node name="SampleUserMsg" parent="VBox/ChatScroll/ChatContainer" instance=ExtResource("3_bubble")]
+layout_mode = 2
+
 [node name="ChipsScroll" type="ScrollContainer" parent="VBox"]
-custom_minimum_size = Vector2(0, 44)
+custom_minimum_size = Vector2(0, 62)
 layout_mode = 2
 vertical_scroll_mode = 0
 
 [node name="ChipsRow" type="HBoxContainer" parent="VBox/ChipsScroll"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 6
+
+[node name="SampleChip1" parent="VBox/ChipsScroll/ChipsRow" instance=ExtResource("4_chip")]
+layout_mode = 2
+
+[node name="SampleChip2" parent="VBox/ChipsScroll/ChipsRow" instance=ExtResource("4_chip")]
+layout_mode = 2
+text = "+ Remind"
+
+[node name="SampleChip3" parent="VBox/ChipsScroll/ChipsRow" instance=ExtResource("4_chip")]
+layout_mode = 2
+text = "Status"
 
 [node name="InputRow" type="HBoxContainer" parent="VBox"]
 custom_minimum_size = Vector2(0, 46)
@@ -113,13 +175,15 @@ layout_mode = 2
 theme_override_constants/separation = 6
 
 [node name="LineEdit" type="LineEdit" parent="VBox/InputRow"]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 15
 placeholder_text = "Message your agent..."
 
 [node name="SendBtn" type="Button" parent="VBox/InputRow"]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(72, 44)
 layout_mode = 2
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 14
 text = "SEND"

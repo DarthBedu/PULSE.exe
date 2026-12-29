@@ -1,0 +1,64 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/chip_pick_grid.gd" id="1_grid"]
+[ext_resource type="PackedScene" path="res://scenes/ui/components/battle_chip_pick_card.tscn" id="2_card"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_detail"]
+content_margin_left = 8.0
+content_margin_top = 8.0
+content_margin_right = 8.0
+content_margin_bottom = 8.0
+bg_color = Color(0.03, 0.06, 0.13, 0.96)
+border_width_left = 4
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.25, 0.8, 1, 0.85)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[node name="ChipPickGrid" type="VBoxContainer"]
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+script = ExtResource("1_grid")
+
+[node name="PickGrid" type="GridContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 6
+columns = 2
+
+[node name="SampleCard1" parent="PickGrid" instance=ExtResource("2_card")]
+layout_mode = 2
+
+[node name="SampleCard2" parent="PickGrid" instance=ExtResource("2_card")]
+layout_mode = 2
+
+[node name="ChipDetailPanel" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_detail")
+
+[node name="DetailVBox" type="VBoxContainer" parent="ChipDetailPanel"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="DetailTitle" type="Label" parent="ChipDetailPanel/DetailVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.92, 0.35, 1)
+theme_override_font_sizes/font_size = 14
+text = "CANNON (CNN)  [STRIKE]  •  40 DMG"
+
+[node name="DetailBody" type="Label" parent="ChipDetailPanel/DetailVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.84, 0.92, 0.98, 1)
+theme_override_font_sizes/font_size = 13
+text = "Fires a fast cannon shot down the lane."
+autowrap_mode = 3

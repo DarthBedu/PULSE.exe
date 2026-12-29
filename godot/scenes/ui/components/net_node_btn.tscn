@@ -1,0 +1,78 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/components/net_node_btn.gd" id="1_node"]
+[ext_resource type="FontFile" path="res://assets/fonts/JetBrainsMono-Bold.ttf" id="2_font_mono"]
+[ext_resource type="FontFile" path="res://assets/fonts/Barlow-Medium.ttf" id="3_font_body"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_node"]
+bg_color = Color(0.102, 0.106, 0.153, 0.96)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.85, 0.58, 0.22, 0.92)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+shadow_color = Color(0.05, 0.04, 0.08, 0.45)
+shadow_size = 8
+
+[node name="NetNodeBtn" type="Button"]
+custom_minimum_size = Vector2(144, 96)
+offset_right = 144.0
+offset_bottom = 96.0
+focus_mode = 0
+theme_override_styles/normal = SubResource("StyleBoxFlat_node")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_node")
+theme_override_styles/hover = SubResource("StyleBoxFlat_node")
+theme_override_styles/focus = SubResource("StyleBoxFlat_node")
+script = ExtResource("1_node")
+
+[node name="Margin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 8
+
+[node name="VBox" type="VBoxContainer" parent="Margin"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 3
+alignment = 1
+
+[node name="BadgeLbl" type="Label" parent="Margin/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.82, 0.47, 1)
+theme_override_fonts/font = ExtResource("2_font_mono")
+theme_override_font_sizes/font_size = 13
+text = "NET 2.0"
+horizontal_alignment = 1
+
+[node name="TitleLbl" type="Label" parent="Margin/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.98, 1, 1)
+theme_override_fonts/font = ExtResource("2_font_mono")
+theme_override_font_sizes/font_size = 14
+text = "HOME BASE"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="SubLbl" type="Label" parent="Margin/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.76, 0.74, 0.8, 1)
+theme_override_fonts/font = ExtResource("3_font_body")
+theme_override_font_sizes/font_size = 13
+text = "SHOP • TASKS"
+horizontal_alignment = 1
+autowrap_mode = 3

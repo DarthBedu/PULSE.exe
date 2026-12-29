@@ -1,0 +1,159 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/ability_demo_panel.gd" id="1_demo"]
+[ext_resource type="FontFile" path="res://assets/fonts/Barlow-Medium.ttf" id="2_font_tech"]
+[ext_resource type="FontFile" path="res://assets/fonts/JetBrainsMono-Bold.ttf" id="3_font_mono"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_frame"]
+content_margin_left = 4.0
+content_margin_top = 4.0
+content_margin_right = 4.0
+content_margin_bottom = 4.0
+bg_color = Color(0.03, 0.05, 0.11, 0.98)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.25, 0.75, 1, 0.75)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_btn_on"]
+bg_color = Color(1, 0.619608, 0.239216, 0.25)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.619608, 0.239216, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_btn_off"]
+bg_color = Color(0.06, 0.09, 0.16, 0.9)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.24, 0.34, 0.48, 0.7)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_card"]
+content_margin_left = 10.0
+content_margin_top = 10.0
+content_margin_right = 10.0
+content_margin_bottom = 10.0
+bg_color = Color(0.05, 0.08, 0.16, 0.95)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.2, 0.45, 0.75, 0.65)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[node name="AbilityDemoPanel" type="VBoxContainer"]
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+script = ExtResource("1_demo")
+
+[node name="Header" type="Label" parent="."]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.85, 0.94, 1, 1)
+theme_override_fonts/font = ExtResource("2_font_tech")
+theme_override_font_sizes/font_size = 14
+text = "ABILITY GUIDE & LIVE DEMO"
+
+[node name="Frame" type="PanelContainer" parent="."]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_frame")
+
+[node name="DemoStage" type="Control" parent="Frame"]
+unique_name_in_owner = true
+clip_contents = true
+custom_minimum_size = Vector2(0, 156)
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="ModeRow" type="HBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="StandardBtn" type="Button" parent="ModeRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_fonts/font = ExtResource("2_font_tech")
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn_on")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_btn_on")
+theme_override_styles/hover = SubResource("StyleBoxFlat_btn_on")
+text = "STANDARD"
+
+[node name="ChargedBtn" type="Button" parent="ModeRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.75, 0.82, 0.9, 1)
+theme_override_fonts/font = ExtResource("2_font_tech")
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn_off")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_btn_off")
+theme_override_styles/hover = SubResource("StyleBoxFlat_btn_off")
+text = "CHARGED"
+
+[node name="PassiveBtn" type="Button" parent="ModeRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.75, 0.82, 0.9, 1)
+theme_override_fonts/font = ExtResource("2_font_tech")
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn_off")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_btn_off")
+theme_override_styles/hover = SubResource("StyleBoxFlat_btn_off")
+text = "PASSIVE"
+
+[node name="DescCard" type="PanelContainer" parent="."]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_card")
+
+[node name="VBox" type="VBoxContainer" parent="DescCard"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="TitleLbl" type="Label" parent="DescCard/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.619608, 0.239216, 1)
+theme_override_fonts/font = ExtResource("2_font_tech")
+theme_override_font_sizes/font_size = 16
+text = "QUICKSHOT (4-BURST)"
+
+[node name="TagLbl" type="Label" parent="DescCard/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.55, 0.88, 1, 1)
+theme_override_fonts/font = ExtResource("3_font_mono")
+theme_override_font_sizes/font_size = 12
+text = "BASIC  •  SETUP & CHARGE"
+
+[node name="DescLbl" type="Label" parent="DescCard/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.88, 0.92, 0.98, 1)
+theme_override_font_sizes/font_size = 13
+text = "Fires 4 rapid SMG rounds down your lane for light chip damage. Landing all 4 hits builds +20% Charge fast."
+autowrap_mode = 3

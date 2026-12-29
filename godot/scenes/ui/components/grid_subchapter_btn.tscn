@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/components/grid_subchapter_btn.gd" id="1_sub_btn"]
+
+[node name="GridSubchapterBtn" type="Button"]
+custom_minimum_size = Vector2(0, 42)
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 13
+text = "▶ 1.1"
+clip_text = true
+script = ExtResource("1_sub_btn")

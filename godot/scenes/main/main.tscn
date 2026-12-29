@@ -1,13 +1,13 @@
 [gd_scene format=3 uid="uid://biurniaqx5hg0"]
 
 [ext_resource type="Script" uid="uid://b75n6jhurxvs8" path="res://scripts/core/main_controller.gd" id="1_main"]
-[ext_resource type="PackedScene" path="res://scenes/ui/top_nav_bar.tscn" id="2_navbar"]
-[ext_resource type="PackedScene" path="res://scenes/tabs/main_tab.tscn" id="3_main_tab"]
+[ext_resource type="PackedScene" uid="uid://df5u8x7g6n1j2" path="res://scenes/ui/top_nav_bar.tscn" id="2_navbar"]
+[ext_resource type="PackedScene" uid="uid://cxp34j6sam8f1" path="res://scenes/tabs/main_tab.tscn" id="3_main_tab"]
 [ext_resource type="PackedScene" path="res://scenes/tabs/talk_tab.tscn" id="4_talk_tab"]
 [ext_resource type="PackedScene" path="res://scenes/tabs/tensor_grid_hub.tscn" id="5_grid_tab"]
-[ext_resource type="PackedScene" path="res://scenes/tabs/shop_tab.tscn" id="6_shop_tab"]
 [ext_resource type="PackedScene" path="res://scenes/tabs/agent_tab.tscn" id="7_agent_tab"]
-[ext_resource type="PackedScene" path="res://scenes/battle/battle_hud.tscn" id="8_battle_hud"]
+[ext_resource type="PackedScene" uid="uid://b6bs1bdb81iyn" path="res://scenes/tabs/net.tscn" id="7_m4h2d"]
+[ext_resource type="PackedScene" uid="uid://b4mjj4hj0t44j" path="res://scenes/battle/battle_hud.tscn" id="8_battle_hud"]
 [ext_resource type="PackedScene" path="res://scenes/battle/order_drawer.tscn" id="9_order_drawer"]
 [ext_resource type="PackedScene" path="res://scenes/sector/sector_nav.tscn" id="10_sec"]
 [ext_resource type="PackedScene" path="res://scenes/case_file/case_file_overlay.tscn" id="11_case"]
@@ -15,7 +15,7 @@
 [ext_resource type="PackedScene" path="res://scenes/settings/settings_modal.tscn" id="13_settings"]
 [ext_resource type="PackedScene" path="res://scenes/encounter/encounter_alert.tscn" id="14_enc_alert"]
 [ext_resource type="PackedScene" path="res://scenes/battle/victory_banner.tscn" id="15_banner"]
-[ext_resource type="PackedScene" path="res://scenes/onboarding/character_creator.tscn" id="17_creator"]
+[ext_resource type="PackedScene" uid="uid://d1ikn1lf7kyya" path="res://scenes/onboarding/character_creator.tscn" id="17_creator"]
 [ext_resource type="PackedScene" path="res://scenes/battle/ready_staging_modal.tscn" id="18_ready"]
 [ext_resource type="PackedScene" path="res://scenes/battle/port_in_overlay.tscn" id="19_port_in"]
 [ext_resource type="PackedScene" path="res://scenes/core/debug_overlay.tscn" id="20_dbg"]
@@ -32,7 +32,7 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_main")
 
-[node name="AppBackground" type="ColorRect" parent="."]
+[node name="AppBackground" type="ColorRect" parent="." unique_id=1677574850]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -42,7 +42,7 @@ grow_vertical = 2
 mouse_filter = 2
 color = Color(0.016, 0.024, 0.055, 1)
 
-[node name="ShellVBox" type="VBoxContainer" parent="."]
+[node name="ShellVBox" type="VBoxContainer" parent="." unique_id=1636290418]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -52,16 +52,13 @@ grow_vertical = 2
 theme_override_constants/separation = 0
 
 [node name="TopNavBar" parent="ShellVBox" unique_id=1654299692 instance=ExtResource("2_navbar")]
-visible = false
 layout_mode = 2
 
 [node name="TabViews" type="Control" parent="ShellVBox" unique_id=128714207]
-visible = false
 layout_mode = 2
 size_flags_vertical = 3
 
 [node name="MainTab" parent="ShellVBox/TabViews" unique_id=1817814282 instance=ExtResource("3_main_tab")]
-visible = false
 layout_mode = 1
 
 [node name="TalkTab" parent="ShellVBox/TabViews" unique_id=488545971 instance=ExtResource("4_talk_tab")]
@@ -72,11 +69,11 @@ layout_mode = 1
 visible = false
 layout_mode = 1
 
-[node name="ShopTab" parent="ShellVBox/TabViews" unique_id=1459752215 instance=ExtResource("6_shop_tab")]
+[node name="AgentTab" parent="ShellVBox/TabViews" unique_id=1651933719 instance=ExtResource("7_agent_tab")]
 visible = false
 layout_mode = 1
 
-[node name="AgentTab" parent="ShellVBox/TabViews" unique_id=1651933719 instance=ExtResource("7_agent_tab")]
+[node name="net" parent="ShellVBox/TabViews" unique_id=527376057 instance=ExtResource("7_m4h2d")]
 visible = false
 layout_mode = 1
 
@@ -128,8 +125,6 @@ visible = false
 layout_mode = 1
 
 [node name="DebugOverlay" parent="." unique_id=1159716341 instance=ExtResource("20_dbg")]
-visible = false
 
 [node name="ThemeDrawer" parent="." unique_id=2081726354 instance=ExtResource("23_drawer")]
-visible = false
 layout_mode = 1

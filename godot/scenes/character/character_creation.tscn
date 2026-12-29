@@ -1,8 +1,70 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/character/character_creation.gd" id="1_agent_creator"]
 [ext_resource type="Texture2D" path="res://assets/sprites/binary_particle.png" id="2_binary"]
-[ext_resource type="Texture2D" path="res://assets/sprites/creator/p_body_base.png" id="3_body"]
+[ext_resource type="Script" path="res://scripts/character/agent_specialty_demo.gd" id="3_demo"]
+[ext_resource type="Script" path="res://scripts/intro/intro_3d_stage.gd" id="4_stage3d"]
+[ext_resource type="PackedScene" uid="uid://bwvmroxloebn6" path="res://scenes/character/character_portrait.tscn" id="5_portrait"]
+[ext_resource type="PackedScene" path="res://scenes/ui/components/modal_roster_button.tscn" id="6_roster_btn"]
+
+[sub_resource type="Shader" id="Shader_beam"]
+code = "shader_type canvas_item;
+void fragment() {
+	float hx = smoothstep(0.0, 0.28, UV.x) * smoothstep(1.0, 0.72, UV.x);
+	float vy = smoothstep(0.0, 0.25, UV.y) * smoothstep(1.0, 0.88, UV.y);
+	COLOR = vec4(COLOR.rgb, COLOR.a * hx * vy);
+}
+"
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_beam"]
+shader = SubResource("Shader_beam")
+
+[sub_resource type="Shader" id="Shader_floor"]
+code = "shader_type canvas_item;
+void fragment() {
+	float hx = smoothstep(0.0, 0.18, UV.x) * smoothstep(1.0, 0.82, UV.x);
+	COLOR = vec4(COLOR.rgb, COLOR.a * hx);
+}
+"
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_floor"]
+shader = SubResource("Shader_floor")
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_card"]
+bg_color = Color(0.04, 0.06, 0.11, 0.96)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.2, 0.8, 1, 0.65)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_portrait_frame"]
+bg_color = Color(0.05, 0.09, 0.16, 0.95)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.25, 0.85, 1, 0.85)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_confirm"]
+bg_color = Color(0.08, 0.38, 0.52, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.3, 0.95, 1, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
 
 [node name="CharacterCreation" type="Control"]
 layout_mode = 3
@@ -22,7 +84,28 @@ grow_horizontal = 2
 grow_vertical = 2
 color = Color(0.012, 0.02, 0.04, 0.98)
 
+[node name="Stage3DContainer" type="SubViewportContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_right = 480.0
+offset_bottom = 580.0
+mouse_filter = 2
+stretch = true
+
+[node name="Stage3DViewport" type="SubViewport" parent="Stage3DContainer"]
+unique_name_in_owner = true
+own_world_3d = true
+handle_input_locally = false
+size = Vector2i(480, 580)
+render_target_update_mode = 0
+
+[node name="Intro3DStage" type="Node3D" parent="Stage3DContainer/Stage3DViewport"]
+unique_name_in_owner = true
+script = ExtResource("4_stage3d")
+
 [node name="TechWomb" type="Control" parent="."]
+unique_name_in_owner = true
+visible = false
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -31,11 +114,12 @@ grow_horizontal = 2
 grow_vertical = 2
 
 [node name="BinaryParticles" type="CPUParticles2D" parent="TechWomb"]
+unique_name_in_owner = true
 position = Vector2(240, 420)
 amount = 40
+texture = ExtResource("2_binary")
 lifetime = 3.2
 preprocess = 1.5
-texture = ExtResource("2_binary")
 emission_shape = 3
 emission_rect_extents = Vector2(160, 16)
 direction = Vector2(0, -1)
@@ -48,6 +132,8 @@ scale_amount_max = 1.4
 color = Color(0.2, 0.9, 1, 0.65)
 
 [node name="Spotlight" type="ColorRect" parent="TechWomb"]
+unique_name_in_owner = true
+material = SubResource("ShaderMaterial_beam")
 layout_mode = 0
 offset_left = 90.0
 offset_top = 130.0
@@ -56,6 +142,8 @@ offset_bottom = 400.0
 color = Color(0.06, 0.22, 0.42, 0.35)
 
 [node name="StasisBeam" type="ColorRect" parent="TechWomb"]
+unique_name_in_owner = true
+material = SubResource("ShaderMaterial_beam")
 layout_mode = 0
 offset_left = 165.0
 offset_top = 170.0
@@ -64,6 +152,8 @@ offset_bottom = 390.0
 color = Color(0.08, 0.5, 0.85, 0.25)
 
 [node name="StasisFloor" type="ColorRect" parent="TechWomb"]
+unique_name_in_owner = true
+material = SubResource("ShaderMaterial_floor")
 layout_mode = 0
 offset_left = 130.0
 offset_top = 386.0
@@ -72,6 +162,8 @@ offset_bottom = 390.0
 color = Color(0.25, 0.85, 1, 0.8)
 
 [node name="FloorRings" type="ColorRect" parent="TechWomb"]
+unique_name_in_owner = true
+material = SubResource("ShaderMaterial_floor")
 layout_mode = 0
 offset_left = 110.0
 offset_top = 390.0
@@ -80,12 +172,13 @@ offset_bottom = 392.0
 color = Color(0.15, 0.5, 0.8, 0.5)
 
 [node name="StageSprite" type="Sprite2D" parent="TechWomb"]
+unique_name_in_owner = true
 texture_filter = 0
 position = Vector2(240, 290)
 scale = Vector2(2.5, 2.5)
-texture = ExtResource("3_body")
 
 [node name="HeaderTitle" type="Label" parent="."]
+unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
@@ -97,7 +190,25 @@ theme_override_font_sizes/font_size = 13
 text = "CYBER-PET // AGENT MATRIX CUSTOMIZATION"
 horizontal_alignment = 1
 
+[node name="SubtitleLabel" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 18.0
+offset_top = 46.0
+offset_right = -18.0
+offset_bottom = 84.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.88, 0.45, 0.92)
+theme_override_font_sizes/font_size = 13
+text = "Compare each Agent's Class, Combat Specialty, and Passive."
+horizontal_alignment = 1
+autowrap_mode = 3
+
 [node name="CloseBtn" type="Button" parent="."]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(52, 52)
 layout_mode = 1
 anchors_preset = 1
@@ -109,22 +220,24 @@ offset_right = -8.0
 offset_bottom = 62.0
 grow_horizontal = 0
 theme_override_colors/font_color = Color(0.8, 0.9, 1, 1)
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 18
 text = "✕"
 
 [node name="CustomizationCard" type="PanelContainer" parent="."]
-custom_minimum_size = Vector2(0, 258)
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 296)
 layout_mode = 1
 anchors_preset = 12
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_left = 8.0
-offset_top = -266.0
+offset_top = -304.0
 offset_right = -8.0
 offset_bottom = -8.0
 grow_horizontal = 2
 grow_vertical = 0
+theme_override_styles/panel = SubResource("StyleBoxFlat_card")
 
 [node name="Margin" type="MarginContainer" parent="CustomizationCard"]
 layout_mode = 2
@@ -138,13 +251,115 @@ layout_mode = 2
 theme_override_constants/separation = 8
 
 [node name="OptionsContainer" type="VBoxContainer" parent="CustomizationCard/Margin/VBox"]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
 theme_override_constants/separation = 8
 
+[node name="SummaryHBox" type="HBoxContainer" parent="CustomizationCard/Margin/VBox/OptionsContainer"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="SpecialtyDemo" type="Control" parent="CustomizationCard/Margin/VBox/OptionsContainer/SummaryHBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(132, 116)
+layout_mode = 2
+script = ExtResource("3_demo")
+
+[node name="InfoVBox" type="VBoxContainer" parent="CustomizationCard/Margin/VBox/OptionsContainer/SummaryHBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 3
+alignment = 1
+
+[node name="TopRow" type="HBoxContainer" parent="CustomizationCard/Margin/VBox/OptionsContainer/SummaryHBox/InfoVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="PortraitFrame" type="PanelContainer" parent="CustomizationCard/Margin/VBox/OptionsContainer/SummaryHBox/InfoVBox/TopRow"]
+custom_minimum_size = Vector2(40, 40)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_portrait_frame")
+
+[node name="PortraitPreview" parent="CustomizationCard/Margin/VBox/OptionsContainer/SummaryHBox/InfoVBox/TopRow/PortraitFrame" instance=ExtResource("5_portrait")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(38, 38)
+layout_mode = 2
+character_id = "irene"
+emotion = "happy"
+show_frame = false
+
+[node name="TitleCol" type="VBoxContainer" parent="CustomizationCard/Margin/VBox/OptionsContainer/SummaryHBox/InfoVBox/TopRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 1
+alignment = 1
+
+[node name="NameLabel" type="Label" parent="CustomizationCard/Margin/VBox/OptionsContainer/SummaryHBox/InfoVBox/TopRow/TitleCol"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.98, 1, 1)
+theme_override_font_sizes/font_size = 16
+text = "IRENE"
+
+[node name="ClassBadge" type="Label" parent="CustomizationCard/Margin/VBox/OptionsContainer/SummaryHBox/InfoVBox/TopRow/TitleCol"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.85, 0.94, 1, 1)
+theme_override_font_sizes/font_size = 12
+text = "CLASS: GUNNER"
+
+[node name="BioLabel" type="Label" parent="CustomizationCard/Margin/VBox/OptionsContainer/SummaryHBox/InfoVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.8, 0.88, 0.96, 1)
+theme_override_font_sizes/font_size = 13
+text = "Fast burst gunner — rapid shots and explosive high-crit combos."
+autowrap_mode = 3
+
+[node name="SpecPrimaryLabel" type="Label" parent="CustomizationCard/Margin/VBox/OptionsContainer/SummaryHBox/InfoVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.88, 0.45, 1)
+theme_override_font_sizes/font_size = 12
+text = "Specialty: Quickshot 4-Burst & Gunblazed 8-Burst"
+autowrap_mode = 3
+
+[node name="SpecPassiveLabel" type="Label" parent="CustomizationCard/Margin/VBox/OptionsContainer/SummaryHBox/InfoVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.55, 0.9, 1, 1)
+theme_override_font_sizes/font_size = 12
+text = "Passive: Prompt Crit 5% (x5 damage)"
+autowrap_mode = 3
+
+[node name="RosterGrid" type="GridContainer" parent="CustomizationCard/Margin/VBox/OptionsContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+columns = 3
+
+[node name="SampleBtn1" parent="CustomizationCard/Margin/VBox/OptionsContainer/RosterGrid" instance=ExtResource("6_roster_btn")]
+layout_mode = 2
+
+[node name="SampleBtn2" parent="CustomizationCard/Margin/VBox/OptionsContainer/RosterGrid" instance=ExtResource("6_roster_btn")]
+layout_mode = 2
+text = "SERA
+STRATEGIST"
+
+[node name="SampleBtn3" parent="CustomizationCard/Margin/VBox/OptionsContainer/RosterGrid" instance=ExtResource("6_roster_btn")]
+layout_mode = 2
+text = "ROOK
+GUARD"
+
 [node name="ConfirmLookBtn" type="Button" parent="CustomizationCard/Margin/VBox"]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 56)
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 15
+theme_override_styles/normal = SubResource("StyleBoxFlat_confirm")
+theme_override_styles/hover = SubResource("StyleBoxFlat_confirm")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_confirm")
 text = "SAVE & APPLY APPEARANCE >>"

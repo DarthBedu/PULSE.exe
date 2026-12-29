@@ -3,12 +3,15 @@ class_name CaseFileController
 
 signal case_file_closed
 
-@onready var modal_panel: PanelContainer = get_node_or_null("PanelContainer")
-@onready var close_btn: Button = get_node_or_null("PanelContainer/Margin/VBox/HeaderHBox/CloseBtn")
-@onready var progress_label: Label = get_node_or_null("PanelContainer/Margin/VBox/HeaderHBox/ProgressLabel")
-@onready var scraps_container: VBoxContainer = get_node_or_null("PanelContainer/Margin/VBox/Scroll/ScrapsContainer")
-@onready var detail_box: PanelContainer = get_node_or_null("PanelContainer/Margin/VBox/DetailBox")
-@onready var detail_text: RichTextLabel = get_node_or_null("PanelContainer/Margin/VBox/DetailBox/DetailText")
+const SCRAP_ITEM_SCENE: PackedScene = preload("res://scenes/ui/components/story_scrap_item.tscn")
+const StoryScrapItemScript = preload("res://scripts/ui/components/story_scrap_item.gd")
+
+@onready var modal_panel: PanelContainer = %PanelContainer
+@onready var close_btn: Button = %CloseBtn
+@onready var progress_label: Label = %ProgressLabel
+@onready var scraps_container: VBoxContainer = %ScrapsContainer
+@onready var detail_box: PanelContainer = %DetailBox
+@onready var detail_text: RichTextLabel = %DetailText
 
 const ALL_SCRAPS = [
 	{"id": "s01", "ch": 1, "title": "Scrap #01 (06:40 AM)", "text": "Wake up, 06:40. Dismissed."},
@@ -52,32 +55,16 @@ func _apply_theme(_theme_id: String) -> void:
 	var th = Global.get_current_theme()
 	var pri = th.get("primary", Color(0.3, 0.9, 0.7))
 	var bg = th.get("bg", Color(0.03, 0.05, 0.09))
-	var sb = StyleBoxFlat.new()
-	sb.bg_color = bg.lerp(Color(0.01, 0.02, 0.04), 0.3)
-	sb.border_width_left = 2
-	sb.border_width_top = 2
-	sb.border_width_right = 2
-	sb.border_width_bottom = 2
-	sb.border_color = pri
-	sb.set_corner_radius_all(10)
-	sb.shadow_color = pri.lerp(Color.BLACK, 0.7)
-	sb.shadow_size = 10
-	modal_panel.add_theme_stylebox_override("panel", sb)
+	var sb := ThemeKit.unwrap(modal_panel.get_theme_stylebox("panel")) as StyleBoxFlat
+	if sb:
+		sb.bg_color = bg.lerp(Color(0.01, 0.02, 0.04), 0.3)
+		sb.border_color = pri
+		sb.shadow_color = pri.lerp(Color.BLACK, 0.7)
 
 	if detail_box:
-		var dsb = StyleBoxFlat.new()
-		dsb.bg_color = Color(0.02, 0.03, 0.06, 0.98)
-		dsb.border_width_left = 2
-		dsb.border_width_top = 2
-		dsb.border_width_right = 2
-		dsb.border_width_bottom = 2
-		dsb.border_color = pri.lerp(Color.BLACK, 0.4)
-		dsb.set_corner_radius_all(6)
-		dsb.content_margin_left = 10
-		dsb.content_margin_right = 10
-		dsb.content_margin_top = 8
-		dsb.content_margin_bottom = 8
-		detail_box.add_theme_stylebox_override("panel", dsb)
+		var dsb := ThemeKit.unwrap(detail_box.get_theme_stylebox("panel")) as StyleBoxFlat
+		if dsb:
+			dsb.border_color = pri.lerp(Color.BLACK, 0.4)
 
 func open_case_file() -> void:
 	visible = true
@@ -106,43 +93,15 @@ func _refresh_ui() -> void:
 		for scrap in ALL_SCRAPS:
 			var is_unlocked = Global.scraps_found.has(scrap.id)
 			var is_selected = (scrap.id == active_scrap_id)
-			var btn = Button.new()
-			btn.custom_minimum_size = Vector2(0, 44)
-			btn.add_theme_font_size_override("font_size", 11)
-
-			var sb = StyleBoxFlat.new()
-			sb.set_corner_radius_all(4)
-			sb.border_width_left = 2
-			sb.border_width_top = 1
-			sb.border_width_right = 1
-			sb.border_width_bottom = 1
-
+			var item := SCRAP_ITEM_SCENE.instantiate() as StoryScrapItemScript
+			scraps_container.add_child(item)
+			item.setup(scrap, is_unlocked, is_selected)
 			if is_unlocked:
-				btn.text = " [CH.%d] 📄 %s" % [scrap.ch, scrap.title]
-				if is_selected:
-					sb.bg_color = Color(0.1, 0.24, 0.22, 0.95)
-					sb.border_color = Color(1.5, 1.2, 0.3)
-					btn.add_theme_color_override("font_color", Color(1.5, 1.3, 0.4))
-				else:
-					sb.bg_color = Color(0.05, 0.1, 0.12, 0.9)
-					sb.border_color = Color(0.3, 0.9, 0.7)
-					btn.add_theme_color_override("font_color", Color(0.4, 1.2, 0.9))
-
-				btn.pressed.connect(func():
-					active_scrap_id = scrap.id
+				item.pressed_item.connect(func(sid: String):
+					active_scrap_id = sid
 					_refresh_ui()
-					_display_scrap(scrap)
 				)
-			else:
-				btn.text = " [CH.%d] 🔒 ENCRYPTED MEMORY FRAGMENT" % scrap.ch
-				sb.bg_color = Color(0.04, 0.05, 0.08, 0.7)
-				sb.border_color = Color(0.25, 0.3, 0.35)
-				btn.add_theme_color_override("font_color", Color(0.45, 0.5, 0.55))
-				btn.disabled = true
-
-			btn.add_theme_stylebox_override("normal", sb)
-			btn.add_theme_stylebox_override("disabled", sb)
-			scraps_container.add_child(btn)
+			UIManager.style_ui_node(item)
 
 	if active_scrap_id.is_empty() and not Global.scraps_found.is_empty():
 		active_scrap_id = Global.scraps_found[0]
@@ -156,4 +115,4 @@ func _refresh_ui() -> void:
 func _display_scrap(scrap: Dictionary) -> void:
 	SoundManager.play_confirm()
 	if detail_text:
-		detail_text.text = "[color=#00ffff][b]═══ %s ═══[/b][/color]\n[color=#ffd700]ARCHIVE STATUS: DECRYPTED // CHAPTER %d[/color]\n\n[color=#ffffff][font_size=13]\"%s\"[/font_size][/color]\n\n[color=#66ddaa]────────────────────────────────────────[/color]\n[color=#80c0ff][i]IRIS Log: A dismissed reminder from the previous operator. Traces of digital loneliness preserved in the Undernet partition.[/i][/color]" % [scrap.title.to_upper(), scrap.ch, scrap.text]
+		detail_text.text = "[color=#00ffff][b]═══ %s ═══[/b][/color]\n[color=#ffd700]ARCHIVE STATUS: DECRYPTED // CHAPTER %d[/color]\n\n[color=#ffffff][font_size=13]\"%s\"[/font_size][/color]\n\n[color=#66ddaa]────────────────────────────────────────[/color]\n[color=#80c0ff][i]%s Log: A dismissed reminder from the previous operator. Traces of digital loneliness preserved in the Deep Net partition.[/i][/color]" % [scrap.title.to_upper(), scrap.ch, scrap.text, Global.shown_agent_name()]

@@ -19,6 +19,9 @@ const ALIASES: Dictionary = {
 
 ## kind: "skew" (slanted parallelogram), "chamfer" (cut corners top-right + bottom-left), "flat" (rounded / square)
 const SHAPES: Dictionary = {
+	"warm_dusk": {"kind": "chamfer", "chamfer": 8.0, "border": 1.5, "border_alpha": 0.88,
+		"panel_alpha": 0.95, "corner_ticks": true, "keycap_buttons": true,
+		"shadow": Color(0.082, 0.090, 0.165, 0.95), "shadow_off": Vector2(0, 3)},
 	"hyper_pop": {"kind": "skew", "skew": 0.08, "border": 2.5,
 		"shadow": Color(0, 0, 0, 1), "shadow_off": Vector2(4, 4)},
 	"acid_rave": {"kind": "skew", "skew": 0.09, "border": 2.5,
@@ -38,7 +41,7 @@ const SHAPES: Dictionary = {
 
 static func shape_for(theme_id: String) -> Dictionary:
 	var id: String = ALIASES.get(theme_id, theme_id)
-	return SHAPES.get(id, SHAPES["neo_pet"])
+	return SHAPES.get(id, SHAPES["warm_dusk"])
 
 ## Walks `root` and gives every panel and button the shape of the current theme.
 static func apply_tree(root: Node) -> void:
@@ -74,6 +77,16 @@ static func _walk(n: Node, shape: Dictionary) -> void:
 	for ch in n.get_children():
 		_walk(ch, shape)
 
+static func _is_modal_opaque(c: Control) -> bool:
+	var n: Node = c
+	for _i in range(5):
+		if n == null:
+			break
+		if n.has_meta("modal_opaque"):
+			return true
+		n = n.get_parent()
+	return false
+
 static func _wrap(c: Control, state: String, shape: Dictionary) -> void:
 	var cur: StyleBox = c.get_theme_stylebox(state)
 	var src: StyleBoxFlat = null
@@ -88,7 +101,11 @@ static func _wrap(c: Control, state: String, shape: Dictionary) -> void:
 		return
 	var tb := Themed.new()
 	tb.setup(src, shape)
-	tb.see_through = (state == "panel")
+	tb.is_button = (c is Button)
+	tb.btn_state = state
+	var is_modal: bool = (state == "panel") and _is_modal_opaque(c)
+	tb.opaque_modal = is_modal
+	tb.see_through = (state == "panel") and not is_modal
 	c.add_theme_stylebox_override(state, tb)
 
 
@@ -96,12 +113,20 @@ class Themed extends StyleBox:
 	var src: StyleBoxFlat
 	var shape: Dictionary = {}
 	var see_through: bool = false
+	var opaque_modal: bool = false
+	var is_button: bool = false
+	var btn_state: String = "normal"
 	var _flat: StyleBoxFlat = StyleBoxFlat.new()
 
 	func _bg() -> Color:
 		var c: Color = src.bg_color
-		if see_through and c.a > 0.62:
-			c.a = 0.62  # let the animated menu background show
+		if opaque_modal:
+			c.a = maxf(c.a, 0.96)
+		elif see_through:
+			if shape.has("panel_alpha"):
+				c.a = maxf(c.a, float(shape["panel_alpha"]))
+			elif c.a > 0.62:
+				c.a = 0.62  # let the animated menu background show
 		return c
 
 	func setup(source: StyleBoxFlat, sh: Dictionary) -> void:
@@ -147,11 +172,22 @@ class Themed extends StyleBox:
 		if kind == "flat":
 			_draw_flat(ci, rect, bw, shadow_col, off)
 			return
-		var pts: PackedVector2Array = _poly(rect)
+		var use_keycap: bool = is_button and bool(shape.get("keycap_buttons", false))
+		var draw_rect: Rect2 = rect
+		var draw_off: Vector2 = off
+		if use_keycap:
+			if btn_state == "pressed":
+				draw_rect.position.y += 2.0
+				draw_off = Vector2(0.0, 1.0)
+			else:
+				draw_off = Vector2(0.0, 3.0)
+		elif not is_button and shadow_col.a > 0.01:
+			draw_off = Vector2(0.0, minf(off.y, 2.0))
+		var pts: PackedVector2Array = _poly(draw_rect)
 		if shadow_col.a > 0.01:
 			var sp := PackedVector2Array()
 			for p in pts:
-				sp.append(p + off)
+				sp.append(p + draw_off)
 			RenderingServer.canvas_item_add_polygon(ci, sp, PackedColorArray([shadow_col]))
 		if shape.has("glow"):
 			var gc: Color = shape["glow"]
@@ -161,10 +197,23 @@ class Themed extends StyleBox:
 				gc.a = 0.16 - float(i) * 0.04
 				RenderingServer.canvas_item_add_polyline(ci, closed_g, PackedColorArray([gc]), bw + 3.0 + float(i) * 3.0, true)
 		RenderingServer.canvas_item_add_polygon(ci, pts, PackedColorArray([_bg()]))
+		if use_keycap and btn_state != "pressed" and btn_state != "disabled" and draw_rect.size.x > 24.0:
+			var ch: float = minf(float(shape.get("chamfer", 8.0)), minf(draw_rect.size.x, draw_rect.size.y) * 0.33)
+			var hl_y: float = draw_rect.position.y + 2.0
+			var hl_a: Vector2 = Vector2(draw_rect.position.x + 3.0, hl_y)
+			var hl_b: Vector2 = Vector2(draw_rect.end.x - ch - 2.0, hl_y)
+			if hl_b.x > hl_a.x + 4.0:
+				RenderingServer.canvas_item_add_line(ci, hl_a, hl_b, Color(1.0, 0.95, 0.88, 0.16), 1.0, true)
 		if bw > 0.0:
+			var bc: Color = _border_col()
 			var closed: PackedVector2Array = pts.duplicate()
 			closed.append(pts[0])
-			RenderingServer.canvas_item_add_polyline(ci, closed, PackedColorArray([_border_col()]), bw, true)
+			RenderingServer.canvas_item_add_polyline(ci, closed, PackedColorArray([bc]), bw, true)
+			if not is_button and bool(shape.get("corner_ticks", false)) and rect.size.x >= 80.0 and rect.size.y >= 44.0:
+				var tick_col: Color = Color(bc.r, bc.g, bc.b, bc.a * 0.68)
+				var tl: Vector2 = rect.position + Vector2(3.0, 3.0)
+				RenderingServer.canvas_item_add_line(ci, tl, tl + Vector2(7.0, 0.0), tick_col, 1.5, false)
+				RenderingServer.canvas_item_add_line(ci, tl, tl + Vector2(0.0, 7.0), tick_col, 1.5, false)
 
 	func _draw_flat(ci: RID, rect: Rect2, bw: float, shadow_col: Color, off: Vector2) -> void:
 		var f := _flat

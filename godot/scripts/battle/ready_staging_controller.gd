@@ -4,27 +4,34 @@ class_name ReadyStagingController
 ## Pre-Port In Tactical Staging & Loadout Check Modal
 signal port_in_confirmed(sector_idx: int, wave_idx: int, sector_name: String)
 signal edit_folder_requested
+signal go_to_desk_requested
 signal canceled
 
-@onready var modal_panel: PanelContainer = $CenterContainer/PanelContainer
-@onready var sector_title_label: Label = $CenterContainer/PanelContainer/Margin/VBox/HeaderHBox/SectorTitleLabel
-@onready var threat_label: Label = $CenterContainer/PanelContainer/Margin/VBox/ThreatInfo/ThreatLabel
-@onready var enemies_label: Label = $CenterContainer/PanelContainer/Margin/VBox/ThreatInfo/EnemiesLabel
-@onready var drops_label: Label = $CenterContainer/PanelContainer/Margin/VBox/ThreatInfo/DropsLabel
+const CHIP_BADGE_SCENE: PackedScene = preload("res://scenes/ui/components/modal_staging_chip_badge.tscn")
 
-@onready var folder_name_label: Label = $CenterContainer/PanelContainer/Margin/VBox/FolderCard/VBox/HBox/FolderNameLabel
-@onready var chips_container: HBoxContainer = $CenterContainer/PanelContainer/Margin/VBox/FolderCard/VBox/ChipsContainer
-@onready var combo_label: Label = $CenterContainer/PanelContainer/Margin/VBox/FolderCard/VBox/ComboLabel
-@onready var edit_folder_btn: Button = $CenterContainer/PanelContainer/Margin/VBox/FolderCard/VBox/HBox/EditFolderBtn
+@onready var modal_panel: PanelContainer = %PanelContainer
+@onready var sector_title_label: Label = %SectorTitleLabel
+@onready var threat_label: Label = %ThreatLabel
+@onready var enemies_label: Label = %EnemiesLabel
+@onready var drops_label: Label = %DropsLabel
 
-@onready var cancel_btn: Button = $CenterContainer/PanelContainer/Margin/VBox/ButtonsHBox/CancelBtn
-@onready var port_in_btn: Button = $CenterContainer/PanelContainer/Margin/VBox/ButtonsHBox/PortInBtn
+@onready var folder_name_label: Label = %FolderNameLabel
+@onready var chips_container: HBoxContainer = %ChipsContainer
+@onready var combo_label: Label = %ComboLabel
+@onready var edit_folder_btn: Button = %EditFolderBtn
+
+@onready var _vitals_lbl: Label = %StagingVitalsLabel
+@onready var cancel_btn: Button = %CancelBtn
+@onready var port_in_btn: Button = %PortInBtn
 
 var target_sector_idx: int = 0
 var target_wave_idx: int = 0
 var target_sector_name: String = "Task Sector"
 var current_config: Dictionary = {}
 var _is_closing: bool = false
+var _low_hp_redirect: bool = false
+var _fade_tween: Tween = null
+
 
 func open(config: Dictionary) -> void:
 	current_config = config
@@ -34,6 +41,34 @@ func open(config: Dictionary) -> void:
 	var enemies = config.get("enemies", [])
 	var desc := _format_enemy_summary(enemies)
 	open_staging(0, 0, sec_name, desc, threat, tokens)
+	var wk := str(current_config.get("wave_key", ""))
+	if wk != "" and Global.SECTOR_FIRST_CLEAR_BOUNTIES.has(wk) and not Global.is_sector_first_clear_claimed(wk) and drops_label:
+		drops_label.text += "\n★ FIRST CLEAR: %s" % str(Global.SECTOR_FIRST_CLEAR_BOUNTIES[wk].get("label", ""))
+	var is_free := bool(current_config.get("is_tutorial", false)) or bool(current_config.get("is_chip_tutorial", false)) or bool(current_config.get("is_tile_tutorial", false)) or bool(current_config.get("is_element_tutorial", false))
+	_low_hp_redirect = false
+	if _vitals_lbl:
+		_vitals_lbl.visible = true
+		var stake_str := "FREE" if is_free else ("-%d EN" % Global.get_port_in_stake())
+		var sync_str := "+15% CHARGE" if Global.sync_rate >= 80.0 else ("-15% LOW" if Global.sync_rate < 50.0 else "NORMAL")
+		_vitals_lbl.text = "PET ENERGY: %d/%d (Stake: %s)  |  SYNAPSE: %d%% (%s)" % [Global.pet_hp, Global.max_hp, stake_str, int(Global.sync_rate), sync_str]
+		if not is_free and not Global.can_afford_port_in():
+			_vitals_lbl.modulate = Color(1.0, 0.50, 0.35)
+		elif Global.sync_rate >= 80.0:
+			_vitals_lbl.modulate = Color(0.35, 1.0, 0.85)
+		else:
+			_vitals_lbl.modulate = Color(0.85, 0.92, 1.0)
+	if port_in_btn:
+		if is_free:
+			port_in_btn.disabled = false
+			port_in_btn.text = "PORT IN (FREE)"
+		elif Global.can_afford_port_in():
+			port_in_btn.disabled = false
+			port_in_btn.text = "PORT IN (-%d ENERGY STAKE)" % Global.get_port_in_stake()
+		else:
+			_low_hp_redirect = true
+			port_in_btn.disabled = false
+			port_in_btn.text = "⊕ LOW PET ENERGY (%d/%d) — FEED SNACK" % [Global.pet_hp, Global.max_hp]
+
 
 func _format_enemy_summary(enemies: Array) -> String:
 	if enemies.is_empty():
@@ -72,15 +107,13 @@ func _ready() -> void:
 	SheetKit.dock_bottom(self)   # bottom sheet: PORT IN and CANCEL are under the thumb
 	if cancel_btn:
 		cancel_btn.pressed.connect(_on_cancel_pressed)
-		_style_secondary_btn(cancel_btn)
 	if port_in_btn:
 		port_in_btn.pressed.connect(_on_port_in_pressed)
-		_style_primary_btn(port_in_btn)
 	if edit_folder_btn:
 		edit_folder_btn.pressed.connect(_on_edit_folder_pressed)
-		_style_secondary_btn(edit_folder_btn)
 	Global.theme_changed.connect(_apply_theme)
 	_apply_theme(Global.theme_id)
+
 
 func _apply_theme(_theme_id: String = "") -> void:
 	var th: Dictionary = Global.get_current_theme()
@@ -96,12 +129,14 @@ func _apply_theme(_theme_id: String = "") -> void:
 	if sector_title_label:
 		sector_title_label.add_theme_color_override("font_color", pri)
 
+
 func open_staging(sector_idx: int, wave_idx: int, sector_name: String, enemies_desc: String = "", threat_level: String = "NORMAL", token_est: int = 40) -> void:
 	_is_closing = false
 	_apply_theme(Global.theme_id)
 	if cancel_btn: cancel_btn.disabled = false
 	if port_in_btn: port_in_btn.disabled = false
 	if edit_folder_btn: edit_folder_btn.disabled = false
+	if _vitals_lbl: _vitals_lbl.visible = false
 
 	target_sector_idx = sector_idx
 	target_wave_idx = wave_idx
@@ -113,12 +148,12 @@ func open_staging(sector_idx: int, wave_idx: int, sector_name: String, enemies_d
 		threat_label.text = "THREAT: %s" % threat_level
 		threat_label.modulate = Color(1.0, 0.4, 0.4) if threat_level == "BOSS" else Color(0.3, 1.2, 0.8)
 	if enemies_label:
-		enemies_label.text = "👾 %s" % (enemies_desc if not enemies_desc.is_empty() else "Standard Sector Viruses")
+		enemies_label.text = "◈ %s" % (enemies_desc if not enemies_desc.is_empty() else "Standard Sector Viruses")
 	if drops_label:
 		if token_est <= 0:
-			drops_label.text = "🧪 SANDBOX MODE (NO REWARDS)"
+			drops_label.text = "◈ BATTLE SIMULATION (NO REWARDS)"
 		else:
-			drops_label.text = "🪙 REWARD: ~%d Tokens + MEMORY SCRAP" % token_est
+			drops_label.text = "◈ REWARD: ~%d Tokens + MEMORY SCRAP" % token_est
 
 	_render_deck_preview()
 
@@ -126,23 +161,28 @@ func open_staging(sector_idx: int, wave_idx: int, sector_name: String, enemies_d
 	modulate.a = 0.0
 	SoundManager.play_confirm()
 
-	var tween = create_tween().set_parallel(true)
-	tween.tween_property(self, "modulate:a", 1.0, 0.18)
+	if _fade_tween and _fade_tween.is_valid():
+		_fade_tween.kill()
+		_fade_tween = null
+	_fade_tween = create_tween().set_parallel(true)
+	_fade_tween.tween_property(self, "modulate:a", 1.0, 0.18)
 	if modal_panel:
 		var psz := modal_panel.size if modal_panel.size.x > 0.0 and modal_panel.size.y > 0.0 else modal_panel.get_combined_minimum_size()
 		modal_panel.pivot_offset = psz * 0.5
 		modal_panel.scale = Vector2(0.9, 0.9)
-		tween.tween_property(modal_panel, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		_fade_tween.tween_property(modal_panel, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
 
 func _render_deck_preview() -> void:
 	var active_lo: Dictionary = Global.get_active_loadout()
 	var lo_name: String = str(active_lo.get("name", "Active Loadout"))
-	var hand_preview: Array = Global.get_active_loadout_prompts().slice(0, 5)
+	var full_prompts: Array = Global.get_active_loadout_prompts()
+	var hand_preview: Array = full_prompts.slice(0, 5)
 	if hand_preview.is_empty():
 		hand_preview = ["Cannon", "QuickShot", "Spread", "Sword", "Barrier"]
 
 	if folder_name_label:
-		folder_name_label.text = "LOADOUT: %s (%d CHIPS)" % [Global.shown_loadout_name(lo_name).to_upper(), hand_preview.size()]
+		folder_name_label.text = "LOADOUT: %s (%d/%d PROMPTS)" % [Global.shown_loadout_name(lo_name).to_upper(), full_prompts.size(), Global.MAX_LOADOUT_PROMPTS]
 
 	if chips_container:
 		for c in chips_container.get_children():
@@ -161,41 +201,9 @@ func _render_deck_preview() -> void:
 			norm_names.append(chip_id)
 			tags_found.append(tag)
 
-			var chip_panel = PanelContainer.new()
-			var csb = StyleBoxFlat.new()
-			csb.bg_color = Color(0.08, 0.12, 0.2, 0.95)
-			csb.border_width_left = 1
-			csb.border_width_top = 1
-			csb.border_width_right = 1
-			csb.border_width_bottom = 1
-			csb.border_color = PromptData.TAG_COLORS.get(tag, Color(0.3, 0.8, 1.0, 0.7))
-			csb.set_corner_radius_all(4)
-			chip_panel.add_theme_stylebox_override("panel", csb)
-
-			var margin = MarginContainer.new()
-			margin.add_theme_constant_override("margin_left", 6)
-			margin.add_theme_constant_override("margin_right", 6)
-			margin.add_theme_constant_override("margin_top", 4)
-			margin.add_theme_constant_override("margin_bottom", 4)
-
-			var vbox = VBoxContainer.new()
-			vbox.add_theme_constant_override("separation", 2)
-
-			var cname = Label.new()
-			cname.text = display_name
-			cname.add_theme_font_size_override("font_size", 11)
-			cname.add_theme_color_override("font_color", Color(1.0, 1.0, 1.0))
-			vbox.add_child(cname)
-
-			var ctag = Label.new()
-			ctag.text = "[%s]" % tag.to_upper()
-			ctag.add_theme_font_size_override("font_size", 10)
-			ctag.add_theme_color_override("font_color", PromptData.TAG_COLORS.get(tag, Color(1.2, 1.1, 0.4)))
-			vbox.add_child(ctag)
-
-			margin.add_child(vbox)
-			chip_panel.add_child(margin)
-			chips_container.add_child(chip_panel)
+			var badge := CHIP_BADGE_SCENE.instantiate()
+			chips_container.add_child(badge)
+			badge.call("setup", display_name, tag, PromptData.TAG_COLORS.get(tag, Color(0.3, 0.8, 1.0, 0.7)))
 
 		if combo_label:
 			var pa: Dictionary = ProgramAdvanceEngine.check_head_stack(norm_names)
@@ -220,14 +228,20 @@ func _render_deck_preview() -> void:
 					combo_label.text = combo_text
 					combo_label.modulate = Color(0.4, 1.3, 0.8)
 				else:
-					combo_label.text = "TIP: Some chips are stronger in a row. In battle, tap MY CHIPS to change the order."
+					combo_label.text = "TIP: Your first 3 prompts play first. In battle, tap MY PROMPTS to pick your next 3."
 					combo_label.modulate = Color(0.7, 0.8, 0.9)
 
+
 func close() -> void:
-	var tween = create_tween()
-	tween.tween_property(self, "modulate:a", 0.0, 0.15)
-	await tween.finished
-	visible = false
+	if _fade_tween and _fade_tween.is_valid():
+		_fade_tween.kill()
+		_fade_tween = null
+	_fade_tween = create_tween()
+	_fade_tween.tween_property(self, "modulate:a", 0.0, 0.15)
+	await _fade_tween.finished
+	if _is_closing:
+		visible = false
+
 
 func _on_cancel_pressed() -> void:
 	if _is_closing:
@@ -240,6 +254,7 @@ func _on_cancel_pressed() -> void:
 	close()
 	canceled.emit()
 
+
 func _on_port_in_pressed() -> void:
 	if _is_closing:
 		return
@@ -247,9 +262,15 @@ func _on_port_in_pressed() -> void:
 	if cancel_btn: cancel_btn.disabled = true
 	if port_in_btn: port_in_btn.disabled = true
 	if edit_folder_btn: edit_folder_btn.disabled = true
+	if _low_hp_redirect:
+		SoundManager.play_confirm()
+		close()
+		go_to_desk_requested.emit()
+		return
 	SoundManager.play_advance()
 	close()
 	port_in_confirmed.emit(target_sector_idx, target_wave_idx, target_sector_name)
+
 
 func _on_edit_folder_pressed() -> void:
 	if _is_closing:
@@ -261,31 +282,3 @@ func _on_edit_folder_pressed() -> void:
 	SoundManager.play_confirm()
 	close()
 	edit_folder_requested.emit()
-
-func _style_primary_btn(btn: Button) -> void:
-	var sb = StyleBoxFlat.new()
-	sb.bg_color = Color(0.1, 0.4, 0.65, 0.95)
-	sb.border_width_left = 2
-	sb.border_width_top = 2
-	sb.border_width_right = 2
-	sb.border_width_bottom = 2
-	sb.border_color = Color(0.3, 0.9, 1.0)
-	sb.set_corner_radius_all(6)
-	btn.add_theme_stylebox_override("normal", sb)
-
-	var hsb = sb.duplicate()
-	hsb.bg_color = Color(0.18, 0.55, 0.85, 0.95)
-	hsb.border_color = Color.WHITE
-	btn.add_theme_stylebox_override("hover", hsb)
-	btn.add_theme_stylebox_override("pressed", hsb)
-
-func _style_secondary_btn(btn: Button) -> void:
-	var sb = StyleBoxFlat.new()
-	sb.bg_color = Color(0.06, 0.08, 0.12, 0.9)
-	sb.border_width_left = 1
-	sb.border_width_top = 1
-	sb.border_width_right = 1
-	sb.border_width_bottom = 1
-	sb.border_color = Color(0.4, 0.5, 0.6)
-	sb.set_corner_radius_all(6)
-	btn.add_theme_stylebox_override("normal", sb)

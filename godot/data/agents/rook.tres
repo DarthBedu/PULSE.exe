@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="AgentProfile" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/agent_profile.gd" id="1_agent"]
+
+[resource]
+script = ExtResource("1_agent")
+id = "rook"
+display_name = "Rook"
+role = "Vanguard"
+accent_color = Color(1, 0.65, 0.25, 1)
+portrait_path = "res://assets/sprites/characters/rook/portrait.png"
+model_path = "res://assets/sprites/characters/rook/model.png"
+battle_path = "res://assets/sprites/characters/rook/battle.png"
+ultimate_name = "Bulwark Sweep"
+ultimate_desc = "Slams an armored shockwave across the front line."
+base_hp = 120
+base_atk = 9
+voice_pitch = 0.88
+base_crit = 0.04
+base_def = 0.08
+base_strike_atk = 0.05
+base_disrupt_atk = 0.0
+base_strike_res = 0.08
+base_disrupt_res = 0.05

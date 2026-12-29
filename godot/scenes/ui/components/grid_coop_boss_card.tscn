@@ -1,0 +1,52 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/components/grid_coop_boss_card.gd" id="1_coop_card"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_coop_card"]
+content_margin_left = 10.0
+content_margin_top = 10.0
+content_margin_right = 10.0
+content_margin_bottom = 10.0
+bg_color = Color(0.06, 0.1, 0.2, 0.95)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.25, 0.65, 0.95, 0.8)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[node name="GridCoopBossCard" type="PanelContainer"]
+theme_override_styles/panel = SubResource("StyleBoxFlat_coop_card")
+script = ExtResource("1_coop_card")
+
+[node name="Row" type="HBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Info" type="VBoxContainer" parent="Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="NameLbl" type="Label" parent="Row/Info"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "GATEKEEPER EX"
+
+[node name="TagLbl" type="Label" parent="Row/Info"]
+unique_name_in_owner = true
+modulate = Color(0.7, 0.82, 0.95, 1)
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "Armored • Weak: Disrupt
+2-4 Players • Bring Armor Break & Team Shield"
+autowrap_mode = 3
+
+[node name="GoBtn" type="Button" parent="Row"]
+custom_minimum_size = Vector2(110, 44)
+layout_mode = 2
+disabled = true
+text = "LOBBY (SOON)"

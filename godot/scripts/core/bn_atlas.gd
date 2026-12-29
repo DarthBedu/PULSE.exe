@@ -46,6 +46,25 @@ const REGIONS: Dictionary = {
 	"v_lacuna_atk": Rect2i(642, 384, 128, 128)
 }
 
+const STANDALONE_VIRUS_ART: Dictionary = {
+	"gatekeeper": {
+		"idle": "res://assets/sprites/tensor_grid/enemy/v_gatekeeper.png",
+		"atk": "res://assets/sprites/tensor_grid/enemy/v_gatekeeper_atk.png"
+	},
+	"nightjar": {
+		"idle": "res://assets/sprites/tensor_grid/enemy/v_nightjar.png",
+		"atk": "res://assets/sprites/tensor_grid/enemy/v_nightjar_atk.png"
+	},
+	"undone": {
+		"idle": "res://assets/sprites/tensor_grid/enemy/v_undone.png",
+		"atk": "res://assets/sprites/tensor_grid/enemy/v_undone_atk.png"
+	},
+	"trojan": {
+		"idle": "res://assets/sprites/tensor_grid/enemy/v_trojan.png",
+		"atk": "res://assets/sprites/tensor_grid/enemy/v_trojan_atk.png"
+	}
+}
+
 # Maps canonical AI Battle Prompts and legacy names to their card art in bn_assets.png
 const CHIP_ART_MAP: Dictionary = {
 	"Tensor Beam": "chip_Cannon",
@@ -83,6 +102,10 @@ const CHIP_ART_MAP: Dictionary = {
 static var _sheet_tex: Texture2D = null
 static var _atlas_cache: Dictionary = {}
 
+static func clear_caches() -> void:
+	_sheet_tex = null
+	_atlas_cache.clear()
+
 static func _get_sheet() -> Texture2D:
 	if _sheet_tex == null:
 		_sheet_tex = load(BN_ASSETS_PATH)
@@ -110,16 +133,33 @@ static func get_virus_frames(art_id: String) -> SpriteFrames:
 		return _atlas_cache[cache_key]
 
 	var sf = SpriteFrames.new()
-	var base_key = "v_" + art_id if not art_id.begins_with("v_") else art_id
-	var idle_tex = get_texture(base_key)
+	var clean_id: String = art_id.trim_prefix("v_")
+	var idle_tex: Texture2D = null
+	var atk_tex: Texture2D = null
+	var sleep_tex: Texture2D = null
+	if STANDALONE_VIRUS_ART.has(clean_id):
+		var paths: Dictionary = STANDALONE_VIRUS_ART[clean_id]
+		var idle_path: String = str(paths.get("idle", ""))
+		var atk_path: String = str(paths.get("atk", ""))
+		if idle_path != "" and ResourceLoader.exists(idle_path):
+			idle_tex = load(idle_path) as Texture2D
+		if atk_path != "" and ResourceLoader.exists(atk_path):
+			atk_tex = load(atk_path) as Texture2D
+		if idle_tex != null:
+			if atk_tex == null:
+				atk_tex = idle_tex
+			sleep_tex = idle_tex
 	if idle_tex == null:
-		idle_tex = get_texture("v_blob")
-	var atk_tex = get_texture(base_key + "_atk")
-	if atk_tex == null:
-		atk_tex = idle_tex
-	var sleep_tex = get_texture(base_key + "_sleep")
-	if sleep_tex == null:
-		sleep_tex = idle_tex
+		var base_key = "v_" + art_id if not art_id.begins_with("v_") else art_id
+		idle_tex = get_texture(base_key)
+		if idle_tex == null:
+			idle_tex = get_texture("v_blob")
+		atk_tex = get_texture(base_key + "_atk")
+		if atk_tex == null:
+			atk_tex = idle_tex
+		sleep_tex = get_texture(base_key + "_sleep")
+		if sleep_tex == null:
+			sleep_tex = idle_tex
 
 	sf.remove_animation("default")
 

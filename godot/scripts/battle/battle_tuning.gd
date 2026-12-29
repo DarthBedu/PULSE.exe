@@ -11,16 +11,17 @@ const MAX_EVENTS: int = 600
 ## key: [default, min, max, step, label, group]
 const DEFS: Dictionary = {
 	"game_speed": [1.0, 0.25, 1.5, 0.05, "Game speed (whole battle)", "PACE"],
-	"compute_rate": [0.22, 0.04, 0.60, 0.01, "Compute fill / sec (1.0 = full bar)", "PACE"],
+	"compute_rate": [0.18, 0.04, 0.60, 0.01, "Compute fill / sec (1.0 = full bar)", "PACE"],
 	"parry_window": [0.60, 0.15, 1.20, 0.05, "Parry window (sec)", "PACE"],
 	"hit_stop_scale": [1.0, 0.0, 2.0, 0.1, "Hit-stop / slow-mo length x", "PACE"],
 	"think_slow": [0.2, 0.05, 1.0, 0.05, "Think mode speed while choosing orders (1 = no slow)", "PACE"],
-	"think_seconds": [5.0, 1.0, 30.0, 0.5, "Think mode time budget (real sec)", "PACE"],
+	"think_seconds": [7.0, 1.0, 30.0, 0.5, "Think mode time budget (real sec)", "PACE"],
 	"voice_volume": [1.0, 0.0, 1.0, 0.05, "Announcer voice volume (0 = off)", "PACE"],
 	"sfx_volume": [0.9, 0.0, 1.0, 0.05, "Sound effects volume (0 = off)", "PACE"],
 	"duck_db": [-8.0, -40.0, 0.0, 1.0, "Sound effects drop while announcer talks (dB)", "PACE"],
 	"impact_slow_sec": [0.60, 0.0, 1.5, 0.05, "Order hit slow-mo time (real seconds, 0 = off)", "PACE"],
 	"impact_zoom": [1.0, 0.0, 2.0, 0.1, "Order hit camera zoom amount (0 = none)", "PACE"],
+	"impact_frame_dur": [0.09, 0.0, 0.30, 0.01, "Agent Ultimate impact frame (sec, 0 = off)", "PACE"],
 	"intro_on": [1.0, 0.0, 1.0, 1.0, "Battle intro camera fly-over (1 = on, 0 = off)", "PACE"],
 	"hero_move_time": [0.10, 0.04, 0.40, 0.01, "Hero step time (sec)", "PLAYER"],
 	"buster_cooldown": [0.18, 0.05, 0.60, 0.01, "Shot cooldown (sec)", "PLAYER"],
@@ -37,7 +38,7 @@ const DEFS: Dictionary = {
 
 ## Per enemy type: fields that can be overridden. key: [min, max, step, label]
 const ENEMY_FIELDS: Dictionary = {
-	"hp": [5, 600, 5, "HP"],
+	"hp": [5, 3000, 5, "HP"],
 	"dmg": [0, 80, 1, "Damage"],
 	"fire_interval": [0.5, 8.0, 0.1, "Attack every (sec)"],
 	"move_interval": [0.4, 8.0, 0.1, "Move every (sec)"],

@@ -4,18 +4,21 @@ class_name SectorNavController
 ## Cyberspace Net Sector Navigator: allows jumping to any sector & viewing best Buster Ranks
 signal sector_selected(wave_index: int)
 
-@onready var modal_panel: PanelContainer = get_node_or_null("PanelContainer")
-@onready var close_btn: Button = get_node_or_null("PanelContainer/Margin/VBox/HeaderHBox/CloseBtn")
-@onready var sector_list: VBoxContainer = get_node_or_null("PanelContainer/Margin/VBox/Scroll/SectorList")
+const SECTOR_CARD_SCENE: PackedScene = preload("res://scenes/ui/components/modal_sector_card.tscn")
+
+@onready var modal_panel: PanelContainer = %PanelContainer
+@onready var close_btn: Button = %CloseBtn
+@onready var sector_list: VBoxContainer = %SectorList
 
 const SECTORS = [
 	{
 		"id": "task",
 		"name": "SECTOR 1: TASK SECTOR",
 		"subtitle": "Daily Task Nodes & Guided Calibration",
-		"enemies": "Adware (60 HP), Trojan (65 HP)",
+		"enemies": "Adware (40 HP), Trojan (55 HP)",
 		"primary_virus": "trojan",
 		"target_wave": 0,
+		"req_chapter": 1,
 		"color": Color(0.15, 0.9, 0.8)
 	},
 	{
@@ -25,6 +28,7 @@ const SECTORS = [
 		"enemies": "Boss MOTHBALL (340 HP)",
 		"primary_virus": "mothball",
 		"target_wave": 2,
+		"req_chapter": 2,
 		"color": Color(1.0, 0.75, 0.2)
 	},
 	{
@@ -34,6 +38,7 @@ const SECTORS = [
 		"enemies": "Boss LACUNA (420 HP) + Blotch",
 		"primary_virus": "lacuna",
 		"target_wave": 3,
+		"req_chapter": 3,
 		"color": Color(0.75, 0.5, 1.0)
 	},
 	{
@@ -43,6 +48,7 @@ const SECTORS = [
 		"enemies": "Boss NIGHTJAR (380 HP)",
 		"primary_virus": "nightjar",
 		"target_wave": 4,
+		"req_chapter": 4,
 		"color": Color(1.0, 0.35, 0.5)
 	},
 	{
@@ -52,9 +58,13 @@ const SECTORS = [
 		"enemies": "Final Boss UNDONE (480 HP)",
 		"primary_virus": "undone",
 		"target_wave": 5,
+		"req_chapter": 5,
 		"color": Color(1.3, 1.1, 0.3)
 	}
 ]
+
+var _expanded_sector_id: String = ""
+
 
 func _ready() -> void:
 	visible = false
@@ -63,33 +73,51 @@ func _ready() -> void:
 	Global.theme_changed.connect(_apply_theme)
 	_apply_theme(Global.theme_id)
 
+
 func _apply_theme(_theme_id: String) -> void:
 	if not modal_panel:
 		return
 	var th = Global.get_current_theme()
 	var pri = th.get("primary", Color(0.1, 0.75, 0.85))
 	var bg = th.get("bg", Color(0.04, 0.06, 0.1))
-	var sb = StyleBoxFlat.new()
-	sb.bg_color = bg.lerp(Color(0.01, 0.02, 0.05), 0.3)
-	sb.border_width_left = 2
-	sb.border_width_top = 2
-	sb.border_width_right = 2
-	sb.border_width_bottom = 2
-	sb.border_color = pri
-	sb.set_corner_radius_all(10)
-	sb.shadow_color = pri.lerp(Color.BLACK, 0.7)
-	sb.shadow_size = 10
-	modal_panel.add_theme_stylebox_override("panel", sb)
+	var base := ThemeKit.unwrap(modal_panel.get_theme_stylebox("panel"))
+	if base is StyleBoxFlat:
+		var sb := base.duplicate() as StyleBoxFlat
+		sb.bg_color = bg.lerp(Color(0.01, 0.02, 0.05), 0.35)
+		sb.border_color = pri
+		modal_panel.add_theme_stylebox_override("panel", sb)
+
 
 func open() -> void:
+	# Port In (sector map) is disabled. Battle modes: Story, Scan, Battle Simulation.
+	return
+	@warning_ignore("unreachable_code")
 	SoundManager.play_confirm()
+	var cur_ch := int(Global.p2.get("story_chapter", 1))
+	match cur_ch:
+		1: _expanded_sector_id = "task"
+		2: _expanded_sector_id = "body"
+		3: _expanded_sector_id = "memory"
+		4: _expanded_sector_id = "undernet"
+		_: _expanded_sector_id = "core"
 	visible = true
 	_apply_theme(Global.theme_id)
 	_render_sectors()
 
+
 func close() -> void:
 	SoundManager.play_confirm()
 	visible = false
+
+
+func _get_enemy_silhouette_tex(virus_id: String) -> Texture2D:
+	var v_data: Dictionary = VirusDatabase.get_virus(virus_id)
+	var art_id: String = str(v_data.get("art", virus_id))
+	var sf: SpriteFrames = BnAtlas.get_virus_frames(art_id)
+	if sf and sf.has_animation("idle") and sf.get_frame_count("idle") > 0:
+		return sf.get_frame_texture("idle", 0)
+	return null
+
 
 func _render_sectors() -> void:
 	if not sector_list:
@@ -97,115 +125,42 @@ func _render_sectors() -> void:
 	for c in sector_list.get_children():
 		c.queue_free()
 
+	var cur_ch := int(Global.p2.get("story_chapter", 1))
+
 	for sec in SECTORS:
-		var card = PanelContainer.new()
-		var sb = StyleBoxFlat.new()
-		sb.bg_color = Color(0.06, 0.08, 0.14, 0.95)
-		sb.border_width_left = 4
-		sb.border_color = sec["color"]
-		sb.set_corner_radius_all(6)
-		card.add_theme_stylebox_override("panel", sb)
-
-		var margin = MarginContainer.new()
-		margin.add_theme_constant_override("margin_left", 12)
-		margin.add_theme_constant_override("margin_top", 8)
-		margin.add_theme_constant_override("margin_right", 12)
-		margin.add_theme_constant_override("margin_bottom", 8)
-
-		var hbox = HBoxContainer.new()
-		hbox.add_theme_constant_override("separation", 10)
-
-		var info_vbox = VBoxContainer.new()
-		info_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		info_vbox.add_theme_constant_override("separation", 2)
-
-		var name_label = Label.new()
-		name_label.text = sec["name"]
-		name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		name_label.add_theme_color_override("font_color", sec["color"])
-		name_label.add_theme_font_size_override("font_size", 13)
-		info_vbox.add_child(name_label)
-
-		var sub_label = Label.new()
-		sub_label.text = sec["subtitle"]
-		sub_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		sub_label.add_theme_color_override("font_color", Color(0.75, 0.82, 0.9))
-		sub_label.add_theme_font_size_override("font_size", 11)
-		info_vbox.add_child(sub_label)
-
-		var enemy_label = Label.new()
-		var badge := VirusDatabase.format_weakness_badge(str(sec.get("primary_virus", "")))
-		enemy_label.text = ("👾 %s  [%s]" % [sec["enemies"], badge]) if badge != "" else ("👾 %s" % sec["enemies"])
-		enemy_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		enemy_label.add_theme_color_override("font_color", Color(0.55, 0.65, 0.75))
-		enemy_label.add_theme_font_size_override("font_size", 11)
-		info_vbox.add_child(enemy_label)
-
+		var sid: String = str(sec["id"])
+		var is_open: bool = (sid == _expanded_sector_id)
 		var tw: int = int(sec["target_wave"])
-		var best_rank = Global.wave_records.get(str(tw), Global.wave_records.get(tw, "--"))
-		var rank_box = HBoxContainer.new()
-		rank_box.add_theme_constant_override("separation", 4)
-		var rank_hdr = Label.new()
-		rank_hdr.text = "RECORD:"
-		rank_hdr.add_theme_font_size_override("font_size", 10)
-		rank_hdr.add_theme_color_override("font_color", Color(0.5, 0.6, 0.7))
-		rank_box.add_child(rank_hdr)
+		var wk := str(tw)
+		var best_rank = Global.wave_records.get(wk, Global.wave_records.get(tw, "--"))
+		var req_ch := int(sec.get("req_chapter", 1))
+		var is_locked := cur_ch < req_ch
+		var fc_claimed := Global.is_sector_first_clear_claimed(wk)
+		var fc_info: Dictionary = Global.SECTOR_FIRST_CLEAR_BOUNTIES.get(wk, {})
+		var s_claimed := Global.is_sector_s_bounty_claimed(wk)
+		var primary_vid := str(sec.get("primary_virus", ""))
+		var badge := VirusDatabase.format_weakness_badge(primary_vid)
 
-		var rank_badge = Label.new()
-		rank_badge.text = "[ RANK %s ]" % str(best_rank)
-		rank_badge.add_theme_font_size_override("font_size", 11)
-		if best_rank == "S":
-			rank_badge.add_theme_color_override("font_color", Color(1.5, 1.3, 0.3))
-		elif best_rank == "9":
-			rank_badge.add_theme_color_override("font_color", Color(0.3, 1.2, 1.4))
-		elif best_rank == "7":
-			rank_badge.add_theme_color_override("font_color", Color(0.3, 1.2, 0.6))
-		elif best_rank == "5":
-			rank_badge.add_theme_color_override("font_color", Color(1.2, 0.8, 0.3))
-		else:
-			rank_badge.add_theme_color_override("font_color", Color(0.6, 0.65, 0.7))
-		rank_box.add_child(rank_badge)
-		info_vbox.add_child(rank_box)
-
-		hbox.add_child(info_vbox)
-
-		var jack_btn = Button.new()
-		jack_btn.text = "⚡ PORT IN"
-		jack_btn.custom_minimum_size = Vector2(90, 44)
-		jack_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		jack_btn.add_theme_font_size_override("font_size", 12)
-		_style_jack_button(jack_btn, sec["color"])
-		jack_btn.pressed.connect(func():
-			_on_jack_in(sec["target_wave"])
-		)
-		hbox.add_child(jack_btn)
-
-		margin.add_child(hbox)
-		card.add_child(margin)
+		var card := SECTOR_CARD_SCENE.instantiate()
 		sector_list.add_child(card)
+		card.call(
+			"setup",
+			sec,
+			is_open,
+			_get_enemy_silhouette_tex(primary_vid),
+			best_rank,
+			is_locked,
+			fc_claimed,
+			fc_info,
+			s_claimed,
+			badge
+		)
+		card.connect("toggled", func(toggled_id: String):
+			SoundManager.play_select()
+			_expanded_sector_id = "" if _expanded_sector_id == toggled_id else toggled_id
+			_render_sectors()
+		)
 
-func _style_jack_button(btn: Button, accent: Color) -> void:
-	var sb = StyleBoxFlat.new()
-	sb.bg_color = Color(0.08, 0.16, 0.25, 0.95)
-	sb.border_width_left = 1
-	sb.border_width_top = 1
-	sb.border_width_right = 1
-	sb.border_width_bottom = 1
-	sb.border_color = accent
-	sb.set_corner_radius_all(4)
-	btn.add_theme_stylebox_override("normal", sb)
-
-	var hsb = StyleBoxFlat.new()
-	hsb.bg_color = accent.lerp(Color.BLACK, 0.5)
-	hsb.border_width_left = 1
-	hsb.border_width_top = 1
-	hsb.border_width_right = 1
-	hsb.border_width_bottom = 1
-	hsb.border_color = Color.WHITE
-	hsb.set_corner_radius_all(4)
-	btn.add_theme_stylebox_override("hover", hsb)
-	btn.add_theme_stylebox_override("pressed", hsb)
-	btn.add_theme_color_override("font_color", Color(1.0, 1.0, 1.0))
 
 func _on_jack_in(target_wave: int) -> void:
 	SoundManager.play_confirm()

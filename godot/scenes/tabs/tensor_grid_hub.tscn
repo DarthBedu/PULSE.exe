@@ -1,46 +1,99 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/tensor_grid_hub.gd" id="1_hub"]
+[ext_resource type="PackedScene" path="res://scenes/ui/components/grid_chapter_btn.tscn" id="2_ch_btn"]
+[ext_resource type="PackedScene" path="res://scenes/ui/components/grid_subchapter_btn.tscn" id="3_sub_btn"]
+[ext_resource type="PackedScene" path="res://scenes/ui/components/grid_loadout_mini_card.tscn" id="4_mini_card"]
+[ext_resource type="PackedScene" path="res://scenes/ui/components/grid_coop_boss_card.tscn" id="5_coop_card"]
+[ext_resource type="PackedScene" path="res://scenes/ui/components/grid_sandbox_option_row.tscn" id="6_sb_row"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_banner"]
 content_margin_left = 10.0
 content_margin_top = 8.0
 content_margin_right = 10.0
 content_margin_bottom = 8.0
-bg_color = Color(0.06, 0.09, 0.18, 0.95)
+bg_color = Color(0.157, 0.165, 0.231, 0.96)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 2
-border_color = Color(0.2, 0.5, 0.9, 0.8)
+border_color = Color(0.239, 0.722, 0.690, 0.85)
 corner_radius_top_left = 6
 corner_radius_top_right = 6
 corner_radius_bottom_right = 6
 corner_radius_bottom_left = 6
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_gold_btn"]
-bg_color = Color(0.85, 0.65, 0.1, 1)
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_daily_hard"]
+bg_color = Color(0.18, 0.06, 0.1, 0.96)
 border_width_left = 2
 border_width_top = 2
 border_width_right = 2
 border_width_bottom = 2
-border_color = Color(1, 0.9, 0.4, 1)
+border_color = Color(1, 0.42, 0.25, 0.92)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_enemy_lib"]
+bg_color = Color(0.06, 0.11, 0.2, 0.96)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.25, 0.85, 1, 0.85)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_gold_btn"]
+bg_color = Color(0.882, 0.635, 0.278, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.106, 0.118, 0.212, 1)
 corner_radius_top_left = 6
 corner_radius_top_right = 6
 corner_radius_bottom_right = 6
 corner_radius_bottom_left = 6
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_gold_btn_hover"]
-bg_color = Color(1, 0.8, 0.22, 1)
+bg_color = Color(0.95, 0.72, 0.36, 1)
 border_width_left = 2
 border_width_top = 2
 border_width_right = 2
 border_width_bottom = 2
-border_color = Color(1, 1, 0.85, 1)
+border_color = Color(0.106, 0.118, 0.212, 1)
 corner_radius_top_left = 6
 corner_radius_top_right = 6
 corner_radius_bottom_right = 6
 corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_coop_overlay"]
+content_margin_left = 14.0
+content_margin_top = 14.0
+content_margin_right = 14.0
+content_margin_bottom = 14.0
+bg_color = Color(0.03, 0.05, 0.12, 0.98)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.2, 0.85, 1, 0.9)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_celebration"]
+content_margin_left = 24.0
+content_margin_top = 24.0
+content_margin_right = 24.0
+content_margin_bottom = 24.0
+bg_color = Color(0.03, 0.06, 0.14, 0.94)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.85, 0.25, 0.95)
 
 [node name="TensorGridHub" type="Control"]
 layout_mode = 3
@@ -67,9 +120,46 @@ horizontal_scroll_mode = 0
 [node name="Content" type="VBoxContainer" parent="Scroll"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 12
+size_flags_vertical = 3
+theme_override_constants/separation = 16
+
+[node name="HubSubNav" type="HBoxContainer" parent="Scroll/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="StoryTabBtn" type="Button" parent="Scroll/Content/HubSubNav"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 50)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_override_font_sizes/font_size = 13
+text = "≡ STORY"
+clip_text = true
+
+[node name="PatrolTabBtn" type="Button" parent="Scroll/Content/HubSubNav"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 50)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_override_font_sizes/font_size = 13
+text = "◆ PATROL"
+clip_text = true
+
+[node name="ModesTabBtn" type="Button" parent="Scroll/Content/HubSubNav"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 50)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_override_font_sizes/font_size = 13
+text = "◎ CO-OP & SIM"
+clip_text = true
 
 [node name="StoryBanner" type="PanelContainer" parent="Scroll/Content"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_banner")
 
@@ -78,44 +168,135 @@ layout_mode = 2
 theme_override_constants/separation = 6
 
 [node name="Title" type="Label" parent="Scroll/Content/StoryBanner/VBox"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.85, 0.25, 1)
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 14
 text = "STORY MISSION // CHAPTER 1"
 
 [node name="Desc" type="Label" parent="Scroll/Content/StoryBanner/VBox"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.8, 0.9, 1, 1)
-theme_override_font_sizes/font_size = 11
-text = "Task Sector Anomaly: Stray Trojan feeding on system logs."
+theme_override_font_sizes/font_size = 15
+text = "PULSE App Anomaly: Stray Trojan blocking your local connection."
 autowrap_mode = 2
 
 [node name="StoryReqs" type="Label" parent="Scroll/Content/StoryBanner/VBox"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.8, 0.85, 0.95, 1)
-theme_override_font_sizes/font_size = 11
+theme_override_font_sizes/font_size = 14
 text = "✓ Level >= 2 (1)   ○ Complete >= 3 To-dos (0/3)"
 autowrap_mode = 3
 
 [node name="StoryBtn" type="Button" parent="Scroll/Content/StoryBanner/VBox"]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 52)
 layout_mode = 2
 theme_override_font_sizes/font_size = 14
 text = "INSPECT STORY LOG & SCRAPS >>"
 
-[node name="PortInBtn" type="Button" parent="Scroll/Content"]
-custom_minimum_size = Vector2(0, 48)
+[node name="ChapterReplayRow" type="HBoxContainer" parent="Scroll/Content/StoryBanner/VBox"]
+unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.05, 0.08, 0.15, 1)
-theme_override_colors/font_hover_color = Color(0.05, 0.08, 0.15, 1)
-theme_override_colors/font_pressed_color = Color(0.05, 0.08, 0.15, 1)
+theme_override_constants/separation = 6
+
+[node name="SampleCh1" parent="Scroll/Content/StoryBanner/VBox/ChapterReplayRow" instance=ExtResource("2_ch_btn")]
+layout_mode = 2
+
+[node name="SampleCh2" parent="Scroll/Content/StoryBanner/VBox/ChapterReplayRow" instance=ExtResource("2_ch_btn")]
+layout_mode = 2
+disabled = true
+text = "⊘2"
+
+[node name="SampleCh3" parent="Scroll/Content/StoryBanner/VBox/ChapterReplayRow" instance=ExtResource("2_ch_btn")]
+layout_mode = 2
+disabled = true
+text = "⊘3"
+
+[node name="SampleCh4" parent="Scroll/Content/StoryBanner/VBox/ChapterReplayRow" instance=ExtResource("2_ch_btn")]
+layout_mode = 2
+disabled = true
+text = "⊘4"
+
+[node name="SampleCh5" parent="Scroll/Content/StoryBanner/VBox/ChapterReplayRow" instance=ExtResource("2_ch_btn")]
+layout_mode = 2
+disabled = true
+text = "⊘5"
+
+[node name="SampleCh6" parent="Scroll/Content/StoryBanner/VBox/ChapterReplayRow" instance=ExtResource("2_ch_btn")]
+layout_mode = 2
+disabled = true
+text = "⊘6"
+
+[node name="SubchapterGrid" type="GridContainer" parent="Scroll/Content/StoryBanner/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 6
+columns = 3
+
+[node name="SampleSub1" parent="Scroll/Content/StoryBanner/VBox/SubchapterGrid" instance=ExtResource("3_sub_btn")]
+layout_mode = 2
+
+[node name="SampleSub2" parent="Scroll/Content/StoryBanner/VBox/SubchapterGrid" instance=ExtResource("3_sub_btn")]
+layout_mode = 2
+disabled = true
+text = "⊘ 1.2"
+
+[node name="SampleSub3" parent="Scroll/Content/StoryBanner/VBox/SubchapterGrid" instance=ExtResource("3_sub_btn")]
+layout_mode = 2
+disabled = true
+text = "⊘ 1.3"
+
+[node name="SampleSub4" parent="Scroll/Content/StoryBanner/VBox/SubchapterGrid" instance=ExtResource("3_sub_btn")]
+layout_mode = 2
+disabled = true
+text = "⊘ 1.4"
+
+[node name="SampleSub5" parent="Scroll/Content/StoryBanner/VBox/SubchapterGrid" instance=ExtResource("3_sub_btn")]
+layout_mode = 2
+disabled = true
+text = "⊘ 1.5"
+
+[node name="SampleSub6" parent="Scroll/Content/StoryBanner/VBox/SubchapterGrid" instance=ExtResource("3_sub_btn")]
+layout_mode = 2
+disabled = true
+text = "⊘ 1.6"
+
+[node name="SRankProgress" type="Label" parent="Scroll/Content/StoryBanner/VBox"]
+unique_name_in_owner = true
+modulate = Color(1, 0.85, 0.35, 1)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 13
+text = "★ CH 1 S-RANKS: 0 / 6  (All S unlocks Special Reward)"
+autowrap_mode = 3
+
+[node name="DeepScanBtn" type="Button" parent="Scroll/Content"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
 theme_override_font_sizes/font_size = 14
-theme_override_styles/normal = SubResource("StyleBoxFlat_gold_btn")
-theme_override_styles/hover = SubResource("StyleBoxFlat_gold_btn_hover")
-theme_override_styles/pressed = SubResource("StyleBoxFlat_gold_btn_hover")
-text = "⚡ PORT IN (SECTOR MAP) ⚡"
+text = "◎ DEEP SCAN"
+
+[node name="SectorScanSweepBtn" type="Button" parent="Scroll/Content"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 50)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_override_font_sizes/font_size = 14
+text = "◎ SECTOR SCAN SWEEP (3/3 • 1h Refresh)"
+clip_text = true
 
 [node name="LoadoutCard" type="PanelContainer" parent="Scroll/Content"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_banner")
 
@@ -127,54 +308,336 @@ theme_override_constants/separation = 8
 layout_mode = 2
 
 [node name="NameLabel" type="Label" parent="Scroll/Content/LoadoutCard/VBox/Header"]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.2, 0.85, 1, 1)
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 14
 text = "ACTIVE LOADOUT: Standard"
 clip_text = true
 
 [node name="EditBtn" type="Button" parent="Scroll/Content/LoadoutCard/VBox/Header"]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(84, 36)
 layout_mode = 2
-theme_override_font_sizes/font_size = 11
+theme_override_font_sizes/font_size = 14
 text = "MANAGE"
 
+[node name="ShopShortcutBtn" type="Button" parent="Scroll/Content/LoadoutCard/VBox/Header"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(88, 48)
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "⊞ SHOP"
+
 [node name="PromptRow" type="HBoxContainer" parent="Scroll/Content/LoadoutCard/VBox"]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
 theme_override_constants/separation = 6
 alignment = 1
 
+[node name="SampleMini1" parent="Scroll/Content/LoadoutCard/VBox/PromptRow" instance=ExtResource("4_mini_card")]
+layout_mode = 2
+
+[node name="SampleMini2" parent="Scroll/Content/LoadoutCard/VBox/PromptRow" instance=ExtResource("4_mini_card")]
+layout_mode = 2
+
+[node name="SampleMini3" parent="Scroll/Content/LoadoutCard/VBox/PromptRow" instance=ExtResource("4_mini_card")]
+layout_mode = 2
+
+[node name="Spacer" type="Control" parent="Scroll/Content"]
+layout_mode = 2
+size_flags_vertical = 3
+
 [node name="ModesHeader" type="Label" parent="Scroll/Content"]
+unique_name_in_owner = true
+visible = false
 layout_mode = 2
 theme_override_colors/font_color = Color(0.65, 0.75, 0.9, 1)
-theme_override_font_sizes/font_size = 11
+theme_override_font_sizes/font_size = 13
 text = "SPECIAL SIMULATIONS"
 
 [node name="ModeGrid" type="GridContainer" parent="Scroll/Content"]
+unique_name_in_owner = true
+visible = false
 layout_mode = 2
 theme_override_constants/h_separation = 8
 theme_override_constants/v_separation = 8
 columns = 2
 
 [node name="DailyBtn" type="Button" parent="Scroll/Content/ModeGrid"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 14
+text = "★ DAILY PATROL"
+
+[node name="GatekeeperPatrolBtn" type="Button" parent="Scroll/Content/ModeGrid"]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 12
-text = "🌟 DAILY PATROL"
+theme_override_font_sizes/font_size = 14
+text = "⊘ PATROL // GATEKEEPER (Clear 1.6)"
+clip_text = true
+
+[node name="CoopRaidBtn" type="Button" parent="Scroll/Content/ModeGrid"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 14
+text = "⊘ CO-OP RAID (Clear Ch.6)"
+clip_text = true
 
 [node name="SandboxBtn" type="Button" parent="Scroll/Content/ModeGrid"]
-custom_minimum_size = Vector2(0, 48)
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 56)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 12
-text = "🎯 SANDBOX (FREE)"
+theme_override_font_sizes/font_size = 14
+text = "◎ BATTLE SIMULATION"
 
-[node name="TutorialBtn" type="Button" parent="Scroll/Content/ModeGrid"]
-custom_minimum_size = Vector2(0, 48)
+[node name="DailyHardBtn" type="Button" parent="Scroll/Content/ModeGrid"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 56)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 12
-text = "🎓 TUTORIAL REPLAY"
+theme_override_font_sizes/font_size = 14
+theme_override_styles/normal = SubResource("StyleBoxFlat_daily_hard")
+text = "▲ DAILY HARD"
+
+[node name="ExtraModeRow" type="HBoxContainer" parent="Scroll/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="TutorialBtn" type="Button" parent="Scroll/Content/ExtraModeRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 14
+text = "≡ TUTORIAL REPLAY"
+clip_text = true
+
+[node name="EnemyLibraryBtn" type="Button" parent="Scroll/Content/ExtraModeRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 14
+theme_override_styles/normal = SubResource("StyleBoxFlat_enemy_lib")
+text = "≡ ENEMY LIBRARY"
+clip_text = true
+
+[node name="HubVitalsBanner" type="Button" parent="Scroll/Content"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "PET HP: 100/100 (Stake -10)  ·  SYNAPSE: 100% (+15% ⚡)"
+flat = true
+clip_text = true
+
+[node name="PortInBtn" type="Button" parent="Scroll/Content"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 64)
+layout_mode = 2
+disabled = true
+theme_override_colors/font_color = Color(0.05, 0.08, 0.15, 1)
+theme_override_colors/font_pressed_color = Color(0.05, 0.08, 0.15, 1)
+theme_override_colors/font_hover_color = Color(0.05, 0.08, 0.15, 1)
+theme_override_font_sizes/font_size = 14
+theme_override_styles/normal = SubResource("StyleBoxFlat_gold_btn")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_gold_btn_hover")
+theme_override_styles/hover = SubResource("StyleBoxFlat_gold_btn_hover")
+text = "⚡ PORT IN (SECTOR MAP) ⚡"
+
+[node name="CoopBossSelectOverlay" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_coop_overlay")
+
+[node name="VBox" type="VBoxContainer" parent="CoopBossSelectOverlay"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Head" type="HBoxContainer" parent="CoopBossSelectOverlay/VBox"]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="CoopBossSelectOverlay/VBox/Head"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.2, 0.92, 1, 1)
+theme_override_font_sizes/font_size = 18
+text = "◎ LIVE CO-OP // BOSS SELECT"
+
+[node name="CloseBtn" type="Button" parent="CoopBossSelectOverlay/VBox/Head"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(100, 44)
+layout_mode = 2
+text = "✕ CLOSE"
+
+[node name="Sub" type="Label" parent="CoopBossSelectOverlay/VBox"]
+modulate = Color(0.75, 0.88, 1, 1)
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "Team up in real-time! Ally buffs (Shield, Overclock, Heal) and enemy debuffs (Break, Glitch) sync across squadmates."
+autowrap_mode = 3
+
+[node name="Scroll" type="ScrollContainer" parent="CoopBossSelectOverlay/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="BossList" type="VBoxContainer" parent="CoopBossSelectOverlay/VBox/Scroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="SampleBoss1" parent="CoopBossSelectOverlay/VBox/Scroll/BossList" instance=ExtResource("5_coop_card")]
+layout_mode = 2
+
+[node name="SampleBoss2" parent="CoopBossSelectOverlay/VBox/Scroll/BossList" instance=ExtResource("5_coop_card")]
+layout_mode = 2
+
+[node name="ChapterCompleteOverlay" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_celebration")
+
+[node name="VBox" type="VBoxContainer" parent="ChapterCompleteOverlay"]
+layout_mode = 2
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="CelebrationTitle" type="Label" parent="ChapterCompleteOverlay/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.88, 0.3, 1)
+theme_override_font_sizes/font_size = 24
+text = "★ CHAPTER 1 COMPLETE! ★"
+horizontal_alignment = 1
+
+[node name="CelebrationDesc" type="Label" parent="ChapterCompleteOverlay/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "Daily Patrol & Gatekeeper Mini-Boss farming are now open! Chapter 2 is unlocked."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="ContinueBtn" type="Button" parent="ChapterCompleteOverlay/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+text = "CONTINUE TO CHAPTER 2 ▸"
+
+[node name="SandboxSetupOverlay" type="Control" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Dim" type="ColorRect" parent="SandboxSetupOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.72)
+
+[node name="Panel" type="PanelContainer" parent="SandboxSetupOverlay"]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.04
+anchor_top = 0.14
+anchor_right = 0.96
+anchor_bottom = 0.14
+grow_horizontal = 2
+
+[node name="VBox" type="VBoxContainer" parent="SandboxSetupOverlay/Panel"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Lore" type="Label" parent="SandboxSetupOverlay/Panel/VBox"]
+modulate = Color(0.7, 0.9, 1, 1)
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "Every fight against the enemy takes place inside a sandboxed simulation. Nothing in here can touch your real system."
+autowrap_mode = 3
+
+[node name="Title" type="Label" parent="SandboxSetupOverlay/Panel/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+text = "BATTLE SIMULATION SETUP"
+
+[node name="Enemy1Row" parent="SandboxSetupOverlay/Panel/VBox" instance=ExtResource("6_sb_row")]
+unique_name_in_owner = true
+layout_mode = 2
+label_text = "ENEMY 1"
+
+[node name="Enemy2Row" parent="SandboxSetupOverlay/Panel/VBox" instance=ExtResource("6_sb_row")]
+unique_name_in_owner = true
+layout_mode = 2
+label_text = "ENEMY 2"
+
+[node name="Enemy3Row" parent="SandboxSetupOverlay/Panel/VBox" instance=ExtResource("6_sb_row")]
+unique_name_in_owner = true
+layout_mode = 2
+label_text = "ENEMY 3"
+
+[node name="LanesRow" parent="SandboxSetupOverlay/Panel/VBox" instance=ExtResource("6_sb_row")]
+unique_name_in_owner = true
+layout_mode = 2
+label_text = "LANES"
+
+[node name="RowsRow" parent="SandboxSetupOverlay/Panel/VBox" instance=ExtResource("6_sb_row")]
+unique_name_in_owner = true
+layout_mode = 2
+label_text = "ROWS"
+
+[node name="DiffRow" parent="SandboxSetupOverlay/Panel/VBox" instance=ExtResource("6_sb_row")]
+unique_name_in_owner = true
+layout_mode = 2
+label_text = "DIFFICULTY"
+
+[node name="Btns" type="HBoxContainer" parent="SandboxSetupOverlay/Panel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="CancelBtn" type="Button" parent="SandboxSetupOverlay/Panel/VBox/Btns"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "CANCEL"
+
+[node name="StartBtn" type="Button" parent="SandboxSetupOverlay/Panel/VBox/Btns"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "START"

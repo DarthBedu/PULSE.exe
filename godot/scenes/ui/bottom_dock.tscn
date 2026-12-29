@@ -1,27 +1,34 @@
 [gd_scene format=3 uid="uid://d1gph7x5v0e4n"]
 
-[ext_resource type="Script" uid="uid://c3m7r5v0q1k9w" path="res://scripts/ui/bottom_dock.gd" id="1_dock"]
+[ext_resource type="Script" uid="uid://dtxwdqxoewmj" path="res://scripts/ui/bottom_dock.gd" id="1_dock"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bg"]
 bg_color = Color(0.04, 0.055, 0.09, 0.98)
 border_width_top = 2
 border_color = Color(0.18, 0.35, 0.65, 0.8)
-shadow_color = Color(0, 0, 0, 0.6)
 shadow_size = 4
 
-[node name="BottomDock" type="Panel"]
-custom_minimum_size = Vector2(0, 56)
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tab_active"]
+bg_color = Color(0.2, 0.85, 1, 0.2)
+border_width_top = 4
+border_color = Color(0.2, 0.85, 1, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tab_inactive"]
+bg_color = Color(0, 0, 0, 0)
+
+[node name="BottomDock" type="Panel" unique_id=38341189]
+custom_minimum_size = Vector2(0, 60)
 anchors_preset = 12
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_top = -56.0
+offset_top = -60.0
 grow_horizontal = 2
 grow_vertical = 0
 theme_override_styles/panel = SubResource("StyleBoxFlat_bg")
 script = ExtResource("1_dock")
 
-[node name="HBox" type="HBoxContainer" parent="."]
+[node name="HBox" type="HBoxContainer" parent="." unique_id=441783605]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -30,32 +37,87 @@ grow_horizontal = 2
 grow_vertical = 2
 theme_override_constants/separation = 0
 
-[node name="TabPet" type="Button" parent="HBox"]
+[node name="TabPet" type="Button" parent="HBox" unique_id=1638976191]
+unique_name_in_owner = true
+texture_filter = 1
+custom_minimum_size = Vector2(0, 60)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 11
-text = "⌂ PET"
+theme_override_colors/font_color = Color(0.2, 0.85, 1, 1)
+theme_override_constants/line_spacing = -2
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("StyleBoxFlat_tab_active")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_tab_active")
+theme_override_styles/hover = SubResource("StyleBoxFlat_tab_active")
+theme_override_styles/focus = SubResource("StyleBoxFlat_tab_active")
+text = "PET"
+icon_alignment = 1
+vertical_icon_alignment = 0
 
-[node name="TabBattle" type="Button" parent="HBox"]
+[node name="TabBattle" type="Button" parent="HBox" unique_id=414017768]
+unique_name_in_owner = true
+texture_filter = 1
+custom_minimum_size = Vector2(0, 60)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 11
-text = "⚔ BATTLE"
+theme_override_colors/font_color = Color(0.62, 0.72, 0.84, 1)
+theme_override_constants/line_spacing = -2
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("StyleBoxFlat_tab_inactive")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_tab_inactive")
+theme_override_styles/hover = SubResource("StyleBoxFlat_tab_inactive")
+theme_override_styles/focus = SubResource("StyleBoxFlat_tab_inactive")
+text = "ARENA"
+icon_alignment = 1
+vertical_icon_alignment = 0
 
-[node name="TabTalk" type="Button" parent="HBox"]
+[node name="TabNet" type="Button" parent="HBox" unique_id=1827489421]
+unique_name_in_owner = true
+texture_filter = 1
+custom_minimum_size = Vector2(0, 60)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 11
-text = "💬 TALK"
+theme_override_colors/font_color = Color(0.62, 0.72, 0.84, 1)
+theme_override_constants/line_spacing = -2
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("StyleBoxFlat_tab_inactive")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_tab_inactive")
+theme_override_styles/hover = SubResource("StyleBoxFlat_tab_inactive")
+theme_override_styles/focus = SubResource("StyleBoxFlat_tab_inactive")
+text = "NET"
+icon_alignment = 1
+vertical_icon_alignment = 0
 
-[node name="TabChips" type="Button" parent="HBox"]
+[node name="TabTalk" type="Button" parent="HBox" unique_id=373244524]
+unique_name_in_owner = true
+texture_filter = 1
+custom_minimum_size = Vector2(0, 60)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 11
-text = "☷ CHIPS"
+theme_override_colors/font_color = Color(0.62, 0.72, 0.84, 1)
+theme_override_constants/line_spacing = -2
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("StyleBoxFlat_tab_inactive")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_tab_inactive")
+theme_override_styles/hover = SubResource("StyleBoxFlat_tab_inactive")
+theme_override_styles/focus = SubResource("StyleBoxFlat_tab_inactive")
+text = "TALK"
+icon_alignment = 1
+vertical_icon_alignment = 0
 
-[node name="TabSettings" type="Button" parent="HBox"]
+[node name="TabChips" type="Button" parent="HBox" unique_id=1519078394]
+unique_name_in_owner = true
+texture_filter = 1
+custom_minimum_size = Vector2(0, 60)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 11
-text = "⚙ SETTINGS"
+theme_override_colors/font_color = Color(0.62, 0.72, 0.84, 1)
+theme_override_constants/line_spacing = -2
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("StyleBoxFlat_tab_inactive")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_tab_inactive")
+theme_override_styles/hover = SubResource("StyleBoxFlat_tab_inactive")
+theme_override_styles/focus = SubResource("StyleBoxFlat_tab_inactive")
+text = "AGENT"
+icon_alignment = 1
+vertical_icon_alignment = 0

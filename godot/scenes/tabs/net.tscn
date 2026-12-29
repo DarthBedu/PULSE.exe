@@ -1,0 +1,797 @@
+[gd_scene format=3 uid="uid://b6bs1bdb81iyn"]
+
+[ext_resource type="Script" path="res://scripts/ui/net_tab.gd" id="1_net_tab"]
+[ext_resource type="Script" path="res://scripts/net/net_player_controller.gd" id="2_player"]
+[ext_resource type="PackedScene" path="res://scenes/ui/components/net_node_btn.tscn" id="3_node_btn"]
+[ext_resource type="PackedScene" path="res://scenes/tabs/shop_tab.tscn" id="4_shop_tab"]
+[ext_resource type="Texture2D" path="res://assets/sprites/tiles/tile_001_normal.png" id="5_tile_normal"]
+[ext_resource type="Script" path="res://scripts/ui/components/net_map_backdrop.gd" id="6_map_bg"]
+[ext_resource type="Script" path="res://scripts/ui/components/net_links_layer.gd" id="7_links_layer"]
+[ext_resource type="PackedScene" path="res://scenes/ui/components/quest_log_panel.tscn" id="8_quest_panel"]
+[ext_resource type="FontFile" path="res://assets/fonts/JetBrainsMono-Bold.ttf" id="9_font_mono"]
+[ext_resource type="FontFile" path="res://assets/fonts/Barlow-Medium.ttf" id="10_font_body"]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_net"]
+sky_top_color = Color(0.085, 0.08, 0.155, 1)
+sky_horizon_color = Color(0.38, 0.23, 0.28, 1)
+ground_bottom_color = Color(0.055, 0.05, 0.1, 1)
+ground_horizon_color = Color(0.22, 0.14, 0.2, 1)
+sun_angle_max = 24.0
+
+[sub_resource type="Sky" id="Sky_net"]
+sky_material = SubResource("ProceduralSkyMaterial_net")
+
+[sub_resource type="Environment" id="Environment_3sp2n"]
+background_mode = 2
+sky = SubResource("Sky_net")
+ambient_light_source = 2
+ambient_light_color = Color(0.36, 0.37, 0.54, 1)
+ambient_light_energy = 0.36
+tonemap_mode = 2
+glow_enabled = true
+glow_intensity = 0.16
+glow_strength = 0.52
+glow_bloom = 0.04
+glow_hdr_threshold = 1.22
+fog_enabled = true
+fog_light_color = Color(0.2, 0.15, 0.23, 1)
+fog_density = 0.0045
+fog_height = -1.8
+fog_height_density = 0.28
+adjustment_enabled = true
+adjustment_contrast = 1.06
+adjustment_saturation = 1.05
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_floor"]
+albedo_texture = ExtResource("5_tile_normal")
+uv1_scale = Vector3(11, 11, 1)
+texture_filter = 0
+
+[sub_resource type="PlaneMesh" id="BoxMesh_floor"]
+material = SubResource("StandardMaterial3D_floor")
+size = Vector2(11, 11)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hud_btn"]
+bg_color = Color(0.082, 0.086, 0.125, 0.86)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.48, 0.46, 0.58, 0.68)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_action_btn"]
+bg_color = Color(0.11, 0.1, 0.14, 0.92)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.92, 0.72, 0.34, 0.92)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tour_banner"]
+bg_color = Color(0.06, 0.068, 0.102, 0.8)
+border_width_left = 3
+border_color = Color(0.32, 0.76, 0.78, 0.88)
+corner_radius_top_left = 2
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_stick_ring"]
+bg_color = Color(1, 0.80, 0.34, 0.12)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.80, 0.34, 0.60)
+corner_radius_top_left = 56
+corner_radius_top_right = 56
+corner_radius_bottom_right = 56
+corner_radius_bottom_left = 56
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_stick_knob"]
+bg_color = Color(1, 0.82, 0.40, 0.78)
+corner_radius_top_left = 22
+corner_radius_top_right = 22
+corner_radius_bottom_right = 22
+corner_radius_bottom_left = 22
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_shop_panel"]
+content_margin_left = 10.0
+content_margin_top = 10.0
+content_margin_right = 10.0
+content_margin_bottom = 10.0
+bg_color = Color(0.082, 0.088, 0.128, 0.98)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.28, 0.31, 0.42, 0.95)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_token_pill"]
+content_margin_left = 10.0
+content_margin_top = 5.0
+content_margin_right = 10.0
+content_margin_bottom = 5.0
+bg_color = Color(0.145, 0.135, 0.115, 0.95)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.90, 0.66, 0.24, 0.88)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_close_btn"]
+content_margin_left = 10.0
+content_margin_top = 5.0
+content_margin_right = 10.0
+content_margin_bottom = 5.0
+bg_color = Color(0.15, 0.16, 0.22, 0.96)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.40, 0.43, 0.54, 0.90)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[node name="net" type="Control" unique_id=527376057]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_net_tab")
+
+[node name="RoomView" type="Control" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="RoomViewPortContainer" type="SubViewportContainer" parent="RoomView" unique_id=931325790]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+stretch = true
+
+[node name="RoomViewPort" type="SubViewport" parent="RoomView/RoomViewPortContainer" unique_id=111819116]
+unique_name_in_owner = true
+own_world_3d = true
+transparent_bg = false
+handle_input_locally = false
+size = Vector2i(480, 720)
+render_target_update_mode = 0
+
+[node name="World3D" type="Node3D" parent="RoomView/RoomViewPortContainer/RoomViewPort" unique_id=1167628533]
+unique_name_in_owner = true
+
+[node name="Camera3D" type="Camera3D" parent="RoomView/RoomViewPortContainer/RoomViewPort/World3D" unique_id=558544275]
+unique_name_in_owner = true
+transform = Transform3D(0.707107, -0.353553, 0.612372, 0, 0.866025, 0.5, -0.707107, -0.353553, 0.612372, 12.2474, 10, 12.2474)
+keep_aspect = 0
+projection = 0
+fov = 22.0
+near = 0.5
+far = 180.0
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="RoomView/RoomViewPortContainer/RoomViewPort/World3D" unique_id=1395728294]
+unique_name_in_owner = true
+transform = Transform3D(0.766044, -0.492404, 0.413176, 0, 0.642788, 0.766044, -0.642788, -0.586824, 0.492404, 0, 8, 0)
+light_color = Color(1, 0.76, 0.52, 1)
+light_energy = 0.96
+shadow_enabled = true
+shadow_bias = 0.04
+shadow_normal_bias = 1.0
+shadow_opacity = 0.58
+shadow_blur = 1.4
+directional_shadow_mode = 0
+directional_shadow_max_distance = 68.0
+sky_mode = 1
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="RoomView/RoomViewPortContainer/RoomViewPort/World3D" unique_id=1225365324]
+unique_name_in_owner = true
+environment = SubResource("Environment_3sp2n")
+
+[node name="FloorMesh" type="MeshInstance3D" parent="RoomView/RoomViewPortContainer/RoomViewPort/World3D" unique_id=2078084022]
+unique_name_in_owner = true
+mesh = SubResource("BoxMesh_floor")
+
+[node name="AgentSprite3D" type="Sprite3D" parent="RoomView/RoomViewPortContainer/RoomViewPort/World3D" unique_id=1870175275]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.62, 0)
+pixel_size = 0.0045
+billboard = 2
+texture_filter = 0
+script = ExtResource("2_player")
+
+[node name="ZoneRoot" type="Node3D" parent="RoomView/RoomViewPortContainer/RoomViewPort/World3D"]
+unique_name_in_owner = true
+
+[node name="RoomHUD" type="Control" parent="RoomView"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 1
+
+[node name="TopBarBg" type="ColorRect" parent="RoomView/RoomHUD"]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 58.0
+grow_horizontal = 2
+mouse_filter = 2
+color = Color(0.05, 0.055, 0.088, 0.84)
+
+[node name="TopBar" type="HBoxContainer" parent="RoomView/RoomHUD"]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 10.0
+offset_top = 6.0
+offset_right = -10.0
+offset_bottom = 52.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="BackToMapBtn" type="Button" parent="RoomView/RoomHUD/TopBar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(76, 44)
+layout_mode = 2
+focus_mode = 0
+theme_override_fonts/font = ExtResource("9_font_mono")
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("StyleBoxFlat_hud_btn")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_hud_btn")
+theme_override_styles/hover = SubResource("StyleBoxFlat_hud_btn")
+text = "< MAP"
+
+[node name="ZoneTitleLbl" type="Label" parent="RoomView/RoomHUD/TopBar"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.92, 0.93, 0.96, 1)
+theme_override_fonts/font = ExtResource("9_font_mono")
+theme_override_font_sizes/font_size = 13
+text = "NET 2.0 // HOME BASE"
+vertical_alignment = 1
+clip_text = true
+
+[node name="FloorBadgeLbl" type="Label" parent="RoomView/RoomHUD/TopBar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(34, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.96, 0.8, 0.42, 1)
+theme_override_fonts/font = ExtResource("9_font_mono")
+theme_override_font_sizes/font_size = 13
+text = "1F"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="QuestLogBtn" type="Button" parent="RoomView/RoomHUD/TopBar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(76, 44)
+layout_mode = 2
+focus_mode = 0
+theme_override_fonts/font = ExtResource("9_font_mono")
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("StyleBoxFlat_hud_btn")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_hud_btn")
+theme_override_styles/hover = SubResource("StyleBoxFlat_hud_btn")
+text = "QUESTS"
+
+[node name="TourBanner" type="PanelContainer" parent="RoomView/RoomHUD"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 12.0
+offset_top = 64.0
+offset_right = -12.0
+offset_bottom = 94.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_tour_banner")
+
+[node name="TourBannerLbl" type="Label" parent="RoomView/RoomHUD/TourBanner"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.76, 0.92, 0.93, 1)
+theme_override_fonts/font = ExtResource("10_font_body")
+theme_override_font_sizes/font_size = 12
+text = "TOUR 1/4: Follow IRIS to the Core"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="ZoomPill" type="PanelContainer" parent="RoomView/RoomHUD"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -68.0
+offset_top = 66.0
+offset_right = -12.0
+offset_bottom = 100.0
+grow_horizontal = 0
+theme_override_styles/panel = SubResource("StyleBoxFlat_hud_btn")
+
+[node name="HBox" type="HBoxContainer" parent="RoomView/RoomHUD/ZoomPill"]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="ZoomOutBtn" type="Button" parent="RoomView/RoomHUD/ZoomPill/HBox"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(34, 34)
+layout_mode = 2
+focus_mode = 0
+flat = true
+theme_override_colors/font_color = Color(0.92, 0.96, 1, 1)
+theme_override_colors/font_disabled_color = Color(0.55, 0.6, 0.7, 0.45)
+theme_override_fonts/font = ExtResource("9_font_mono")
+theme_override_font_sizes/font_size = 16
+text = "−"
+
+[node name="ZoomResetBtn" type="Button" parent="RoomView/RoomHUD/ZoomPill/HBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(52, 32)
+layout_mode = 2
+focus_mode = 0
+flat = true
+theme_override_colors/font_color = Color(0.96, 0.82, 0.44, 1)
+theme_override_fonts/font = ExtResource("9_font_mono")
+theme_override_font_sizes/font_size = 12
+text = "1.0×"
+
+[node name="ZoomInBtn" type="Button" parent="RoomView/RoomHUD/ZoomPill/HBox"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(34, 34)
+layout_mode = 2
+focus_mode = 0
+flat = true
+theme_override_colors/font_color = Color(0.92, 0.96, 1, 1)
+theme_override_colors/font_disabled_color = Color(0.55, 0.6, 0.7, 0.45)
+theme_override_fonts/font = ExtResource("9_font_mono")
+theme_override_font_sizes/font_size = 16
+text = "+"
+
+[node name="DragHintLbl" type="Label" parent="RoomView/RoomHUD"]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = -44.0
+offset_right = 280.0
+offset_bottom = -16.0
+grow_vertical = 0
+theme_override_colors/font_color = Color(0.65, 0.85, 0.98, 0.82)
+theme_override_fonts/font = ExtResource("10_font_body")
+theme_override_font_sizes/font_size = 13
+text = "DRAG OR WASD • TAP TO INTERACT"
+vertical_alignment = 1
+
+[node name="DashBtn" type="Button" parent="RoomView/RoomHUD"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -104.0
+offset_top = -122.0
+offset_right = -16.0
+offset_bottom = -78.0
+grow_horizontal = 0
+grow_vertical = 0
+focus_mode = 0
+theme_override_fonts/font = ExtResource("9_font_mono")
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("StyleBoxFlat_hud_btn")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_hud_btn")
+theme_override_styles/hover = SubResource("StyleBoxFlat_hud_btn")
+text = "DASH"
+metadata/ui_floor_skip_size = true
+metadata/tk_skip = true
+
+[node name="InteractBtn" type="Button" parent="RoomView/RoomHUD"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -162.0
+offset_top = -68.0
+offset_right = -16.0
+offset_bottom = -16.0
+grow_horizontal = 0
+grow_vertical = 0
+disabled = true
+focus_mode = 0
+theme_override_fonts/font = ExtResource("9_font_mono")
+theme_override_font_sizes/font_size = 14
+theme_override_styles/normal = SubResource("StyleBoxFlat_action_btn")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_action_btn")
+theme_override_styles/hover = SubResource("StyleBoxFlat_action_btn")
+text = "INTERACT"
+
+[node name="StickRing" type="Panel" parent="RoomView/RoomHUD"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(112, 112)
+layout_mode = 0
+offset_right = 112.0
+offset_bottom = 112.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_stick_ring")
+
+[node name="StickKnob" type="Panel" parent="RoomView/RoomHUD/StickRing"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(44, 44)
+layout_mode = 0
+offset_left = 34.0
+offset_top = 34.0
+offset_right = 78.0
+offset_bottom = 78.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_stick_knob")
+
+[node name="MapView" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="MapBg" type="Control" parent="MapView"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("6_map_bg")
+
+[node name="MapHeader" type="VBoxContainer" parent="MapView"]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 16.0
+offset_top = 14.0
+offset_right = -16.0
+offset_bottom = 70.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="Title" type="Label" parent="MapView/MapHeader"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.82, 0.47, 1)
+theme_override_fonts/font = ExtResource("9_font_mono")
+theme_override_font_sizes/font_size = 18
+text = "CYBER NET // NODE MAP"
+horizontal_alignment = 1
+
+[node name="Subtitle" type="Label" parent="MapView/MapHeader"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.8, 0.76, 0.84, 1)
+theme_override_fonts/font = ExtResource("10_font_body")
+theme_override_font_sizes/font_size = 13
+text = "Tap a node to jack into its room"
+horizontal_alignment = 1
+
+[node name="LinesLayer" type="Control" parent="MapView"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("7_links_layer")
+
+[node name="NodesLayer" type="Control" parent="MapView"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Net20HomeNode" parent="MapView/NodesLayer" instance=ExtResource("3_node_btn")]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_top = 0.73
+anchor_right = 0.5
+anchor_bottom = 0.73
+offset_left = -74.0
+offset_top = -38.0
+offset_right = 74.0
+offset_bottom = 38.0
+grow_horizontal = 2
+grow_vertical = 2
+node_id = "net_2_0_home"
+node_title = "NET 2.0
+HOME BASE"
+node_subtitle = "1F • 2F • B1 • SHOP"
+zone_script = "res://scripts/net/zones/net_2_0_home.gd"
+connected_to = Array[NodePath]([NodePath("../QuarantineNode")])
+
+[node name="QuarantineNode" parent="MapView/NodesLayer" instance=ExtResource("3_node_btn")]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_top = 0.55
+anchor_right = 0.5
+anchor_bottom = 0.55
+offset_left = -74.0
+offset_top = -38.0
+offset_right = 74.0
+offset_bottom = 38.0
+grow_horizontal = 2
+grow_vertical = 2
+node_id = "quarantine_firewall"
+node_title = "QUARANTINE
+FIREWALL"
+node_subtitle = "GATEKEEPER LINK"
+zone_script = "res://scripts/net/zones/net_quarantine_gate.gd"
+connected_to = Array[NodePath]([NodePath("../DmzNode")])
+required_flag = "net_online"
+
+[node name="DmzNode" parent="MapView/NodesLayer" instance=ExtResource("3_node_btn")]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_top = 0.36
+anchor_right = 0.5
+anchor_bottom = 0.36
+offset_left = -76.0
+offset_top = -38.0
+offset_right = 76.0
+offset_bottom = 38.0
+grow_horizontal = 2
+grow_vertical = 2
+node_id = "net_dmz"
+node_title = "NO MAN'S LAND
+DMZ"
+node_subtitle = "CONTESTED BUFFER"
+zone_script = "res://scripts/net/zones/net_dmz.gd"
+connected_to = Array[NodePath]([NodePath("../OldNetArchiveNode"), NodePath("../OldNetUndernetNode")])
+required_flag = "dmz_open"
+
+[node name="OldNetArchiveNode" parent="MapView/NodesLayer" instance=ExtResource("3_node_btn")]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.26
+anchor_top = 0.16
+anchor_right = 0.26
+anchor_bottom = 0.16
+offset_left = -72.0
+offset_top = -38.0
+offset_right = 72.0
+offset_bottom = 38.0
+grow_horizontal = 2
+grow_vertical = 2
+node_id = "old_net_archive"
+node_title = "OLD NET
+ARCHIVE 01"
+node_subtitle = "LOST DATA • CH 2"
+is_old_net = true
+zone_script = "res://scripts/net/zones/old_net_archive.gd"
+required_flag = "archive_01_open"
+
+[node name="OldNetUndernetNode" parent="MapView/NodesLayer" instance=ExtResource("3_node_btn")]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.74
+anchor_top = 0.16
+anchor_right = 0.74
+anchor_bottom = 0.16
+offset_left = -72.0
+offset_top = -38.0
+offset_right = 72.0
+offset_bottom = 38.0
+grow_horizontal = 2
+grow_vertical = 2
+node_id = "old_net_fringe"
+node_title = "UNDERNET
+FRINGE"
+node_subtitle = "CORRUPTED • CH 3"
+is_old_net = true
+zone_script = ""
+required_flag = "ch3_cleared"
+
+[node name="ShopOverlay" type="Control" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Backdrop" type="ColorRect" parent="ShopOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.01, 0.02, 0.05, 0.78)
+
+[node name="ShopPanel" type="PanelContainer" parent="ShopOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 10.0
+offset_top = 18.0
+offset_right = -10.0
+offset_bottom = -14.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_shop_panel")
+
+[node name="VBox" type="VBoxContainer" parent="ShopOverlay/ShopPanel"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Header" type="HBoxContainer" parent="ShopOverlay/ShopPanel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Title" type="Label" parent="ShopOverlay/ShopPanel/VBox/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1, 0.84, 0.42, 1)
+theme_override_font_sizes/font_size = 15
+text = "KAIRO'S PROMPT MART"
+vertical_alignment = 1
+clip_text = true
+
+[node name="TokenPill" type="PanelContainer" parent="ShopOverlay/ShopPanel/VBox/Header"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_token_pill")
+
+[node name="ShopHeaderTokens" type="Label" parent="ShopOverlay/ShopPanel/VBox/Header/TokenPill"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.86, 0.40, 1)
+theme_override_fonts/font = ExtResource("9_font_mono")
+theme_override_font_sizes/font_size = 14
+text = "250 Tk"
+
+[node name="CloseShopBtn" type="Button" parent="ShopOverlay/ShopPanel/VBox/Header"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(88, 38)
+layout_mode = 2
+focus_mode = 0
+theme_override_fonts/font = ExtResource("9_font_mono")
+theme_override_font_sizes/font_size = 14
+theme_override_styles/normal = SubResource("StyleBoxFlat_close_btn")
+theme_override_styles/hover = SubResource("StyleBoxFlat_close_btn")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_close_btn")
+text = "✕ CLOSE"
+
+[node name="ShopTab" parent="ShopOverlay/ShopPanel/VBox" instance=ExtResource("4_shop_tab")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="FloorFadeRect" type="ColorRect" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 0)
+
+[node name="QuestOverlay" type="Control" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Backdrop" type="ColorRect" parent="QuestOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.01, 0.02, 0.05, 0.78)
+
+[node name="QuestPanel" type="PanelContainer" parent="QuestOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 10.0
+offset_top = 18.0
+offset_right = -10.0
+offset_bottom = -14.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_shop_panel")
+
+[node name="VBox" type="VBoxContainer" parent="QuestOverlay/QuestPanel"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Header" type="HBoxContainer" parent="QuestOverlay/QuestPanel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Title" type="Label" parent="QuestOverlay/QuestPanel/VBox/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.2, 0.9, 1, 1)
+theme_override_fonts/font = ExtResource("9_font_mono")
+theme_override_font_sizes/font_size = 15
+text = "NET QUEST LOG"
+
+[node name="CloseQuestBtn" type="Button" parent="QuestOverlay/QuestPanel/VBox/Header"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(92, 40)
+layout_mode = 2
+focus_mode = 0
+theme_override_fonts/font = ExtResource("9_font_mono")
+theme_override_font_sizes/font_size = 14
+text = "✕ CLOSE"
+
+[node name="QuestLogPanel" parent="QuestOverlay/QuestPanel/VBox" instance=ExtResource("8_quest_panel")]
+unique_name_in_owner = true
+layout_mode = 2

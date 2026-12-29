@@ -1,0 +1,343 @@
+[gd_scene format=3 uid="uid://0slp4jhrktxu"]
+
+[ext_resource type="Script" uid="uid://dwhj6cwa1njgq" path="res://scripts/intro/intro.gd" id="1_intro"]
+[ext_resource type="PackedScene" uid="uid://bwvmroxloebn6" path="res://scenes/character/character_portrait.tscn" id="2_portrait"]
+[ext_resource type="Script" path="res://scripts/onboarding/prologue_env_fx.gd" id="3_envfx"]
+[ext_resource type="Script" path="res://scripts/intro/intro_3d_stage.gd" id="4_stage3d"]
+[ext_resource type="Shader" path="res://shaders/prologue_fx.gdshader" id="5_prologue_fx"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_prologue_fx"]
+shader = ExtResource("5_prologue_fx")
+
+[sub_resource type="Gradient" id="Gradient_bottom_fade"]
+offsets = PackedFloat32Array(0, 0.45, 0.82, 1)
+colors = PackedColorArray(0.012, 0.02, 0.04, 0, 0.012, 0.02, 0.04, 0.45, 0.012, 0.02, 0.04, 0.94, 0.012, 0.02, 0.04, 1)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_bottom_fade"]
+gradient = SubResource("Gradient_bottom_fade")
+width = 4
+height = 128
+fill_from = Vector2(0.5, 0)
+fill_to = Vector2(0.5, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_skip"]
+bg_color = Color(0.04, 0.08, 0.15, 0.85)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.25, 0.65, 0.9, 0.7)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_dot"]
+bg_color = Color(0.4, 0.55, 0.7, 0.35)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_dialogue"]
+bg_color = Color(0.02, 0.05, 0.11, 0.96)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.2, 0.85, 1, 0.85)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+shadow_color = Color(0, 0.4, 0.7, 0.3)
+shadow_size = 14
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_portrait"]
+bg_color = Color(0.03, 0.09, 0.16, 0.92)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 0.82, 0.28, 0.88)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[node name="Intro" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_intro")
+
+[node name="Background" type="ColorRect" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.012, 0.02, 0.04, 1)
+
+[node name="Stage3DContainer" type="SubViewportContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_right = 480.0
+offset_bottom = 620.0
+mouse_filter = 2
+stretch = true
+
+[node name="Stage3DViewport" type="SubViewport" parent="Stage3DContainer"]
+unique_name_in_owner = true
+own_world_3d = true
+handle_input_locally = false
+size = Vector2i(480, 620)
+render_target_update_mode = 4
+
+[node name="Intro3DStage" type="Node3D" parent="Stage3DContainer/Stage3DViewport"]
+unique_name_in_owner = true
+script = ExtResource("4_stage3d")
+
+[node name="PrologueFrame" type="Control" parent="."]
+unique_name_in_owner = true
+clip_contents = true
+layout_mode = 0
+offset_right = 480.0
+offset_bottom = 560.0
+mouse_filter = 2
+
+[node name="PrologueEnvFX" type="Control" parent="PrologueFrame"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_right = 480.0
+offset_bottom = 560.0
+mouse_filter = 2
+script = ExtResource("3_envfx")
+
+[node name="PrologueFX" type="ColorRect" parent="PrologueFrame"]
+unique_name_in_owner = true
+material = SubResource("ShaderMaterial_prologue_fx")
+layout_mode = 0
+offset_right = 480.0
+offset_bottom = 560.0
+mouse_filter = 2
+
+[node name="PrologueBottomFade" type="TextureRect" parent="PrologueFrame"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_top = 360.0
+offset_right = 480.0
+offset_bottom = 560.0
+mouse_filter = 2
+texture = SubResource("GradientTexture2D_bottom_fade")
+expand_mode = 1
+
+[node name="PrologueDim" type="ColorRect" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+
+[node name="LetterboxTop" type="ColorRect" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 28.0
+grow_horizontal = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+
+[node name="LetterboxBottom" type="ColorRect" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -18.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+
+[node name="HeaderTag" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 16.0
+offset_top = 34.0
+offset_right = -132.0
+offset_bottom = 66.0
+grow_horizontal = 2
+theme_override_colors/font_color = Color(0.2, 0.85, 1, 0.92)
+theme_override_font_sizes/font_size = 13
+text = "ARCHIVE // 2028"
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="SkipButton" type="Button" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -112.0
+offset_top = 34.0
+offset_right = -16.0
+offset_bottom = 66.0
+grow_horizontal = 0
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("StyleBoxFlat_skip")
+theme_override_styles/hover = SubResource("StyleBoxFlat_skip")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_skip")
+text = "SKIP >>"
+
+[node name="PrologueDots" type="HBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_top = 540.0
+offset_right = 480.0
+offset_bottom = 550.0
+mouse_filter = 2
+theme_override_constants/separation = 6
+alignment = 1
+
+[node name="Dot0" type="Panel" parent="PrologueDots"]
+custom_minimum_size = Vector2(6, 6)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_dot")
+
+[node name="Dot1" type="Panel" parent="PrologueDots"]
+custom_minimum_size = Vector2(6, 6)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_dot")
+
+[node name="Dot2" type="Panel" parent="PrologueDots"]
+custom_minimum_size = Vector2(6, 6)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_dot")
+
+[node name="Dot3" type="Panel" parent="PrologueDots"]
+custom_minimum_size = Vector2(6, 6)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_dot")
+
+[node name="Dot4" type="Panel" parent="PrologueDots"]
+custom_minimum_size = Vector2(6, 6)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_dot")
+
+[node name="Dot5" type="Panel" parent="PrologueDots"]
+custom_minimum_size = Vector2(6, 6)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_dot")
+
+[node name="DialogueBox" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 260)
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 20.0
+offset_top = -292.0
+offset_right = -20.0
+offset_bottom = -32.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_styles/panel = SubResource("StyleBoxFlat_dialogue")
+
+[node name="Margin" type="MarginContainer" parent="DialogueBox"]
+layout_mode = 2
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 12
+
+[node name="VBox" type="VBoxContainer" parent="DialogueBox/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="SpeakerRow" type="HBoxContainer" parent="DialogueBox/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="PortraitBox" type="PanelContainer" parent="DialogueBox/Margin/VBox/SpeakerRow"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(58, 58)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_portrait")
+
+[node name="CharacterPortrait" parent="DialogueBox/Margin/VBox/SpeakerRow/PortraitBox" instance=ExtResource("2_portrait")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(52, 52)
+layout_mode = 2
+size_flags_horizontal = 4
+size_flags_vertical = 4
+show_frame = false
+
+[node name="SpeakerInfo" type="VBoxContainer" parent="DialogueBox/Margin/VBox/SpeakerRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 2
+alignment = 1
+
+[node name="SpeakerName" type="Label" parent="DialogueBox/Margin/VBox/SpeakerRow/SpeakerInfo"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.55, 0.85, 1, 1)
+theme_override_font_sizes/font_size = 15
+text = "SYSTEM ARCHIVE"
+
+[node name="SpeakerRole" type="Label" parent="DialogueBox/Margin/VBox/SpeakerRow/SpeakerInfo"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.45, 0.75, 0.9, 1)
+theme_override_font_sizes/font_size = 13
+text = "[NET 2.0 HISTORICAL LOG]"
+
+[node name="HSeparator" type="HSeparator" parent="DialogueBox/Margin/VBox"]
+layout_mode = 2
+
+[node name="DialogueText" type="RichTextLabel" parent="DialogueBox/Margin/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 72)
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+theme_override_colors/default_color = Color(0.92, 0.96, 1, 1)
+theme_override_constants/line_separation = 4
+theme_override_font_sizes/normal_font_size = 15
+bbcode_enabled = true
+text = ""
+scroll_active = false
+
+[node name="TapHint" type="Label" parent="DialogueBox/Margin/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.55, 0.85, 1, 1)
+theme_override_font_sizes/font_size = 13
+text = "TAP TO CONTINUE  ▼"
+horizontal_alignment = 2

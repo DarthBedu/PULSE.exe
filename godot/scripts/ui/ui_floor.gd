@@ -8,8 +8,8 @@ class_name UiFloor
 ## Skip a node (and its children) with node.set_meta("ui_floor_skip", true).
 ## Keep the text floor but not the size floor with "ui_floor_skip_size" (the battle HUD does this: its layout is hand tuned).
 
-const MIN_FONT: int = 13
-const MIN_BUTTON_FONT: int = 14
+const MIN_FONT: int = TypeScale.CAPTION          # 13 (see type_scale.gd)
+const MIN_BUTTON_FONT: int = TypeScale.LABEL     # 14
 const MIN_TARGET: float = 52.0
 const SHORT_TEXT: int = 6
 const CLOSE_WIDE: float = 128.0
@@ -20,6 +20,14 @@ static func _has_meta_up(n: Node, key: String) -> bool:
 	var cur: Node = n
 	while cur != null:
 		if cur.has_meta(key):
+			return true
+		cur = cur.get_parent()
+	return false
+
+static func _inside_scroll(n: Node) -> bool:
+	var cur: Node = n.get_parent()
+	while cur != null:
+		if cur is ScrollContainer:
 			return true
 		cur = cur.get_parent()
 	return false
@@ -45,16 +53,43 @@ static func apply_node(n: Node) -> void:
 	if _has_meta_up(n, "ui_floor_skip"):
 		return
 	var c: Control = n as Control
-	# --- text size
+	# --- touch scrolling on Android: ensure ScrollContainers have a drag deadzone
+	# and children inside them pass drag events up instead of swallowing them.
+	if c is ScrollContainer:
+		var sc: ScrollContainer = c as ScrollContainer
+		if sc.scroll_deadzone < 16:
+			sc.scroll_deadzone = 16
+	elif _inside_scroll(c) and not (c is Slider or c is LineEdit or c is TextEdit):
+		if c.mouse_filter == Control.MOUSE_FILTER_STOP:
+			c.mouse_filter = Control.MOUSE_FILTER_PASS
+	# --- text size (+ optional Large Text comfort scaling)
+	var can_scale: bool = (not _has_meta_up(n, "ui_floor_skip_size")) and (not _has_meta_up(n, "ui_floor_skip_scale"))
+	var g: Node = n.get_tree().root.get_node_or_null("Global") if (n.is_inside_tree() and n.get_tree() != null) else null
+	var large_on: bool = (g != null and bool(g.get("large_text_enabled")))
+	var boost: int = 2 if (can_scale and large_on) else 0
 	if c is RichTextLabel:
-		var rs: int = c.get_theme_font_size("normal_font_size")
-		if rs > 0 and rs < MIN_FONT:
-			c.add_theme_font_size_override("normal_font_size", MIN_FONT)
+		var base_rfs: int = 0
+		if c.has_meta("_uf_base_rfs"):
+			base_rfs = int(c.get_meta("_uf_base_rfs"))
+		else:
+			var rs: int = c.get_theme_font_size("normal_font_size")
+			base_rfs = maxi(rs, MIN_FONT) if rs > 0 else 0
+			if base_rfs > 0:
+				c.set_meta("_uf_base_rfs", base_rfs)
+		if base_rfs > 0:
+			c.add_theme_font_size_override("normal_font_size", mini(base_rfs + boost, 26))
 	elif c is Label or c is BaseButton or c is LineEdit or c is TextEdit:
 		var floor_px: int = MIN_BUTTON_FONT if c is BaseButton else MIN_FONT
-		var fs: int = c.get_theme_font_size("font_size")
-		if fs > 0 and fs < floor_px:
-			c.add_theme_font_size_override("font_size", floor_px)
+		var base_fs: int = 0
+		if c.has_meta("_uf_base_fs"):
+			base_fs = int(c.get_meta("_uf_base_fs"))
+		else:
+			var fs: int = c.get_theme_font_size("font_size")
+			base_fs = maxi(fs, floor_px) if fs > 0 else 0
+			if base_fs > 0:
+				c.set_meta("_uf_base_fs", base_fs)
+		if base_fs > 0:
+			c.add_theme_font_size_override("font_size", mini(base_fs + boost, 26))
 	# --- touch size
 	if _has_meta_up(n, "ui_floor_skip_size"):
 		return

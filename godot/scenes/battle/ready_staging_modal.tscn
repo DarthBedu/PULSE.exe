@@ -1,6 +1,7 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/battle/ready_staging_controller.gd" id="1_staging"]
+[ext_resource type="PackedScene" path="res://scenes/ui/components/modal_staging_chip_badge.tscn" id="2_chip_badge"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_modal"]
 bg_color = Color(0.04, 0.07, 0.14, 0.98)
@@ -27,6 +28,42 @@ border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
 border_color = Color(0.15, 0.35, 0.55, 0.8)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_secondary"]
+bg_color = Color(0.06, 0.08, 0.12, 0.9)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.4, 0.5, 0.6, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_primary_normal"]
+bg_color = Color(0.1, 0.4, 0.65, 0.95)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.3, 0.9, 1, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_primary_hover"]
+bg_color = Color(0.18, 0.55, 0.85, 0.95)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 1, 1, 1)
 corner_radius_top_left = 6
 corner_radius_top_right = 6
 corner_radius_bottom_right = 6
@@ -60,6 +97,7 @@ grow_horizontal = 2
 grow_vertical = 2
 
 [node name="PanelContainer" type="PanelContainer" parent="CenterContainer"]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(440, 320)
 layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_modal")
@@ -86,6 +124,7 @@ theme_override_font_sizes/font_size = 16
 text = "⚡"
 
 [node name="SectorTitleLabel" type="Label" parent="CenterContainer/PanelContainer/Margin/VBox/HeaderHBox"]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.3, 0.9, 1, 1)
@@ -98,23 +137,26 @@ layout_mode = 2
 theme_override_constants/separation = 4
 
 [node name="ThreatLabel" type="Label" parent="CenterContainer/PanelContainer/Margin/VBox/ThreatInfo"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.3, 1, 0.7, 1)
-theme_override_font_sizes/font_size = 11
+theme_override_font_sizes/font_size = 14
 text = "THREAT: NORMAL"
 
 [node name="EnemiesLabel" type="Label" parent="CenterContainer/PanelContainer/Margin/VBox/ThreatInfo"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.85, 0.9, 0.95, 1)
-theme_override_font_sizes/font_size = 11
-text = "👾 Adware, Trojan"
+theme_override_font_sizes/font_size = 14
+text = "◈ Adware, Trojan"
 autowrap_mode = 3
 
 [node name="DropsLabel" type="Label" parent="CenterContainer/PanelContainer/Margin/VBox/ThreatInfo"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.85, 0.3, 1)
-theme_override_font_sizes/font_size = 11
-text = "🪙 REWARD: ~40 Tokens + MEMORY SCRAP"
+theme_override_font_sizes/font_size = 14
+text = "◈ REWARD: ~40 Tokens + MEMORY SCRAP"
 
 [node name="HSeparator1" type="HSeparator" parent="CenterContainer/PanelContainer/Margin/VBox"]
 layout_mode = 2
@@ -131,47 +173,76 @@ theme_override_constants/separation = 6
 layout_mode = 2
 
 [node name="FolderNameLabel" type="Label" parent="CenterContainer/PanelContainer/Margin/VBox/FolderCard/VBox/HBox"]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.8, 0.9, 1, 1)
-theme_override_font_sizes/font_size = 11
+theme_override_font_sizes/font_size = 14
 text = "LOADOUT: STANDARD (5 CHIPS)"
 
 [node name="EditFolderBtn" type="Button" parent="CenterContainer/PanelContainer/Margin/VBox/FolderCard/VBox/HBox"]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(88, 40)
 layout_mode = 2
-theme_override_font_sizes/font_size = 11
-text = "⚙️ EDIT"
+theme_override_font_sizes/font_size = 14
+theme_override_styles/normal = SubResource("StyleBoxFlat_secondary")
+text = "⌘ EDIT"
 
 [node name="ChipsContainer" type="HBoxContainer" parent="CenterContainer/PanelContainer/Margin/VBox/FolderCard/VBox"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 8
 
+[node name="SampleChip1" parent="CenterContainer/PanelContainer/Margin/VBox/FolderCard/VBox/ChipsContainer" instance=ExtResource("2_chip_badge")]
+layout_mode = 2
+
+[node name="SampleChip2" parent="CenterContainer/PanelContainer/Margin/VBox/FolderCard/VBox/ChipsContainer" instance=ExtResource("2_chip_badge")]
+layout_mode = 2
+
+[node name="SampleChip3" parent="CenterContainer/PanelContainer/Margin/VBox/FolderCard/VBox/ChipsContainer" instance=ExtResource("2_chip_badge")]
+layout_mode = 2
+
 [node name="ComboLabel" type="Label" parent="CenterContainer/PanelContainer/Margin/VBox/FolderCard/VBox"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.85, 0.3, 1)
-theme_override_font_sizes/font_size = 11
+theme_override_font_sizes/font_size = 14
 text = "⚡ SYNERGY: [Aegis Counter] Ready!"
 autowrap_mode = 3
 
 [node name="HSeparator2" type="HSeparator" parent="CenterContainer/PanelContainer/Margin/VBox"]
 layout_mode = 2
 
+[node name="StagingVitalsLabel" type="Label" parent="CenterContainer/PanelContainer/Margin/VBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "PET HP: 100/100 (Stake: -10 HP)  |  SYNAPSE: 100% (+15% CHARGE)"
+horizontal_alignment = 1
+autowrap_mode = 3
+
 [node name="ButtonsHBox" type="HBoxContainer" parent="CenterContainer/PanelContainer/Margin/VBox"]
 layout_mode = 2
 theme_override_constants/separation = 12
 
 [node name="CancelBtn" type="Button" parent="CenterContainer/PanelContainer/Margin/VBox/ButtonsHBox"]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(100, 44)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.7, 0.75, 0.8, 1)
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 14
+theme_override_styles/normal = SubResource("StyleBoxFlat_secondary")
 text = "✕ CANCEL"
 
 [node name="PortInBtn" type="Button" parent="CenterContainer/PanelContainer/Margin/VBox/ButtonsHBox"]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(1, 0.95, 0.3, 1)
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 14
+theme_override_styles/normal = SubResource("StyleBoxFlat_primary_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_primary_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_primary_hover")
 text = "⚡ PORT IN NOW!"

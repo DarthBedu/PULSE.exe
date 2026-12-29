@@ -3,6 +3,13 @@
 (For editors: the newest section below is what the app shows in its update dialog.
 Keep each entry short and plain: what changed, and what to look at.)
 
+## 1.57 (Godot Tensor Grid Build 58)
+- **Chapter 1 (1.1–1.6) Polish:** Unified the Subchapter 1.6 Gatekeeper flow and Chapter 1 completion screen, made Subchapters 1.1–1.3 replayable for S-Ranks, and fixed subchapter rank badges.
+- **20 PET HP Port-In Stake:** Every Tensor Grid Port In now stakes 20 PET HP (guided tutorials remain free).
+- **Progression & Quests:** Fixed `poke`, `snack`, and `deep_scan` Daily Quest tracking, opened Daily Patrol at 1.4, guaranteed `Clearout` in Subchapter 1.5, and added unlock-hint toasts on locked tabs.
+- **Audio & UI:** Added ambient Hub/Desk music, UI tap feedback (`play_select`), Rook's baritone voice chirps, `CASE FILE` access in `AGENT > PROFILE`, and fixed Talk tab rapid chirps.
+- **Story & Dialogue:** Kairo's Prompt Shop opens after defeating the 1.6 Gatekeeper, and all spoken dialogue stays in-world.
+
 ## 1.11 (Godot Tensor Grid Build 12)
 - Buttons at the bottom are no longer in the phone's swipe-up strip. The dock, the battle buttons and the pop-up sheets now sit higher, so a tap does not trigger the home swipe.
 - Pet screen is less crowded. Removed: the gear and style button in the top bar (use the SETTINGS tab, then STYLE), the TALK button (use the TALK tab), the Active Protocol card and the Chapter card.

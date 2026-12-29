@@ -5,12 +5,12 @@ class_name PortInOverlay
 signal port_in_completed
 signal port_out_completed
 
-@onready var backdrop: ColorRect = $Backdrop
-@onready var scanline_panel: Control = $Scanlines
-@onready var banner_panel: PanelContainer = $CenterContainer/BannerPanel
-@onready var title_label: Label = $CenterContainer/BannerPanel/Margin/VBox/TitleLabel
-@onready var sector_label: Label = $CenterContainer/BannerPanel/Margin/VBox/SectorLabel
-@onready var status_label: Label = $CenterContainer/BannerPanel/Margin/VBox/StatusLabel
+@onready var backdrop: ColorRect = %Backdrop
+@onready var scanline_panel: Control = %Scanlines
+@onready var banner_panel: PanelContainer = %BannerPanel
+@onready var title_label: Label = %TitleLabel
+@onready var sector_label: Label = %SectorLabel
+@onready var status_label: Label = %StatusLabel
 
 var is_animating: bool = false
 

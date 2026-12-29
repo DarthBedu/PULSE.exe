@@ -8,7 +8,7 @@ You are the art pipeline lead for PULSE. Read `C:\Work\pulse\office\TEAM-RULES.m
 
 ## Decisions so far
 - The game is going pixel art. The boss hired a pixel artist; the current art stays until the graphic overhaul.
-- Battle sprites are 128 x 128 px. Custom agents will use a parts-based builder (hair, face, outfit, colours drawn once).
+- **Predefined characters only (2026-11-26):** Modular parts-based character customization is retired. Each playable agent is a self-contained predefined character pack under `godot/assets/sprites/characters/<id>/` containing matching `portrait.png`, `model.png`, and `battle.png` (26-frame battle strip). Players pick a character from `AgentRoster` and can still rename them.
 - Pixellab is on hold. Do not call it or any other online image service.
 
 ## Folders

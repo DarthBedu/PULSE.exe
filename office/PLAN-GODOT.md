@@ -1,7 +1,7 @@
 # Plan: PULSE Cyber-PET in Godot 4 Engine
 
-Written: 2026-11-21.
-Status: Sprints 1 – 11 Complete. Target: Samsung Galaxy S24+ & Desktop.
+Written: 2026-11-21. Updated: 2026-12-29.
+Status: Sprints 1 – 14+ Complete; v1.68 (Build 69) — Ch 2.1–2.5, P0/P1/P2 UI/UX/Audio Polish & G0–G2 Gameplay Overhaul Shipped (APK + Drive OTA). Ch 2.6–2.10 Parked. Target: Samsung Galaxy S24+ & Desktop.
 
 ---
 
@@ -41,8 +41,8 @@ While the existing web frontend (`pulse.html` + `tensorgrid.html`) runs inside a
 | **Sprint 10** | **Program Advances (P.A.) Engine & Final Polish** | **DONE** (2026-11-22) | Signature Battle Network secret chip combinations (Giga Cannon, Life Sword, Hyper Spread, Body Guard), dramatic fusion audio & banners, in-game P.A. Memo reference modal, verified Samsung S24+ mobile deployment. |
 | **Sprint 11** | **PET Leveling, In-PET Cyber Alerts & System Settings** | **DONE** (2026-11-22) | PET Level & EXP progression ($EXP = 100 \times L^{1.25}$, +5 Max HP, full heal, -0.15s Compute cooldown); in-PET proactive Cyber Alerts ("PORT IN!" breach popups); System Settings modal (Audio sliders, Battery Saver, 4 PET shell theme palettes: Cyan Cyber, Crimson Blaze, Undernet Void, Solar Gold); verified on Samsung Galaxy S24+. |
 | **Sprint 12** | **"Port In" Cyber-Transition & Pre-Battle Staging Engine** | **DONE** (2026-11-22) | Canonical terminology harmonization (eliminated legacy "Jack In"); Pre-Port In "READY" Staging modal (`ready_staging_modal.tscn`) with opening hand & combo detection; `PortInOverlay` cyber warp & scanline curtain transition; Fighter digital beam down materialization/dematerialization; In-Chat intrusion alert cards (`port_in_chat_card.tscn`); Contextual Port-Out welcome-back debriefs in ChatConsole; full desktop & mobile simulation verified. |
-| **Sprint 13** | **Onboarding & Core PET Fixes** | **DONE** (2026-11-22) | Terminal BIOS Boot Splash (`boot_splash.tscn`), Cyberspace Emergence Cutscene, Modular Paper-Doll Character Creator (`character_creator.tscn`) with real-time preview & 4-question calibration wizard; Battle Process Isolation in Main (fixed background running); resilient Qwen LLM autodetection (direct port 11434 probe with offline simulation fallback); Re-calibrate Avatar button in Settings. |
-| **Sprint 14** | **Daily Calibration, Hazard Tiles & Local Daemon Bridge** | **NEXT** | Daily rotating virus nodes (`btnDaily` / `btnDailyHard` from `tensorgrid.html`) with hazard tiles (Poison, Lava, Ice panels); Local Daemon & Android Native Bridge integration (`http://127.0.0.1:5100` Qwen-1.7B LLM streaming & SQLite sync). |
+| **Sprint 13** | **Onboarding & Core PET Fixes** | **DONE** (2026-11-22) | Terminal BIOS Boot Splash (`boot_splash.tscn`), Cyberspace Emergence Cutscene, Character Onboarding (`character_creator.tscn`) & calibration wizard; Battle Process Isolation in Main (fixed background running); resilient Qwen LLM autodetection (direct port 11434 probe with offline simulation fallback); Switch Agent button in Settings. *(2026-11-26 pivot: retired modular paper-doll customization in favor of unified Predefined Character packs via `AgentRoster`.)* |
+| **Sprint 14** | **Daily Calibration, Hazard Tiles & Local Daemon Bridge** | **DONE** (2026-12-27) | Daily rotating virus nodes (`MAGMA`/`TOXIC`/`CRYO`) with live rotation/claimed button labels & hazard tiles (Poison, Lava, Ice panels via `GridPatrolModes` + `ArenaGridTiles`); fixed `PulseBridge` `/todo` & `/remind` sync endpoints/timestamps with instant offline fallback. |
 
 ---
 
@@ -271,3 +271,55 @@ While standard Mega Man Battle Network / Star Force combat operates on a 3×6 fi
   - **👾 Change Enemy**: 1-tap switching between Trojan, Overlord, Lacuna, Nightjar, Tank, Spike, Drone, and Worm.
   - **📐 Arena Tiles**: Live switching between 3×6 Standard, 5×6 Wide, 3×8 Deep, and 5×8 Overdrive topologies.
 
+---
+
+## 11. Research Findings & Game Feel / Retention Standards (2026-11-26)
+
+Findings from the PULSE research pass (Game Feel & Juice + Challenge & Retention; Difficulty, Code Audit, and Playtest-Data studies pending):
+
+### Game Feel & Juice Standards (Implemented in `arena_25d.gd`)
+- **Parry Window + Perfect Core + Anti-Spam:**
+  - Keeps the accessible `0.60s` standard parry window while adding a tighter **`0.18s` (180 ms) Perfect Parry core** (`PERFECT_PARRY_CORE_SEC`) awarding `+40%` Compute, `+43%` Charge, and `+60` Enemy Break.
+  - **Anti-Spam Guard Rule:** Repeatedly mashing GUARD with no incoming telegraph extends recovery cooldown (`+0.45s` per consecutive miss, up to `+1.0s`).
+- **Hit-Stop Rules (SFV-informed):**
+  - Routine basic projectile shots (especially Irene's 4-burst Quickshot) trigger **0 ms hit-stop** so rapid gunfire stays silky-smooth.
+  - Heavy Prompts, Counters, Reactions, System Breaks, and Criticals retain crisp medium/heavy impact freeze frames.
+- **Portrait-Phone Trauma Shake (Squirrel Eiserloh model):**
+  - Dialed down routine hit trauma (`0.025` for burst pellets, `0.06` for basic shots) so portrait mobile screens don't jitter; reserved punchy trauma (`0.22–0.75`) for Prompts, Parries, System Breaks, and Criticals.
+- **Android Haptics (`_vibrate`):**
+  - Enforces a `>= 50 ms` minimum gap between pulses (`HAPTIC_MIN_GAP_MS`) and explicit short durations + 3 amplitude tiers:
+    - Routine hit: `15 ms @ 0.5`
+    - Charge ready: **double-pulse** (`15 ms @ 0.7`, `65 ms` gap, `15 ms @ 0.7`)
+    - Parry / Perfect Parry: `25 ms @ 1.0`
+    - Player damaged: `50 ms @ 0.9`
+
+### Challenge, Telemetry & Gentle Return Roadmap
+- **4 Core Enemy Roles & Intent Clarity:** Build encounter variety by combining 4 readable enemy roles (Frontline Bruiser, Backline Buffer/Sniper, Armored Anchor, Disruptor/Trickster) with clear pre-action intent rather than inflating HP sponges.
+- **3-Phase Boss Arcs (`~2–4 min` target):** Teach each new mechanic in a safe moment before combining them across 3 distinct phases.
+- **Slay-the-Spire Prompt Telemetry (Implemented in `Global.prompt_telemetry` + `SaveManager`):** Logs per-Prompt `casts`, `wins`, and `losses` across battles to surface underpicked/dead Prompts and overpowered outliers.
+- **Competence & Session Pacing:** Target ~5-minute satisfying sessions where players feel competent and rewarded for mastery.
+- **Gentle Return (3-Days-On / 2-Days-Off Cycle):**
+  - Streak pauses gracefully for up to 2 days off (no punishing streak resets).
+  - At most one opt-in notification per day.
+  - Pet never suffers or degrades while the player is away.
+  - Diminishing returns on repetitive reward farming.
+
+
+
+
+## 12. Co-op Raid Scaling, Anti-Abuse Farming & Chapter 10 MODS Architecture (2026-12-08)
+
+- **Chapter Level Caps:**
+  - Cap Agent level per released chapter (`Ch 1 = Lv 5`, `Ch 2 = Lv 10`, `Ch 3 = Lv 15`, `Ch 4 = Lv 20`, `Ch 5 = Lv 25`, `Ch 6+ = Lv 30`).
+  - Overflow EXP earned at cap converts into bonus **Tokens** (`+1 Tk` per `10 EXP`) so playing at cap remains rewarding without infinite stat inflation.
+- **Co-op Raid Level Sync & Role Identity:**
+  - Story bosses use fixed target tiers (`Ch 1.5 = Lv 4`, `Ch 1.6 Gatekeeper = Lv 5`).
+  - 2–4 player Co-op Raids sync higher-level players down to the Raid's target level while preserving their **stat point ratio**, **Agent class** (Irene/Sera/Rook), and **10-Prompt Loadout**.
+- **Soft Diminishing Returns on Repeatable Farming:**
+  - `PATROL // GATEKEEPER (FARM)` uses tiered daily yields:
+    - **Runs 1–3/day:** `100%` EXP, Tokens, and Prompt drop.
+    - **Runs 4–6/day:** `50%` Tokens, `25%` EXP, no Prompt drop.
+    - **Runs 7+/day:** Practice / S-Rank hunting (`0` EXP/Tokens).
+- **Chapter 10 Endgame MODS Roadmap (Pre-IRIS Boss Fight):**
+  - **Horizontal Equipment Kits:** Boss-farmable, upgradeable **Mods** with trade-offs/triggers (e.g. Parry Ultimate charge, Armor Shred, Tile immunity) governed by a fixed **Memory/Slot Capacity Budget** so players cannot stack 4 maxed S-tier Mods.
+  - **Marketplace & Economy Safeguards:** Raw boss drops are tradeable; **Bind-on-Upgrade** (or trade limit) prevents infinite flipping; **5–10% Token Marketplace tax** + **Mod Shards** (dismantled duplicates) act as currency/item sinks; **Boss Data Cores** provide bad-luck pity crafting; lower-tier Co-op Raids cap Mod bonuses; and live Marketplace inventory/currency must be **server-authoritative** when launched.

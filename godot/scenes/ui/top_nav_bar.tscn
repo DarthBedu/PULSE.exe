@@ -1,7 +1,7 @@
-[gd_scene load_steps=5 format=3 uid="uid://df5u8x7g6n1j2"]
+[gd_scene format=3 uid="uid://df5u8x7g6n1j2"]
 
-[ext_resource type="Script" uid="uid://ce6x9k1p8q2w4" path="res://scripts/ui/top_nav_bar.gd" id="1_nav"]
-[ext_resource type="Texture2D" uid="uid://b8m3y0rq2pn1e" path="res://assets/sprites/portrait/iris/iris_avatar_mini.tres" id="2_avatar"]
+[ext_resource type="Script" path="res://scripts/ui/top_nav_bar.gd" id="1_nav"]
+[ext_resource type="PackedScene" uid="uid://bwvmroxloebn6" path="res://scenes/character/character_portrait.tscn" id="2_portrait"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bg"]
 bg_color = Color(0.04, 0.055, 0.09, 0.98)
@@ -38,27 +38,11 @@ corner_radius_top_right = 4
 corner_radius_bottom_right = 4
 corner_radius_bottom_left = 4
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pill"]
-content_margin_left = 10.0
-content_margin_top = 4.0
-content_margin_right = 10.0
-content_margin_bottom = 4.0
-bg_color = Color(0, 0, 0, 0.75)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.2, 0.85, 1, 1)
-corner_radius_top_left = 999
-corner_radius_top_right = 999
-corner_radius_bottom_right = 999
-corner_radius_bottom_left = 999
-
 [node name="TopNavBar" type="Panel"]
-custom_minimum_size = Vector2(0, 48)
+custom_minimum_size = Vector2(0, 56)
 anchors_preset = 10
 anchor_right = 1.0
-offset_bottom = 48.0
+offset_bottom = 56.0
 grow_horizontal = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_bg")
 script = ExtResource("1_nav")
@@ -81,34 +65,52 @@ layout_mode = 2
 theme_override_constants/separation = 8
 
 [node name="AvatarFrame" type="PanelContainer" parent="HBox/LeftBadge"]
-custom_minimum_size = Vector2(30, 30)
+unique_name_in_owner = true
+custom_minimum_size = Vector2(42, 42)
 layout_mode = 2
 size_flags_vertical = 4
+mouse_filter = 0
 theme_override_styles/panel = SubResource("StyleBoxFlat_avatar")
 
-[node name="AvatarRect" type="TextureRect" parent="HBox/LeftBadge/AvatarFrame"]
-custom_minimum_size = Vector2(28, 28)
+[node name="AvatarPortrait" parent="HBox/LeftBadge/AvatarFrame" instance=ExtResource("2_portrait")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(42, 42)
 layout_mode = 2
-texture = ExtResource("2_avatar")
-expand_mode = 1
-stretch_mode = 5
+character_id = "active"
+show_frame = false
 
 [node name="MetaVBox" type="VBoxContainer" parent="HBox/LeftBadge"]
 layout_mode = 2
 size_flags_vertical = 4
 theme_override_constants/separation = 1
 
-[node name="OpLabel" type="Label" parent="HBox/LeftBadge/MetaVBox"]
+[node name="OpRow" type="HBoxContainer" parent="HBox/LeftBadge/MetaVBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="OpLabel" type="Label" parent="HBox/LeftBadge/MetaVBox/OpRow"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_font_sizes/font_size = 11
-text = "IRIS // KERNEL v2.4"
+theme_override_font_sizes/font_size = 14
+text = "IRENE // KERNEL v2.4"
+
+[node name="LevelUpBadge" type="Label" parent="HBox/LeftBadge/MetaVBox/OpRow"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.88, 0.25, 1)
+theme_override_font_sizes/font_size = 12
+text = "▲1"
 
 [node name="StatusSub" type="Label" parent="HBox/LeftBadge/MetaVBox"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.2, 0.85, 1, 1)
-theme_override_font_sizes/font_size = 9
-text = "• SYNAPSE 100% OK"
+theme_override_font_sizes/font_size = 13
+text = "LV 1 · HP 100/100 · SYNC 100%"
 
 [node name="Spacer" type="Control" parent="HBox"]
 layout_mode = 2
@@ -123,10 +125,40 @@ layout_mode = 2
 size_flags_vertical = 4
 theme_override_styles/panel = SubResource("StyleBoxFlat_token")
 
-[node name="TokenVal" type="Label" parent="HBox/RightCluster/TokenBadge"]
+[node name="TokenRow" type="HBoxContainer" parent="HBox/RightCluster/TokenBadge"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.2, 0.9, 1, 1)
-theme_override_font_sizes/font_size = 11
-text = "🪙 250"
+theme_override_constants/separation = 5
+alignment = 1
 
+[node name="TokenIcon" type="TextureRect" parent="HBox/RightCluster/TokenBadge/TokenRow"]
+unique_name_in_owner = true
+texture_filter = 1
+custom_minimum_size = Vector2(16, 16)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+stretch_mode = 3
 
+[node name="TokenVal" type="Label" parent="HBox/RightCluster/TokenBadge/TokenRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.941, 0.678, 0.302, 1)
+theme_override_font_sizes/font_size = 14
+text = "250"
+
+[node name="SettingsBtn" type="Button" parent="HBox/RightCluster"]
+unique_name_in_owner = true
+texture_filter = 1
+custom_minimum_size = Vector2(52, 44)
+layout_mode = 2
+size_flags_vertical = 4
+focus_mode = 0
+theme_override_colors/font_color = Color(0.929, 0.902, 0.851, 1)
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("StyleBoxFlat_token")
+theme_override_styles/hover = SubResource("StyleBoxFlat_token")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_token")
+theme_override_styles/focus = SubResource("StyleBoxFlat_token")
+icon_alignment = 1
+metadata/ui_floor_skip_size = true
+metadata/tk_skip = true

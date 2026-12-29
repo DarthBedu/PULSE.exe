@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/components/desk_quick_chip.gd" id="1_chip"]
+
+[node name="DeskQuickChip" type="Button"]
+custom_minimum_size = Vector2(72, 56)
+theme_override_font_sizes/font_size = 14
+text = "+ To-do"
+script = ExtResource("1_chip")
