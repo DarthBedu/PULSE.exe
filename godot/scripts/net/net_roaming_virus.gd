@@ -11,12 +11,14 @@ signal engaged(virus_id: String, battle_config: Dictionary)
 enum State { PATROL, ALERT, CHASE, RECOVER }
 
 const ROGUE_VIRUS_TEX: Texture2D = preload("res://assets/sprites/net/rogue_virus.png")
-const PROX_DETECT_DIST: float = 2.15
-const CONE_DETECT_DIST: float = 4.2
-const CONTACT_DIST: float = 0.92
-const CHASE_MAX_DIST: float = 6.8
-const CHASE_DURATION: float = 4.2
-const CHASE_SPEED_MULT: float = 1.62
+const PROX_DETECT_DIST: float = 1.95
+const CONE_DETECT_DIST: float = 2.85
+const CONE_HALF_ANGLE_DEG: float = 42.0
+const CONTACT_DIST: float = 0.88
+const CHASE_MAX_DIST: float = 6.2
+const CHASE_DURATION: float = 4.0
+const CHASE_SPEED_MULT: float = 1.55
+const FLYING_VIRUS_ARTS: Array[String] = ["drone", "blotch", "mothball", "nightjar"]
 
 var _virus_id: String = ""
 var _battle_config: Dictionary = {}
@@ -25,6 +27,11 @@ var _wp_idx: int = 0
 var _move_speed: float = 1.6
 var _t: float = 0.0
 var _base_y: float = 0.58
+var _is_flying: bool = false
+var _idle_tex: Texture2D = null
+var _atk_tex: Texture2D = null
+var _char_mat: ShaderMaterial = null
+var _cone_rebuild_timer: float = 0.0
 var _sprite: Sprite3D = null
 var _ring: MeshInstance3D = null
 var _ring_mat: ShaderMaterial = null
@@ -52,12 +59,17 @@ func _resolve_lead_enemy_visual() -> Dictionary:
 			var lead_id: String = str((first as Array)[0])
 			var vdef: Dictionary = VirusDatabase.TYPES.get(lead_id, {})
 			if not vdef.is_empty():
-				var art_key: String = "v_" + str(vdef.get("art", "blob"))
-				var atex: Texture2D = BnAtlas.get_texture(art_key)
+				var art: String = str(vdef.get("art", "blob"))
+				var atex: Texture2D = BnAtlas.get_virus_texture(art)
 				if atex != null:
+					var atk_tex: Texture2D = BnAtlas.get_texture("v_" + art + "_atk")
+					if atk_tex == null and BnAtlas.STANDALONE_VIRUS_ART.has(art):
+						var atk_p: String = str((BnAtlas.STANDALONE_VIRUS_ART[art] as Dictionary).get("atk", ""))
+						if atk_p != "" and ResourceLoader.exists(atk_p):
+							atk_tex = load(atk_p) as Texture2D
 					var tint: Color = vdef.get("tint", Color.WHITE)
-					return {"tex": atex, "tint": tint}
-	return {"tex": ROGUE_VIRUS_TEX, "tint": Color.WHITE}
+					return {"tex": atex, "atk_tex": atk_tex, "tint": tint, "flying": FLYING_VIRUS_ARTS.has(art)}
+	return {"tex": ROGUE_VIRUS_TEX, "atk_tex": null, "tint": Color.WHITE, "flying": true}
 
 func setup(
 	virus_id: String,
@@ -88,11 +100,14 @@ func setup(
 	var vis: Dictionary = _resolve_lead_enemy_visual()
 	var tex: Texture2D = vis["tex"] as Texture2D
 	var tint: Color = vis["tint"] as Color
+	_idle_tex = tex
+	_atk_tex = vis.get("atk_tex", null) as Texture2D
+	_is_flying = bool(vis.get("flying", false))
 
 	_sprite = Sprite3D.new()
 	_sprite.name = "Sprite3D"
 	_sprite.texture = tex
-	_sprite.modulate = tint.lerp(NetMeshBuilder.active_env_tint, 0.26) * Color(0.86, 0.84, 0.90, 1.0)
+	_sprite.modulate = Color.WHITE
 	_sprite.centered = true
 	_sprite.billboard = BaseMaterial3D.BILLBOARD_DISABLED
 	_sprite.rotation_degrees = Vector3(0.0, 45.0, 0.0)
@@ -100,12 +115,17 @@ func setup(
 	_sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 	_sprite.shaded = true
 	_sprite.double_sided = true
+	var is_tinted: bool = absf(tint.r - 1.0) > 0.04 or absf(tint.g - 1.0) > 0.04 or absf(tint.b - 1.0) > 0.04
+	var rim_col: Color = accent_color.lerp(Color(1.0, 0.36, 0.46), 0.38)
+	_char_mat = NetMeshBuilder.create_char_sprite_material(tex, tint, 0.48, rim_col, 0.92, 1.0 if is_tinted else 0.0)
+	_sprite.material_override = _char_mat
 	var h: float = maxf(1.0, float(tex.get_height()))
 	var bot_pad: float = NetZoneBase.get_texture_bottom_pad(tex)
 	var px: float = target_height / h
 	_sprite.pixel_size = px
 	_sprite.scale = Vector3(1.0, NetZoneBase.ISO_PITCH_SCALE, 1.0)
-	_base_y = 0.14 + (target_height * 0.5 - bot_pad * px) * NetZoneBase.ISO_PITCH_SCALE
+	var hover_lift: float = 0.14 if _is_flying else 0.02
+	_base_y = hover_lift + (target_height * 0.5 - bot_pad * px) * NetZoneBase.ISO_PITCH_SCALE
 	_sprite.position = Vector3(0.0, _base_y, 0.0)
 	add_child(_sprite)
 
@@ -130,7 +150,7 @@ func setup(
 	_ring_mat.shader = NetZoneBase.RING_FX_SHADER
 	_ring_mat.set_shader_parameter("accent_color", accent_color)
 	_ring_mat.set_shader_parameter("mode", 1)
-	_ring_mat.set_shader_parameter("intensity", 0.30)
+	_ring_mat.set_shader_parameter("intensity", 0.58)
 	_ring_mat.set_shader_parameter("speed", 2.2)
 	_ring.material_override = _ring_mat
 	_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -174,29 +194,86 @@ func get_ai_state() -> int:
 func _setup_vision_cone() -> void:
 	_vision_cone = MeshInstance3D.new()
 	_vision_cone.name = "VisionCone"
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var radius: float = 4.0
-	var half_ang: float = deg_to_rad(72.0)
-	var segs: int = 6
-	for i in range(segs):
-		var a0: float = -half_ang + (2.0 * half_ang) * (float(i) / float(segs))
-		var a1: float = -half_ang + (2.0 * half_ang) * (float(i + 1) / float(segs))
-		st.add_vertex(Vector3.ZERO)
-		st.add_vertex(Vector3(cos(a0) * radius, 0.0, sin(a0) * radius))
-		st.add_vertex(Vector3(cos(a1) * radius, 0.0, sin(a1) * radius))
-	_vision_cone.mesh = st.commit()
 	_vision_mat = StandardMaterial3D.new()
 	_vision_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_vision_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_vision_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 	_vision_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_vision_mat.albedo_color = Color(0.95, 0.42, 0.48, 0.15)
+	_vision_mat.albedo_color = Color(0.88, 0.28, 0.40, 0.16)
 	_vision_cone.material_override = _vision_mat
 	_vision_cone.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_vision_cone.position = Vector3(0.0, 0.028, 0.0)
-	_vision_cone.rotation.y = atan2(-_facing_xz.y, _facing_xz.x)
 	add_child(_vision_cone)
+	_rebuild_vision_cone_mesh()
+
+func _ray_rect_hit_t(ro: Vector2, rd: Vector2, r: Rect2) -> float:
+	var tmin: float = 0.0
+	var tmax: float = 1.0
+	if absf(rd.x) < 0.00001:
+		if ro.x < r.position.x or ro.x > r.end.x:
+			return 2.0
+	else:
+		var tx1: float = (r.position.x - ro.x) / rd.x
+		var tx2: float = (r.end.x - ro.x) / rd.x
+		tmin = maxf(tmin, minf(tx1, tx2))
+		tmax = minf(tmax, maxf(tx1, tx2))
+	if absf(rd.y) < 0.00001:
+		if ro.y < r.position.y or ro.y > r.end.y:
+			return 2.0
+	else:
+		var ty1: float = (r.position.y - ro.y) / rd.y
+		var ty2: float = (r.end.y - ro.y) / rd.y
+		tmin = maxf(tmin, minf(ty1, ty2))
+		tmax = minf(tmax, maxf(ty1, ty2))
+	if tmax >= tmin and tmin >= 0.0 and tmin <= 1.0:
+		return tmin
+	return 2.0
+
+func _clip_ray_dist(origin_xz: Vector2, dir_xz: Vector2, max_dist: float) -> float:
+	var p: Node3D = _get_player()
+	if p == null or not p.has_method("get_rect_obstacles"):
+		return max_dist
+	var rects_var: Variant = p.call("get_rect_obstacles")
+	if not (rects_var is Array):
+		return max_dist
+	var best_t: float = 1.0
+	var seg: Vector2 = dir_xz * max_dist
+	for r_var in (rects_var as Array):
+		if r_var is Rect2:
+			var ht: float = _ray_rect_hit_t(origin_xz, seg, r_var as Rect2)
+			if ht < best_t:
+				best_t = ht
+	return max_dist * best_t
+
+func _has_line_of_sight(target_xz: Vector2) -> bool:
+	var origin_xz := Vector2(position.x, position.z)
+	var delta := target_xz - origin_xz
+	var dist := delta.length()
+	if dist < 0.05:
+		return true
+	return _clip_ray_dist(origin_xz, delta / dist, dist) >= dist - 0.08
+
+func _rebuild_vision_cone_mesh() -> void:
+	if _vision_cone == null:
+		return
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var origin_xz := Vector2(position.x, position.z)
+	var base_ang: float = atan2(_facing_xz.y, _facing_xz.x)
+	var half_ang: float = deg_to_rad(CONE_HALF_ANGLE_DEG)
+	var segs: int = 8
+	var pts: Array[Vector3] = []
+	for i in range(segs + 1):
+		var ang: float = base_ang - half_ang + (2.0 * half_ang) * (float(i) / float(segs))
+		var dir_xz := Vector2(cos(ang), sin(ang))
+		var d: float = _clip_ray_dist(origin_xz, dir_xz, CONE_DETECT_DIST)
+		pts.append(Vector3(dir_xz.x * d, 0.0, dir_xz.y * d))
+	for i in range(segs):
+		st.add_vertex(Vector3.ZERO)
+		st.add_vertex(pts[i])
+		st.add_vertex(pts[i + 1])
+	_vision_cone.mesh = st.commit()
+	_vision_cone.rotation.y = 0.0
 
 func apply_scan_highlight(duration: float = 4.0) -> void:
 	_scan_highlight_timer = maxf(_scan_highlight_timer, duration)
@@ -221,22 +298,22 @@ func _set_state(next_state: int) -> void:
 		State.PATROL:
 			_alert_lbl.visible = false
 			if _ring_mat:
-				_ring_mat.set_shader_parameter("intensity", 0.30)
+				_ring_mat.set_shader_parameter("intensity", 0.58)
 			if _vision_cone:
 				_vision_cone.visible = true
 			if _vision_mat:
-				_vision_mat.albedo_color = Color(0.28, 0.95, 0.98, 0.34) if _scan_highlight_timer > 0.0 else Color(0.95, 0.42, 0.48, 0.15)
+				_vision_mat.albedo_color = Color(0.28, 0.95, 0.98, 0.30) if _scan_highlight_timer > 0.0 else Color(0.88, 0.28, 0.40, 0.16)
 		State.ALERT:
 			_state_timer = 0.42
 			_alert_lbl.visible = true
 			_alert_lbl.text = "!"
 			_alert_lbl.modulate = NetPalette.GOLD_LIGHT
 			if _ring_mat:
-				_ring_mat.set_shader_parameter("intensity", 0.68)
+				_ring_mat.set_shader_parameter("intensity", 0.80)
 			if _vision_cone:
 				_vision_cone.visible = true
 			if _vision_mat:
-				_vision_mat.albedo_color = Color(1.0, 0.82, 0.32, 0.34)
+				_vision_mat.albedo_color = Color(1.0, 0.82, 0.32, 0.30)
 			SoundManager.play_select()
 			if Global.has_method("haptic"):
 				Global.haptic(24, 0.78)
@@ -253,18 +330,18 @@ func _set_state(next_state: int) -> void:
 			if Global.has_method("haptic"):
 				Global.haptic(34, 0.95)
 			if _ring_mat:
-				_ring_mat.set_shader_parameter("intensity", 0.85)
+				_ring_mat.set_shader_parameter("intensity", 0.95)
 			if _vision_cone:
 				_vision_cone.visible = true
 			if _vision_mat:
-				_vision_mat.albedo_color = Color(0.95, 0.24, 0.36, 0.42)
+				_vision_mat.albedo_color = Color(0.95, 0.24, 0.36, 0.34)
 		State.RECOVER:
 			_state_timer = 1.4
 			_alert_lbl.visible = true
 			_alert_lbl.text = "..."
 			_alert_lbl.modulate = Color(0.80, 0.82, 0.90)
 			if _ring_mat:
-				_ring_mat.set_shader_parameter("intensity", 0.30)
+				_ring_mat.set_shader_parameter("intensity", 0.48)
 			if _vision_cone:
 				_vision_cone.visible = false
 
@@ -335,7 +412,16 @@ func _update_facing_sprite(step_xz: Vector2) -> void:
 func _process(delta: float) -> void:
 	_t += delta
 	if _sprite:
-		_sprite.position.y = _base_y + sin(_t * (6.2 if _state == State.CHASE else 4.2)) * 0.08
+		var bob_amp: float = 0.065 if _is_flying else 0.018
+		var bob_spd: float = 6.2 if _state == State.CHASE else 4.0
+		_sprite.position.y = _base_y + (sin(_t * bob_spd) if _is_flying else absf(sin(_t * bob_spd))) * bob_amp
+		if _atk_tex != null and _idle_tex != null:
+			var want_atk: bool = (_state == State.CHASE and int(_t * 4.5) % 2 == 1) or (_state == State.ALERT)
+			var target_tex: Texture2D = _atk_tex if want_atk else _idle_tex
+			if _sprite.texture != target_tex:
+				_sprite.texture = target_tex
+				if _char_mat != null:
+					_char_mat.set_shader_parameter("albedo_tex", target_tex)
 	if _engaged:
 		if not BattleManager.is_in_battle() and not DialogueManager.is_playing():
 			_engaged_watchdog += delta
@@ -360,9 +446,11 @@ func _process(delta: float) -> void:
 	if _scan_highlight_timer > 0.0:
 		_scan_highlight_timer = maxf(0.0, _scan_highlight_timer - delta)
 		if _scan_highlight_timer <= 0.0 and _vision_mat and _state == State.PATROL:
-			_vision_mat.albedo_color = Color(0.95, 0.42, 0.48, 0.15)
-	if _vision_cone:
-		_vision_cone.rotation.y = atan2(-_facing_xz.y, _facing_xz.x)
+			_vision_mat.albedo_color = Color(0.88, 0.28, 0.40, 0.16)
+	_cone_rebuild_timer -= delta
+	if _vision_cone and _vision_cone.visible and _cone_rebuild_timer <= 0.0:
+		_cone_rebuild_timer = 0.12
+		_rebuild_vision_cone_mesh()
 
 	var p: Node3D = _get_player()
 	var has_p: bool = (p != null and is_instance_valid(p))
@@ -379,9 +467,10 @@ func _process(delta: float) -> void:
 	match _state:
 		State.PATROL:
 			if same_deck and _grace_timer <= 0.0:
+				var cos_limit: float = cos(deg_to_rad(CONE_HALF_ANGLE_DEG))
 				var in_prox: bool = p_dist < PROX_DETECT_DIST
-				var in_cone: bool = (p_dist < CONE_DETECT_DIST) and (p_dist > 0.01) and (to_p.normalized().dot(_facing_xz) > 0.12)
-				if in_prox or in_cone:
+				var in_cone: bool = (p_dist < CONE_DETECT_DIST) and (p_dist > 0.01) and (to_p.normalized().dot(_facing_xz) > cos_limit)
+				if (in_prox or in_cone) and _has_line_of_sight(Vector2(p.position.x, p.position.z)):
 					_set_state(State.ALERT)
 					_update_facing_sprite(to_p)
 					return

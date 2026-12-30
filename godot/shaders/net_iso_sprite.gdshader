@@ -7,8 +7,8 @@ uniform vec4 env_tint : source_color = vec4(0.94, 0.85, 0.88, 1.0);
 uniform float env_harmony : hint_range(0.0, 0.4) = 0.12;
 uniform vec4 highlight_color : source_color = vec4(1.0, 0.80, 0.34, 1.0);
 uniform float highlight_amount : hint_range(0.0, 1.0) = 0.0;
-uniform float emission_boost : hint_range(0.0, 1.5) = 0.28;
-uniform float light_wrap : hint_range(0.0, 1.0) = 0.10;
+uniform float emission_boost : hint_range(0.0, 1.5) = 0.26;
+uniform float light_wrap : hint_range(0.0, 1.0) = 0.22;
 uniform float alpha_scissor : hint_range(0.0, 1.0) = 0.5;
 uniform vec3 player_world_pos = vec3(999.0, 0.0, 999.0);
 uniform bool enable_player_fade = false;
@@ -37,14 +37,12 @@ void fragment() {
 		if (along > 0.18 && along < cam_dist - 0.35) {
 			vec3 perp = rel - cam_dir * along;
 			float ray_d = length(vec3(perp.x, perp.y * 0.72, perp.z));
-			if (ray_d < 0.74) {
-				vec2 cell_px = floor(FRAGCOORD.xy * 0.5);
-				if (ray_d < 0.48) {
-					float bayer = mod(cell_px.x, 2.0) * 2.0 + mod(cell_px.y, 2.0) * 3.0;
-					if (mod(bayer, 4.0) < 3.0) {
-						discard;
-					}
-				} else if (mod(cell_px.x + cell_px.y, 2.0) < 0.5) {
+			if (ray_d < 0.66) {
+				if (ray_d < 0.44) {
+					discard;
+				}
+				vec2 cell_px = floor(FRAGCOORD.xy);
+				if (mod(cell_px.x + cell_px.y, 2.0) < 0.5) {
 					discard;
 				}
 			}

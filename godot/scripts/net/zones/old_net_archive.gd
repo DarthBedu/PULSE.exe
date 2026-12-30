@@ -97,7 +97,7 @@ func _build_b1_stacks() -> void:
 	spawn_point_light("LightArchiveB1", Vector3(-14.0, yb + 2.2, -0.5), Color(0.72, 0.42, 1.0), 1.55, 8.2)
 
 	# Partition aisle dividing B1 Data Stacks (with dither fade!)
-	var bmat := create_pixel_trim_material(Color("#1E1833"), Color("#3E3461"), Color(0.72, 0.38, 1.0), 0.16, 40.0, true)
+	var bmat := create_pixel_trim_material(Color("#322B4E"), Color("#564A7E"), Color(0.76, 0.48, 1.0), 0.18, 40.0, true)
 	var p1 := get_player_node()
 	if p1 and p1.has_method("register_floor_shader_material"):
 		p1.register_floor_shader_material(bmat)
@@ -163,7 +163,7 @@ func _build_b2_deep_index() -> void:
 	spawn_point_light("LightArchiveB2", Vector3(14.0, yd + 2.2, -0.5), Color(0.95, 0.35, 0.62), 1.65, 8.2)
 
 	# Security baffle framing Deep Index Core (with dither fade!)
-	var bmat := create_pixel_trim_material(Color("#2B1A2C"), Color("#5C2D46"), Color(0.95, 0.32, 0.58), 0.16, 40.0, true)
+	var bmat := create_pixel_trim_material(Color("#3F2842"), Color("#6E3E5B"), Color(0.95, 0.42, 0.66), 0.18, 40.0, true)
 	var p2 := get_player_node()
 	if p2 and p2.has_method("register_floor_shader_material"):
 		p2.register_floor_shader_material(bmat)

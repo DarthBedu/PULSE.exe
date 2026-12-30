@@ -233,8 +233,9 @@ func _test_phase3_and_4_live() -> void:
 	_record("P4", "HeroTileOutline + real battle High Ground & Cover", outline != null and has_high and has_cover, "outline=%s high=%s cover=%s" % [str(outline != null), str(has_high), str(has_cover)])
 	_record("P4", "Tile tooltip lookup non-empty", str(ArenaGridTiles.get_tile_tooltip("high").get("desc", "")) != "")
 
-	var od_btn: Node = hud.get_node_or_null("RootVBox/TopBar/HBox/OverdriveBtn")
-	_record("P4", "Top-bar Overdrive button present", od_btn != null and (od_btn as Control).visible, "visible=%s" % str(od_btn != null and (od_btn as Control).visible))
+	var od_btn: Control = hud.find_child("OverdriveBtn", true, false) as Control
+	var od_y: float = od_btn.global_position.y if od_btn != null else -1.0
+	_record("P4", "Thumb-reach Overdrive button present (lower half)", od_btn != null and od_btn.visible and od_y >= 420.0, "visible=%s y=%.1f" % [str(od_btn != null and od_btn.visible), od_y])
 
 	# Boss summon & Gatekeeper signature Firewall Barrage
 	var gk_e: Dictionary = arena.enemies[0]
@@ -380,6 +381,99 @@ func _test_phase3_and_4_live() -> void:
 	var ret_btn: Button = hud.btn_pause_retreat as Button
 	_record("P4", "Practice Room Pause Agent Card & LOCK IN button", pa_card != null and ret_btn != null and "LOCK IN" in ret_btn.text, "card=%s btn='%s'" % [str(pa_card != null), ret_btn.text if ret_btn else ""])
 	await _save_shot(sv, "04_pause_practice_room.png")
+
+	# --- 7) Battle Audit Passes A-C + Option A + 5 Token Sinks ---
+	_record("BA", "Boss HP re-curved (GK=560, Lacuna=1350)", int(VirusDatabase.get_virus("gatekeeper").get("hp", 0)) == 560 and int(VirusDatabase.get_virus("lacuna").get("hp", 0)) == 1350, "gk=%d lac=%d" % [int(VirusDatabase.get_virus("gatekeeper").get("hp", 0)), int(VirusDatabase.get_virus("lacuna").get("hp", 0))])
+
+	# Dynamic lanes: 3 for standard 1-3 virus fight; 4 for Boss fight
+	hud.call("start_battle", {
+		"id": "audit_lanes_3", "area": "task", "name": "AUDIT // 3 LANES",
+		"enemies": [["drone", 4, 1], ["blob", 5, 2]],
+		"traps": {}, "reward": "", "tokens": 0, "exp": 0, "skip_intro": true
+	})
+	await _wait_frames(6)
+	var l_norm: int = int(arena.lanes)
+	hud.call("start_battle", {
+		"id": "audit_lanes_4", "area": "task", "name": "AUDIT // 4 LANES BOSS",
+		"enemies": [["gatekeeper", 4, 1]],
+		"traps": {}, "reward": "", "tokens": 0, "exp": 0, "boss": true, "skip_intro": true
+	})
+	await _wait_frames(6)
+	var l_boss: int = int(arena.lanes)
+	_record("BA", "Dynamic lane width (3 normal / 4 boss)", l_norm == 3 and l_boss == 4, "norm=%d boss=%d" % [l_norm, l_boss])
+
+	# Option A: casting Prompts never deletes stock from Global.collection
+	Global.collection["Cannon"] = 3
+	hud.current_hand = ["Cannon", "Spread", "Heal", "Barrier", "Jump"]
+	arena.compute_pct = 100.0
+	hud.call("_on_slot_cast", 0)
+	_record("BA", "Option A free deck recharge preserves collection stock", int(Global.collection.get("Cannon", 0)) == 3, "stock=%d" % int(Global.collection.get("Cannon", 0)))
+
+	# Hold-to-auto-fire + 1-tile orthogonal move_hero_to + OrderBtn multi-touch
+	arena.hero_row = 0
+	arena.hero_col = 0
+	arena.is_hero_moving = false
+	arena.is_warp_slashing = false
+	arena.call("move_hero_to", 2, 2)
+	var step_dist: int = absi(int(arena.hero_row) - 0) + absi(int(arena.hero_col) - 0)
+	var hit_order: Button = hud.call("_hit_battle_button", hud.btn_order.get_global_rect().get_center()) as Button
+	arena.charge_gauge = 0.0
+	arena.buster_cooldown_timer = 0.0
+	arena.call("start_charging_buster")
+	var held_on: bool = bool(arena._buster_held)
+	arena.call("release_buster")
+	_record("BA", "Hold-to-autofire, 1-tile tap step & OrderBtn multi-touch", held_on and step_dist == 1 and hit_order == hud.btn_order, "held=%s dist=%d hit_order=%s" % [str(held_on), step_dist, str(hit_order == hud.btn_order)])
+
+	# Post-hit i-frames & Grace Block (-50% DMG)
+	Global.hp = 100
+	arena.hero_iframe_timer = 0.0
+	arena.hero_barrier_timer = 0.0
+	arena.hero_shield_active = false
+	arena.hero_grace_block_timer = 0.0
+	arena.call("_damage_hero", 20)
+	var hp_after_1: int = int(Global.hp)
+	arena.call("_damage_hero", 20)
+	var iframe_ok: bool = (int(Global.hp) == hp_after_1) and float(arena.hero_iframe_timer) > 0.0
+	arena.hero_iframe_timer = 0.0
+	arena.active_telegraphs["0_0"] = {"row": int(arena.hero_row), "col": int(arena.hero_col), "time": 0.78, "max": 1.3, "damage": 20, "deals_damage": true, "owner_idx": 0}
+	arena.guard_cooldown_timer = 0.0
+	arena.call("trigger_guard")
+	var grace_ok: bool = float(arena.hero_grace_block_timer) > 0.0
+	arena.active_telegraphs.erase("0_0")
+	_record("BA", "0.55s post-hit i-frames & -50% Grace Block", iframe_ok and grace_ok, "iframe=%s grace=%s" % [str(iframe_ok), str(grace_ok)])
+
+	# All 5 Token Sinks + Ch1 Tutorial Copy
+	Global.tokens = 2000
+	var b_ok: bool = bool(TokenEconomyService.buy_booster("backup_patch").get("ok", false))
+	Global.hp = 10
+	arena.hero_iframe_timer = 0.0
+	arena.hero_grace_block_timer = 0.0
+	arena.call("_damage_hero", 99)
+	var patch_saved: bool = int(Global.hp) > 0
+	var sc_buy: bool = bool(TokenEconomyService.buy_scrap_offer(0).get("ok", false))
+	var sc_reroll: bool = bool(TokenEconomyService.reroll_scrap_offers().get("ok", false))
+	var ram0: int = ModService.get_max_ram_kb()
+	var ram_buy: bool = bool(TokenEconomyService.buy_ram_chip().get("ok", false))
+	var ram1: int = ModService.get_max_ram_kb()
+	ModService.buy_mod("vital_patch")
+	var tune_ok: bool = bool(TokenEconomyService.tune_mod_perk("vital_patch").get("ok", false))
+	var k_ok: bool = bool(TokenEconomyService.buy_keepsake("pixel_bonsai").get("ok", false))
+	var t_ok: bool = bool(TokenEconomyService.buy_or_equip_buster_trail("lantern_gold").get("ok", false))
+	Global.p2["story_chapter"] = 2
+	var raid_res: Dictionary = TokenEconomyService.start_raid_contract("raid_gatekeeper_ex")
+	var ch1_txt: String = str(DialogueManager.get_lines("ch1_3_loadout_explain")[1].get("text", ""))
+	var tut_updated: bool = ("FREE" in ch1_txt)
+	_record("BA", "All 5 Token Sinks + Backup Patch save + Ch1 tutorial text", b_ok and patch_saved and sc_buy and sc_reroll and ram_buy and ram1 == ram0 + 8 and tune_ok and k_ok and t_ok and bool(raid_res.get("ok", false)) and tut_updated, "patch=%s ram=%d->%d raid=%s ch1=%s" % [str(patch_saved), ram0, ram1, str(raid_res.get("ok", false)), str(tut_updated)])
+
+	# Shot 10: TokenGuideModal visual check
+	var sv_tg: SubViewport = _make_vp()
+	var tg: TokenGuideModal = TokenGuideModal.new()
+	sv_tg.add_child(tg)
+	tg.open_modal()
+	await _wait_frames(10)
+	await _save_shot(sv_tg, "10_token_guide_modal.png")
+	sv_tg.queue_free()
+	await _wait_frames(2)
 
 	sv.queue_free()
 	await _wait_frames(2)

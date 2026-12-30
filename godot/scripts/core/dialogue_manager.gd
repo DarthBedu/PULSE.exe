@@ -201,7 +201,7 @@ var DIALOGUES: Dictionary = {
 			"default": "Found it. There's a hidden process sitting right on the app core's network port."
 		}},
 		{"who": "IRIS", "face": "surprised", "text": "Look at the replication pattern—that's a Worm. Leave it alone and it'll start cloning into the other sectors."},
-		{"who": "IRIS", "face": "neutral", "text": "Since our external Net link is still down, I'm pulling 10 Starter Prompts from PULSE's local cache. Prompts have 3 Compute speeds — Quick (40%), Standard (70%), and Heavy (100%). Once Compute hits your card's cost, open MY PROMPTS to queue from your shuffled hand. Ready, {AGENT}?"},
+		{"who": "IRIS", "face": "neutral", "text": "Since our external Net link is still down, I'm pulling 10 Starter Prompts from PULSE's local cache. Best part: your Battle Deck recharges FREE every fight — cast Combos freely! Prompts have 3 speeds: Quick (40%), Standard (70%), and Heavy (100%). Ready, {AGENT}?"},
 		{"who": "AGENT", "face": "smug", "by_agent": {
 			"irene": "Ten's enough. Let's clear the port.",
 			"sera": "Ten local prompts will do. Whenever you're ready, {OPERATOR}.",
@@ -221,7 +221,7 @@ var DIALOGUES: Dictionary = {
 	],
 	"ch1_3_loadout_explain": [
 		{"who": "IRIS", "face": "neutral", "text": "Here on the LOADOUTS page, each Loadout holds up to 10 Battle Prompts (max 3 copies of the same Prompt) and shuffles at the start of every battle!"},
-		{"who": "IRIS", "face": "happy", "text": "Buying a Prompt unlocks it forever. You can slot up to 3 copies even if stock is low, though only stocked copies spawn in battle. Stock uses start once Kairo's Net 2.0 Shop is back online."},
+		{"who": "IRIS", "face": "happy", "text": "Every Prompt in your Loadout recharges FREE every battle — no hoarding needed! Own up to 3 copies of a Prompt to stack 3 in your deck (like 3× Cannon for a Super Combo). Tokens fuel Upgrades, Overclock Boosters, Keepsakes & Raids!"},
 		{"who": "AGENT", "face": "surprised", "by_agent": {
 			"irene": "Wait a second... Loadout #1 is throwing an error. My default Battle Prompt setup won't even load!",
 			"sera": "Hold on. Loadout #1 is returning a checksum fault — the default Prompt setup is unusable.",
@@ -622,17 +622,17 @@ var DIALOGUES: Dictionary = {
 		{
 			"emotion": "◆ WARM",
 			"color": Color(1.0, 0.85, 0.35),
-			"text": "Good news: buy a Prompt once and it's unlocked forever! Casting in Net battles uses stock, so restock here anytime — only stocked copies in your Loadout will spawn."
+			"text": "Good news: your Battle Deck recharges FREE every fight! Buy up to 3 copies of a Prompt to stack 3 in your Loadout (perfect for Super Combos), and save spares for Mk III upgrades & Recycling."
 		},
 		{
 			"emotion": "⚡ HYPED",
 			"color": Color(0.65, 0.78, 1.0),
-			"text": "Check the top tabs: BUY to stock up, BAG to inspect, UPGRADE to forge Mk II & Mk III perks using virus materials (lower grades stay selectable!), and RECYCLE to trade 5 spares for a Rare Prompt + Flux Coil."
+			"text": "Check the top tabs: BUY for Prompts & Core Upgrades, BAG to inspect, UPGRADE for Mk II/III forging AND our Daily Scrap & Mystery Crate Stand, and RECYCLE to trade 5 spares for a Rare Prompt + Flux Coil!"
 		},
 		{
 			"emotion": "▲ PROUD",
 			"color": Color(1.0, 0.55, 0.3),
-			"text": "Oh, and don't sleep on UPGRADES! HP Memory, Pulse Shot, and Compute Booster are permanent core boosts—once I tune 'em in, they stay with your Agent forever."
+			"text": "And don't forget: tap your Token counter anytime to open the Token Guide — you can grab Pre-Battle Overclock Boosters, Desk Keepsakes, and Boss Raid Contracts with your spare Tokens!"
 		},
 		{
 			"emotion": "◆ WARM",
@@ -641,8 +641,8 @@ var DIALOGUES: Dictionary = {
 		}
 	],
 	"shop_banter": [
-		{"emotion": "◆ WARM", "color": Color(1.0, 0.85, 0.35), "text": "Running low on Heal or Barrier? Trust me, one extra Patch in your pocket feels way better than staring at a red HP bar."},
-		{"emotion": "⚡ HYPED", "color": Color(0.25, 0.92, 1.0), "text": "Pro tip from behind the counter: 3 matching Prompts in a row trigger a Super Combo. Stock up in 5-packs if you're building a streak!"},
+		{"emotion": "◆ WARM", "color": Color(1.0, 0.85, 0.35), "text": "Your deck recharges free after every fight—so go wild with combos! Spend Tokens on extra copies, Core Upgrades, or today's Scrap Crate."},
+		{"emotion": "⚡ HYPED", "color": Color(0.25, 0.92, 1.0), "text": "Pro tip: 3 matching Prompts in a row trigger a Super Combo. Own 3 copies to stack a full set in your Loadout!"},
 		{"emotion": "◇ SHEEPISH", "color": Color(1.0, 0.75, 0.45), "text": "Heh, sorry if the shelves look a little dusty—half the Net's still rebooting. Whatever you need, I'll dig it out for you."},
 		{"emotion": "▲ PROUD", "color": Color(1.0, 0.55, 0.3), "text": "You've got real grit, {OPERATOR}. Most folks freeze up when their deck runs dry—you just keep pushing deeper."}
 	]

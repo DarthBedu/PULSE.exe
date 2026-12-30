@@ -87,6 +87,7 @@ const THEME_DEFS: Array[Dictionary] = [
 ]
 
 var _cards: Dictionary = {}
+var _boutique_box: VBoxContainer = null
 
 func _ready() -> void:
 	visible = false
@@ -108,8 +109,88 @@ func _ready() -> void:
 		sound_btn.add_theme_font_override("font", Global.font_tech)
 
 	_build_cards()
+	_ensure_boutique_section()
 	Global.theme_changed.connect(_on_theme_changed)
 	_update_sound_btn()
+
+func _ensure_boutique_section() -> void:
+	if _boutique_box != null or grid_tactical == null or grid_tactical.get_parent() == null:
+		return
+	var host: Node = grid_tactical.get_parent()
+	_boutique_box = VBoxContainer.new()
+	_boutique_box.name = "PrismaBoutiqueSection"
+	_boutique_box.add_theme_constant_override("separation", 6)
+	host.add_child(_boutique_box)
+	_refresh_boutique_section()
+
+func _refresh_boutique_section() -> void:
+	if _boutique_box == null:
+		return
+	for ch in _boutique_box.get_children():
+		ch.queue_free()
+	var hdr := Label.new()
+	hdr.text = "✦ PRISMA BOUTIQUE · KEEPSAKES & SHOT TRAILS (%d Tk)" % Global.tokens
+	hdr.add_theme_font_size_override("font_size", 11)
+	hdr.add_theme_color_override("font_color", Color(0.95, 0.76, 0.34))
+	_boutique_box.add_child(hdr)
+
+	var k_row := HBoxContainer.new()
+	k_row.add_theme_constant_override("separation", 5)
+	_boutique_box.add_child(k_row)
+	for k in TokenEconomyService.DESK_KEEPSAKES:
+		var kd: Dictionary = k as Dictionary
+		var kid: String = str(kd.get("id", ""))
+		var owned: bool = TokenEconomyService.owns_keepsake(kid)
+		var cost: int = int(kd.get("cost", 150))
+		var b := Button.new()
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.custom_minimum_size = Vector2(0, 40)
+		b.focus_mode = Control.FOCUS_NONE
+		b.add_theme_font_size_override("font_size", 10)
+		b.text = ("%s ✓" % str(kd.get("icon", "✦"))) if owned else ("%s %dTk" % [str(kd.get("icon", "✦")), cost])
+		b.tooltip_text = str(kd.get("name", kid))
+		b.disabled = owned or (Global.tokens < cost)
+		var cap_kid: String = kid
+		b.pressed.connect(func():
+			var res: Dictionary = TokenEconomyService.buy_keepsake(cap_kid)
+			if bool(res.get("ok", false)):
+				SoundManager.play_victory()
+				UIManager.show_toast("✦ " + str(res.get("msg", "")))
+				_refresh_boutique_section()
+		)
+		k_row.add_child(b)
+
+	var t_row := HBoxContainer.new()
+	t_row.add_theme_constant_override("separation", 5)
+	_boutique_box.add_child(t_row)
+	var active_tid: String = TokenEconomyService.get_active_buster_trail_id()
+	for tr in TokenEconomyService.BUSTER_TRAILS:
+		var td: Dictionary = tr as Dictionary
+		var tid: String = str(td.get("id", "default"))
+		var owned_t: bool = TokenEconomyService.owns_buster_trail(tid)
+		var tcost: int = int(td.get("cost", 0))
+		var sn: String = str(td.get("name", tid)).split(" ")[0].to_upper()
+		var tb := Button.new()
+		tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tb.custom_minimum_size = Vector2(0, 38)
+		tb.focus_mode = Control.FOCUS_NONE
+		tb.add_theme_font_size_override("font_size", 9)
+		if tid == active_tid:
+			tb.text = "★ %s" % sn
+		elif owned_t:
+			tb.text = sn
+		else:
+			tb.text = "%s\n%dTk" % [sn, tcost]
+			tb.disabled = (Global.tokens < tcost)
+		var cap_tid: String = tid
+		tb.pressed.connect(func():
+			var res: Dictionary = TokenEconomyService.buy_or_equip_buster_trail(cap_tid)
+			if bool(res.get("ok", false)):
+				SoundManager.play_select()
+				UIManager.show_toast("◎ " + str(res.get("msg", "")))
+				_refresh_boutique_section()
+		)
+		t_row.add_child(tb)
 
 func _build_cards() -> void:
 	for grid in [grid_action, grid_tactical]:
@@ -129,6 +210,7 @@ func open() -> void:
 	visible = true
 	_update_card_styles()
 	_update_sound_btn()
+	_refresh_boutique_section()
 	if panel and is_inside_tree():
 		panel.modulate.a = 0.0
 		var tw := create_tween()

@@ -10,20 +10,21 @@ signal camera_zoom_changed(new_size: float)
 
 @export var move_speed: float = 4.8
 @export var camera_offset: Vector3 = Vector3(12.2474, 10.0, 12.2474)
-@export var camera_ortho_size: float = 6.8
+@export var camera_ortho_size: float = 5.4
 @export var camera_follow_speed: float = 7.0
 @export var camera_look_ahead_dist: float = 0.55
 @export var camera_focus_zoom: float = 0.86
 
 const CAMERA_PERSP_HFOV: float = 22.0
 const CAMERA_BACK_DIR: Vector3 = Vector3(0.6123724, 0.5, 0.6123724)
+const CAMERA_ORTHO_DIST: float = 24.0
 
-const ZOOM_MIN: float = 4.2
-const ZOOM_DEFAULT: float = 6.8
-const ZOOM_CLOSE: float = 4.8
-const ZOOM_WIDE: float = 8.6
-const ZOOM_MAX: float = 9.8
-const ZOOM_STEP: float = 0.65
+const ZOOM_MIN: float = 3.8
+const ZOOM_DEFAULT: float = 5.4
+const ZOOM_CLOSE: float = 4.4
+const ZOOM_WIDE: float = 6.8
+const ZOOM_MAX: float = 8.4
+const ZOOM_STEP: float = 0.55
 
 const PLAYER_RADIUS: float = 0.26
 const PLAYER_HEIGHT: float = 1.08
@@ -81,8 +82,9 @@ var _cam_focus_pos: Vector3 = Vector3.ZERO
 var _cam_locked_basis: Basis = Basis.IDENTITY
 var _cam_basis_ready: bool = false
 var _cam_look_ahead: Vector3 = Vector3.ZERO
-var _cam_current_size: float = 6.8
+var _cam_current_size: float = 5.4
 var _cam_ground_y: float = 0.0
+var _char_mat: ShaderMaterial = null
 var _floor_shader_mats: Array[ShaderMaterial] = []
 var _speed_zones: Array[Dictionary] = []
 var _dash_timer: float = 0.0
@@ -120,8 +122,8 @@ func _ready() -> void:
 	modulate = Color(1.08, 1.06, 1.02, 1.0)
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	position.y = _base_y
-	if not bool(Global.p2.get("net_zoom_v2", false)):
-		Global.p2["net_zoom_v2"] = true
+	if not bool(Global.p2.get("net_zoom_v3", false)):
+		Global.p2["net_zoom_v3"] = true
 		camera_ortho_size = ZOOM_DEFAULT
 	elif Global.p2.has("net_camera_zoom"):
 		camera_ortho_size = clampf(float(Global.p2["net_camera_zoom"]), ZOOM_MIN, ZOOM_MAX)
@@ -141,8 +143,8 @@ func _setup_player_indicators() -> void:
 		_foot_ring = MeshInstance3D.new()
 		_foot_ring.name = "PlayerFootRing"
 		var torus := TorusMesh.new()
-		torus.inner_radius = 0.355
-		torus.outer_radius = 0.395
+		torus.inner_radius = 0.34
+		torus.outer_radius = 0.42
 		torus.rings = 24
 		torus.ring_segments = 8
 		_foot_ring.mesh = torus
@@ -150,7 +152,7 @@ func _setup_player_indicators() -> void:
 		_foot_ring_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		_foot_ring_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		_foot_ring_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
-		_foot_ring_mat.albedo_color = Color(NetPalette.PLAYER_RING_GOLD.r, NetPalette.PLAYER_RING_GOLD.g, NetPalette.PLAYER_RING_GOLD.b, 0.42)
+		_foot_ring_mat.albedo_color = Color(NetPalette.PLAYER_RING_GOLD.r, NetPalette.PLAYER_RING_GOLD.g, NetPalette.PLAYER_RING_GOLD.b, 0.84)
 		_foot_ring.material_override = _foot_ring_mat
 		_foot_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_foot_ring.top_level = true
@@ -162,11 +164,11 @@ func _setup_player_indicators() -> void:
 		_player_pip.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		_player_pip.no_depth_test = true
 		_player_pip.render_priority = 8
-		_player_pip.font_size = 18
-		_player_pip.outline_size = 6
+		_player_pip.font_size = 22
+		_player_pip.outline_size = 7
 		_player_pip.outline_modulate = NetPalette.OUTLINE
 		_player_pip.pixel_size = 0.0046
-		_player_pip.modulate = Color(NetPalette.PLAYER_RING_GOLD.r, NetPalette.PLAYER_RING_GOLD.g, NetPalette.PLAYER_RING_GOLD.b, 0.62)
+		_player_pip.modulate = Color(NetPalette.PLAYER_RING_GOLD.r, NetPalette.PLAYER_RING_GOLD.g, NetPalette.PLAYER_RING_GOLD.b, 0.92)
 		_player_pip.top_level = true
 		add_child(_player_pip)
 
@@ -179,7 +181,7 @@ func _setup_guide_arrow() -> void:
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.albedo_color = Color(0.25, 0.95, 1.0, 0.88)
+	mat.albedo_color = Color(NetPalette.PLAYER_DASH_TEAL.r, NetPalette.PLAYER_DASH_TEAL.g, NetPalette.PLAYER_DASH_TEAL.b, 0.88)
 	_guide_arrow.material_override = mat
 	_guide_arrow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_guide_arrow.top_level = true
@@ -247,6 +249,7 @@ func face_toward_world_pos(target_world_pos: Vector3) -> void:
 		vframes = 1
 		frame = 0
 		_idle_time = 0.0
+		_sync_char_shader_tex()
 
 func get_ground_y() -> float:
 	return _ground_y
@@ -267,9 +270,11 @@ func step_camera_zoom(delta_size: float) -> float:
 	return set_camera_zoom(camera_ortho_size + delta_size, true)
 
 func reset_or_toggle_zoom() -> float:
-	if absf(camera_ortho_size - ZOOM_DEFAULT) > 0.18:
-		return set_camera_zoom(ZOOM_DEFAULT, true)
-	return set_camera_zoom(ZOOM_WIDE, true)
+	if absf(camera_ortho_size - ZOOM_DEFAULT) <= 0.18:
+		return set_camera_zoom(ZOOM_CLOSE, true)
+	if absf(camera_ortho_size - ZOOM_CLOSE) <= 0.18:
+		return set_camera_zoom(ZOOM_WIDE, true)
+	return set_camera_zoom(ZOOM_DEFAULT, true)
 
 func toggle_camera_zoom() -> float:
 	return reset_or_toggle_zoom()
@@ -300,9 +305,9 @@ func register_floor_shader_material(mat: ShaderMaterial) -> void:
 func _lock_camera_basis() -> void:
 	if camera_node == null:
 		return
-	camera_node.projection = Camera3D.PROJECTION_PERSPECTIVE
+	camera_node.projection = Camera3D.PROJECTION_ORTHOGONAL
 	camera_node.keep_aspect = Camera3D.KEEP_WIDTH
-	camera_node.fov = CAMERA_PERSP_HFOV
+	camera_node.size = _cam_current_size
 	camera_node.near = 0.5
 	camera_node.far = 180.0
 	_cam_locked_basis = Basis.from_euler(Vector3(deg_to_rad(-30.0), deg_to_rad(45.0), 0.0))
@@ -423,6 +428,27 @@ func trigger_dash() -> bool:
 		_dash_dir = _screen_to_iso_xz(_move_input).normalized()
 	else:
 		_dash_dir = _last_move_dir.normalized()
+	# Face dash direction & switch into walk stride immediately so hero never dashes backward idle
+	if camera_node != null:
+		var sr_d := Vector2(camera_node.global_basis.x.x, camera_node.global_basis.x.z).normalized()
+		var sf_d := Vector2(-camera_node.global_basis.z.x, -camera_node.global_basis.z.z).normalized()
+		var d2 := Vector2(_dash_dir.x, _dash_dir.z)
+		var sx_d: float = d2.dot(sr_d)
+		var sy_d: float = d2.dot(sf_d)
+		if absf(sx_d) > 0.08:
+			flip_h = sx_d < 0.0
+		if sy_d > 0.18:
+			_facing_back = true
+		elif sy_d < -0.18:
+			_facing_back = false
+		var w_tex_d: Texture2D = _walk_back_tex if (_facing_back and _walk_back_tex != null) else _walk_front_tex
+		var w_fr_d: int = _walk_back_frames if (_facing_back and _walk_back_tex != null) else _walk_front_frames
+		if w_tex_d != null and w_fr_d > 1:
+			texture = w_tex_d
+			hframes = w_fr_d
+			vframes = 1
+			frame = 1 % w_fr_d
+			_sync_char_shader_tex()
 	_dash_timer = DASH_DURATION
 	_dash_cooldown = DASH_COOLDOWN
 	_ghost_accum = 0.0
@@ -453,11 +479,11 @@ func _spawn_dash_ghost() -> void:
 	ghost.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 	ghost.shaded = false
 	ghost.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	ghost.modulate = Color(0.28, 0.98, 1.0, 0.72)
+	ghost.modulate = Color(NetPalette.PLAYER_DASH_TEAL.r, NetPalette.PLAYER_DASH_TEAL.g, NetPalette.PLAYER_DASH_TEAL.b, 0.68)
 	par.add_child(ghost)
 	ghost.global_position = global_position
 	var tw := ghost.create_tween()
-	tw.tween_property(ghost, "modulate", Color(1.0, 0.85, 0.35, 0.0), 0.26)
+	tw.tween_property(ghost, "modulate", Color(NetPalette.GOLD_LIGHT.r, NetPalette.GOLD_LIGHT.g, NetPalette.GOLD_LIGHT.b, 0.0), 0.26)
 	tw.tween_callback(ghost.queue_free)
 
 func trigger_pulse_scan() -> bool:
@@ -771,6 +797,16 @@ func refresh_agent_texture(_cid: String = "") -> void:
 		position.y = _ground_y + _base_y
 		if _shadow:
 			_shadow.position.y = (-position.y + _ground_y + 0.026) / ISO_PITCH_SCALE
+		_sync_char_shader_tex()
+
+func _sync_char_shader_tex() -> void:
+	if texture == null:
+		return
+	if _char_mat == null:
+		_char_mat = NetMeshBuilder.create_char_sprite_material(texture, Color(1.06, 1.05, 1.02, 1.0), 0.44, NetPalette.PLAYER_RING_GOLD, 0.62, 0.0)
+		material_override = _char_mat
+	else:
+		_char_mat.set_shader_parameter("albedo_tex", texture)
 
 func _setup_sensor() -> void:
 	_sensor = get_node_or_null("InteractSensor") as Area3D
@@ -820,8 +856,9 @@ func reset_position(pos: Vector3 = Vector3.ZERO, play_beam: bool = false) -> voi
 	_cam_current_size = camera_ortho_size
 	if camera_node:
 		_lock_camera_basis()
+		camera_node.size = _cam_current_size
 		var fpt := _clamp_camera_focus(Vector3(position.x, _ground_y + 0.35, position.z), _cam_current_size)
-		camera_node.position = fpt + CAMERA_BACK_DIR.normalized() * _compute_camera_distance(_cam_current_size)
+		camera_node.position = fpt + CAMERA_BACK_DIR.normalized() * CAMERA_ORTHO_DIST
 	if play_beam and is_inside_tree():
 		play_jack_in_beam()
 
@@ -981,6 +1018,7 @@ func _process(delta: float) -> void:
 					texture = w_tex
 					hframes = w_frames
 					vframes = 1
+					_sync_char_shader_tex()
 				_walk_time += delta * _walk_fps * move_ratio
 				frame = int(_walk_time) % w_frames
 				position.y = _ground_y + _base_y + absf(sin(_walk_time * PI * 0.5)) * 0.012
@@ -1003,6 +1041,7 @@ func _process(delta: float) -> void:
 				vframes = 1
 				frame = 0
 				_idle_time = 0.0
+				_sync_char_shader_tex()
 			if i_frames > 1:
 				scale = Vector3(1.0, ISO_PITCH_SCALE, 1.0)
 				_idle_time += delta * _idle_fps
@@ -1033,9 +1072,9 @@ func _process(delta: float) -> void:
 
 		var desired_size := camera_ortho_size * (camera_focus_zoom if (_cam_focus_active or _resting) else 1.0) * (1.0 - _cam_pulse * 0.065)
 		_cam_current_size = lerpf(_cam_current_size, desired_size, 1.0 - exp(-7.5 * delta))
-		var cam_dist := _compute_camera_distance(_cam_current_size)
 		var k := 1.0 - exp(-camera_follow_speed * delta)
-		camera_node.position = camera_node.position.lerp(focus_pt + CAMERA_BACK_DIR.normalized() * cam_dist, k)
+		camera_node.size = _cam_current_size
+		camera_node.position = camera_node.position.lerp(focus_pt + CAMERA_BACK_DIR.normalized() * CAMERA_ORTHO_DIST, k)
 		camera_node.global_basis = _cam_locked_basis
 
 	if not _floor_shader_mats.is_empty():
@@ -1083,17 +1122,19 @@ func _process(delta: float) -> void:
 func _sync_player_indicators(delta: float) -> void:
 	_pip_time += delta
 	var show_ind := visible and not _warping and modulate.a > 0.15
+	if _char_mat != null:
+		_char_mat.set_shader_parameter("alpha_mult", modulate.a)
 	if _foot_ring:
 		_foot_ring.visible = show_ind
 		_foot_ring.global_position = Vector3(global_position.x, _ground_y + 0.036, global_position.z)
 		var ring_s := 1.0 + sin(_pip_time * 3.6) * 0.045
 		if _dash_timer > 0.0:
 			ring_s = 1.24
-		var z_ring := clampf(_cam_current_size / 5.0, 0.78, 1.05)
+		var z_ring := clampf(_cam_current_size / 5.0, 0.84, 1.08)
 		_foot_ring.scale = Vector3(ring_s * z_ring, 0.45, ring_s * z_ring)
 		if _foot_ring_mat:
 			var rcol := NetPalette.PLAYER_DASH_TEAL if _dash_timer > 0.0 else NetPalette.PLAYER_RING_GOLD
-			_foot_ring_mat.albedo_color = Color(rcol.r, rcol.g, rcol.b, 0.80 if _dash_timer > 0.0 else 0.42)
+			_foot_ring_mat.albedo_color = Color(rcol.r, rcol.g, rcol.b, 0.95 if _dash_timer > 0.0 else 0.84)
 	if _player_pip:
 		_player_pip.visible = show_ind
 		var bob := sin(_pip_time * 4.2) * 0.035
@@ -1174,7 +1215,7 @@ func _spawn_step_spark() -> void:
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
-	mat.albedo_color = Color(0.32, 0.96, 1.0, 0.45)
+	mat.albedo_color = Color(NetPalette.GOLD_LIGHT.r, NetPalette.GOLD_LIGHT.g, NetPalette.GOLD_LIGHT.b, 0.42)
 	mi.material_override = mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.position = Vector3(position.x, _ground_y + 0.032, position.z)

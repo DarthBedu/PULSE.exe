@@ -189,7 +189,7 @@ func _poke_iris() -> void:
 	SoundManager.play_agent_chirp()
 	Global.record_quest_progress("poke", 1)
 	if Global._consume_daily_reward_slot("poke"):
-		Global.boost_sync(8.0)
+		Global.boost_sync(8.0 + TokenEconomyService.get_keepsake_poke_synapse_bonus())
 	if hero_iris:
 		if _idle_tw: _idle_tw.kill()
 		hero_iris.pivot_offset = hero_iris.size * 0.5
@@ -201,10 +201,18 @@ func _poke_iris() -> void:
 
 	var resp := CharacterManager.get_poke_response("active")
 	var emo: String = str(resp.get("emotion", "happy"))
+	var owned_k: Array[Dictionary] = TokenEconomyService.get_owned_keepsakes()
+	var line_out: String = str(resp.get("line", ""))
+	if not owned_k.is_empty() and randf() < 0.35:
+		var pick_k: Dictionary = owned_k[randi() % owned_k.size()]
+		line_out = "\"%s\"" % str(pick_k.get("line", line_out))
 	if speech_text:
-		speech_text.text = str(resp.get("line", ""))
+		speech_text.text = line_out
 	if mood_tag:
-		mood_tag.text = "• STATUS: %s" % emo.to_upper()
+		var k_icons: String = ""
+		for kd in owned_k:
+			k_icons += " " + str(kd.get("icon", "✦"))
+		mood_tag.text = "• STATUS: %s%s" % [emo.to_upper(), k_icons]
 	if hero_iris:
 		hero_iris.talk(emo, 0.55)
 

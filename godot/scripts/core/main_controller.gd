@@ -42,6 +42,7 @@ var _intro_cutscene: IntroCutscene = null
 var enemy_library_overlay: EnemyLibrary = null
 var deep_scan_overlay: Control = null
 var _desk_tut_overlay: Control = null
+var _token_guide_modal: TokenGuideModal = null
 var _pending_ch1_2_debrief: bool = false
 var _pending_ch1_3_agent_tour: bool = false
 var _pending_ch1_3_post_worm: bool = false
@@ -119,6 +120,8 @@ func _ready() -> void:
 			if agent_tab:
 				agent_tab.open_stats_page()
 		)
+	if top_nav_bar.has_signal("token_guide_requested"):
+		top_nav_bar.token_guide_requested.connect(_open_token_guide_modal)
 	if bottom_dock:
 		bottom_dock.tab_selected.connect(switch_tab)
 		if bottom_dock.has_signal("settings_requested"):
@@ -570,10 +573,13 @@ func _on_story_sequence_completed(seq_id: String) -> void:
 		switch_tab(int(Global.Tab.MAIN))
 		call_deferred("_start_app_tour")
 	elif seq_id == "ch1_4_levelup_gate":
-		switch_tab(int(Global.Tab.GRID))
-		if grid_tab:
-			grid_tab.refresh_hub()
-		call_deferred("_maybe_trigger_lv4_gatekeeper_reveal")
+		if int(Global.p2.get("story_chapter", 1)) == 1 and not bool(Global.p2.get("ch1_token_guide_tut_seen", false)):
+			call_deferred("_show_token_guide_spotlight")
+		else:
+			switch_tab(int(Global.Tab.GRID))
+			if grid_tab:
+				grid_tab.refresh_hub()
+			call_deferred("_maybe_trigger_lv4_gatekeeper_reveal")
 	elif seq_id == "ch1_4_gatekeeper_reveal":
 		if Global.get_stat_points_available() > 0:
 			_awaiting_ch1_4_stats_alloc = true
@@ -734,8 +740,16 @@ func _on_battle_finished(victory: bool, rewards: Dictionary) -> void:
 	var stake_returned := 0
 	if _active_battle_stake > 0:
 		if victory:
-			var rem_ratio := clampf(float(Global.hp) / float(maxi(1, ModService.get_battle_max_hp())), 0.0, 1.0)
-			stake_returned = Global.return_pet_hp_stake(_active_battle_stake, rem_ratio)
+			# Full 100% PET HP stake refund on ANY Victory + +5 Synapse on Boss or S-Rank wins!
+			stake_returned = Global.return_pet_hp_stake(_active_battle_stake, 1.0)
+			if bool(rewards.get("is_boss", false)) or str(rewards.get("buster_rank", "")) == "S":
+				Global.boost_sync(5.0)
+		else:
+			# Gentler defeat penalty: refund 50% (only -10 PET HP lost) + never soft-lock below port-in floor
+			stake_returned = Global.return_pet_hp_stake(_active_battle_stake, 0.5)
+			if Global.pet_hp < Global.get_port_in_stake():
+				Global.restore_pet_hp(25 - Global.pet_hp)
+				UIManager.show_toast("⊕ IRIS Emergency Reboot: PET HP restored to 25!")
 		_active_battle_stake = 0
 
 	if victory:
@@ -879,6 +893,8 @@ func _on_battle_finished(victory: bool, rewards: Dictionary) -> void:
 			"time": rewards.get("time", 0.0),
 			"parries": rewards.get("parries", 0),
 			"counters": rewards.get("counters", 0),
+			"style_events": rewards.get("style_events", 0),
+			"bonus_loot_label": str(rewards.get("bonus_loot_label", "")),
 			"stake_cost": stake_cost,
 			"stake_returned": stake_returned,
 			"first_clear_label": str(fc_bounty.get("label", "")),
@@ -913,15 +929,15 @@ func _on_victory_banner_continue() -> void:
 		var next_cfg := last_battle_config.duplicate(true)
 		var cfg_id := str(next_cfg.get("id", ""))
 		var already_claimed := false
-		if cfg_id == "daily_encounter" and grid_tab.daily_claimed_today():
-			already_claimed = true
-		elif cfg_id == "daily_hard_encounter" and grid_tab.daily_hard_claimed_today():
-			already_claimed = true
-		elif cfg_id == "alert_encounter" and str(Global.p2.get("news_trojan_beaten_day", "")) == Global.today_key():
+		if cfg_id == "alert_encounter" and str(Global.p2.get("news_trojan_beaten_day", "")) == Global.today_key():
 			already_claimed = true
 		elif bool(next_cfg.get("is_tutorial", false)) and grid_tab.tutorial_reward_done():
 			already_claimed = true
-		if already_claimed:
+		if cfg_id == "daily_encounter":
+			next_cfg = GridPatrolModes.build_daily_config()
+		elif cfg_id == "daily_hard_encounter":
+			next_cfg = GridPatrolModes.build_daily_hard_config()
+		elif already_claimed:
 			next_cfg["tokens"] = 0
 			next_cfg["exp"] = 0
 			next_cfg["reward"] = ""
@@ -1081,6 +1097,43 @@ func _show_agent_tab_spotlight() -> void:
 
 func _show_loadout1_spotlight() -> void:
 	_ensure_ch1_guide()._show_loadout1_spotlight()
+
+func _open_token_guide_modal() -> void:
+	if _token_guide_modal == null or not is_instance_valid(_token_guide_modal):
+		_token_guide_modal = TokenGuideModal.new()
+		_token_guide_modal.name = "TokenGuideModal"
+		_token_guide_modal.navigate_requested.connect(_on_token_guide_navigate)
+		add_child(_token_guide_modal)
+	_token_guide_modal.open_modal()
+
+func _on_token_guide_navigate(target: String) -> void:
+	match target:
+		"shop_buy":
+			switch_tab(int(Global.Tab.NET))
+			if net_tab and net_tab.has_method("open_kairo_shop"):
+				net_tab.open_kairo_shop("ALL", "KAIRO'S PROMPT MART")
+		"shop_upgrade":
+			switch_tab(int(Global.Tab.NET))
+			if net_tab and net_tab.has_method("open_kairo_shop"):
+				net_tab.open_kairo_shop("ALL", "KAIRO'S PROMPT MART")
+			if shop_tab and shop_tab.has_method("_switch_view"):
+				shop_tab._switch_view("upgrade")
+		"agent_mods":
+			switch_tab(int(Global.Tab.NET))
+			if net_tab and net_tab.has_method("open_mod_forge"):
+				net_tab.open_mod_forge()
+		"grid_modes":
+			switch_tab(int(Global.Tab.GRID))
+			if grid_tab:
+				grid_tab._hub_tab = "modes"
+				grid_tab._apply_hub_tab()
+		"net_home":
+			switch_tab(int(Global.Tab.NET))
+			if net_tab and net_tab.has_method("enter_home_base_node"):
+				net_tab.enter_home_base_node()
+
+func _show_token_guide_spotlight() -> void:
+	_ensure_ch1_guide()._show_token_guide_spotlight()
 
 func _show_top_avatar_levelup_spotlight() -> void:
 	_ensure_ch1_guide()._show_top_avatar_levelup_spotlight()

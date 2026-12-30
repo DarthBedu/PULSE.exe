@@ -210,7 +210,7 @@ func _show_basic_tut_step_1(gen: int) -> void:
 		"title": "MOVEMENT",
 		"lines": [
 			{"speaker": "agent", "text": _tut_agent_line("Trojan's sitting one lane over. I don't have a clean shot from here.", "Target is off-axis by one lane. Repositioning first.", "Trojan's in the next lane. Need to line up.")},
-			{"speaker": "iris", "text": "Your buster fires straight down your lane. Tap the glowing tile to step in front of the Trojan — you can also swipe anywhere on the grid."}
+			{"speaker": "iris", "text": "Your buster fires straight down your lane. Tap a tile to step 1 square at a time — or swipe anywhere on the grid for an instant dodge!"}
 		],
 		"target_rect": _tile_local_rect(_hud._tut_move_rc.x, _hud._tut_move_rc.y),
 		"pointer_label": "TAP TILE",
@@ -228,7 +228,7 @@ func _show_basic_tut_step_2(gen: int) -> void:
 		"title": "BUSTER",
 		"lines": [
 			{"speaker": "agent", "text": _tut_agent_line("Lined up clean. Taking the shot.", "Direct line of sight. Testing basic fire.", "Target's right ahead. Opening fire.")},
-			{"speaker": "iris", "text": "Now that you're in its lane, tap here to fire your buster. Every hit damages the virus and fills your Charge gauge."}
+			{"speaker": "iris", "text": "Now that you're in its lane, HOLD or tap SHOOT for smooth Auto-Fire — no thumb-mashing needed! Every hit damages the virus and fills your Charge gauge."}
 		],
 		"target_rect": _ctrl_local_rect(_hud.btn_shoot),
 		"pointer_label": "TAP SHOOT",
@@ -246,7 +246,7 @@ func _show_basic_tut_step_3(gen: int) -> void:
 		"title": "PERFECT PARRY",
 		"lines": [
 			{"speaker": "agent", "text": _tut_agent_line("Incoming! It's locked onto my tile!", "Attack telegraph just hit the Perfect Parry core.", "Here it comes — right on my position.")},
-			{"speaker": "iris", "text": "That's the Perfect Parry moment! Time is frozen — tap PARRY right now for a Perfect Parry and counterattack."}
+			{"speaker": "iris", "text": "That's the Perfect Parry moment! Time is frozen — tap PARRY on GREEN for 0 damage and a counterattack (tapping slightly early still triggers a -50% Grace Block!)."}
 		],
 		"target_rect": _ctrl_local_rect(_hud.btn_guard),
 		"pointer_label": "TAP PARRY",
@@ -263,13 +263,13 @@ func _sync_shoot_ultimate_visual() -> void:
 	if _hud.btn_shoot:
 		_hud.btn_shoot.modulate = Color(1.6, 0.72, 0.86) if cid == "sera" else Color(1.6, 1.35, 0.42)
 		if cid == "irene":
-			_hud.btn_shoot.text = "⚡ GUNBLAZED!\nTAP TO FIRE"
+			_hud.btn_shoot.text = "★ GUNBLAZED!\nTAP ULTIMATE"
 		elif cid == "sera":
-			_hud.btn_shoot.text = "◆ CHECKMATE!\nTAP TO CAST"
+			_hud.btn_shoot.text = "★ CHECKMATE!\nTAP ULTIMATE"
 		elif cid == "rook":
-			_hud.btn_shoot.text = "BULWARK SWEEP!\nTAP TO SWING"
+			_hud.btn_shoot.text = "★ BULWARK!\nTAP ULTIMATE"
 		else:
-			_hud.btn_shoot.text = "⚡ FULL SHOT\nTAP TO FIRE"
+			_hud.btn_shoot.text = "★ FULL SHOT!\nTAP ULTIMATE"
 
 func _show_basic_tut_step_4(gen: int) -> void:
 	if gen != _hud._tut_run_gen or _hud._tut_overlay == null or _hud.arena_3d == null or not _hud.arena_3d.is_battle_active:
@@ -333,7 +333,7 @@ func _show_chip_tut_step_1(gen: int) -> void:
 		"title": "BATTLE PROMPTS",
 		"lines": [
 			{"speaker": "agent", "text": _tut_agent_line("This Worm's shell is thicker than the Trojan. Local cache online?", "Standard shots will take too long. Routing Battle Prompts.", "Heavy shell. Time to bring out the cached prompts.")},
-			{"speaker": "iris", "text": "Compute fills during combat. Prompts have 3 speeds — Quick (40%), Standard (70%), and Heavy (100%). Your deck shuffles each fight, so tap MY PROMPTS to slow time and pick your next 3."}
+			{"speaker": "iris", "text": "Compute fills during combat. Your 10-card Battle Deck recharges FREE every fight — never hoard your Prompts! Tap MY PROMPTS to freeze enemy attacks and pick your next 3."}
 		],
 		"target_rect": _ctrl_local_rect(_hud.btn_order),
 		"pointer_label": "TAP MY PROMPTS",
@@ -353,7 +353,7 @@ func _show_chip_tut_step_2(gen: int) -> void:
 		"title": "DEPLOY PROMPT",
 		"lines": [
 			{"speaker": "agent", "text": _tut_agent_line("Queue locked. First prompt's loaded.", "Sequence set. Ready to execute.", "Prompts slotted. Standing by to fire.")},
-			{"speaker": "iris", "text": "Tap here to fire your top queued prompt! Check each card's Compute cost and plain-English helper inside MY PROMPTS (you can toggle the helper in Settings anytime)."}
+			{"speaker": "iris", "text": "Tap here to fire your top queued prompt! When the next card completes a Tag Combo, this button glows gold with ⚡ COMBO! Check your helper inside MY PROMPTS anytime."}
 		],
 		"target_rect": _ctrl_local_rect(_hud.btn_cast_prompt),
 		"pointer_label": "TAP TO CAST",
@@ -371,7 +371,7 @@ func _show_chip_tut_step_3(gen: int) -> void:
 		"title": "READY",
 		"lines": [
 			{"speaker": "agent", "text": _tut_agent_line("Clean hit. I'll clear the rest of it.", "That broke its rhythm. Closing out the core.", "Solid impact. Clearing the sector now.")},
-			{"speaker": "iris", "text": "That's the full kit. Mix movement, parries, and Battle Prompts to clear the Worm from the app core."}
+			{"speaker": "iris", "text": "That's the full kit. Mix instant swipes, parries, Battle Prompts, and 100% Ultimates — and remember, every win refunds 100% of your PET HP stake!"}
 		],
 		"target_rect": Rect2(),
 		"confirm_text": "ENGAGE",

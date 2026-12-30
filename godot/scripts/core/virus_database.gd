@@ -82,7 +82,7 @@ const TYPES: Dictionary = {
 	},
 	"overlord": {
 		"id": "overlord", "name": "OVERLORD", "tag": "core guardian",
-		"hp": 1500, "fire": 2.4, "dmg": 15, "move": 3.2,
+		"hp": 750, "fire": 2.4, "dmg": 15, "move": 3.2,
 		"art": "overlord", "tint": Color.WHITE, "boss": true,
 		"tele_type": "SWEEP", "tele_sec": 1.1,
 		"weak": "Disrupt", "resist": "",
@@ -114,7 +114,7 @@ const TYPES: Dictionary = {
 	},
 	"mothball": {
 		"id": "mothball", "name": "MOTHBALL", "tag": "spike traps & summons",
-		"hp": 1600, "fire": 2.6, "dmg": 15, "move": 3.0,
+		"hp": 900, "fire": 2.6, "dmg": 15, "move": 3.0,
 		"art": "mothball", "tint": Color.WHITE, "boss": true,
 		"tele_type": "SWEEP", "tele_sec": 1.0,
 		"weak": "Disrupt", "resist": "Strike",
@@ -130,7 +130,7 @@ const TYPES: Dictionary = {
 	},
 	"nightjar": {
 		"id": "nightjar", "name": "NIGHTJAR", "tag": "goes dark (use Lantern)",
-		"hp": 1850, "fire": 2.6, "dmg": 16, "move": 2.8,
+		"hp": 1100, "fire": 2.6, "dmg": 16, "move": 2.8,
 		"art": "nightjar", "tint": Color.WHITE, "boss": true,
 		"tele_type": "SWEEP", "tele_sec": 0.95,
 		"weak": "Disrupt", "resist": "",
@@ -146,7 +146,7 @@ const TYPES: Dictionary = {
 	},
 	"lacuna": {
 		"id": "lacuna", "name": "LACUNA", "tag": "archive drawers & void",
-		"hp": 2150, "fire": 2.4, "dmg": 16, "move": 2.8,
+		"hp": 1350, "fire": 2.4, "dmg": 16, "move": 2.8,
 		"art": "lacuna", "tint": Color.WHITE, "boss": true,
 		"tele_type": "SWEEP", "tele_sec": 0.9,
 		"weak": "Strike", "resist": "Disrupt",
@@ -162,7 +162,7 @@ const TYPES: Dictionary = {
 	},
 	"undone": {
 		"id": "undone", "name": "UNDONE", "tag": "deep core titan",
-		"hp": 2600, "fire": 2.4, "dmg": 16, "move": 2.8,
+		"hp": 1650, "fire": 2.4, "dmg": 16, "move": 2.8,
 		"art": "undone", "tint": Color.WHITE, "boss": true,
 		"tele_type": "SWEEP", "tele_sec": 0.9,
 		"weak": "Strike", "resist": "Disrupt",
@@ -186,7 +186,7 @@ const TYPES: Dictionary = {
 	},
 	"gatekeeper": {
 		"id": "gatekeeper", "name": "GATEKEEPER", "tag": "Task Sector guardian (Lv 5)", "element": "Strike",
-		"hp": 1350, "fire": 2.4, "dmg": 18, "move": 3.0,
+		"hp": 560, "fire": 2.4, "dmg": 18, "move": 3.0,
 		"art": "gatekeeper", "tint": Color.WHITE, "boss": true,
 		"tele_type": "SWEEP", "tele_sec": 1.0,
 		"weak": "Disrupt", "resist": "",

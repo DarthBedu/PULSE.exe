@@ -460,7 +460,10 @@ func spawn_impact_sparks(pos: Vector3, color: Color, count: int = 16) -> void:
 	parts.material_override = mat
 	
 	_arena.vfx_root.add_child(parts)
-	_arena._battle_timer(0.45).timeout.connect(func(): parts.queue_free())
+	_arena._battle_timer(0.45).timeout.connect(func():
+		if is_instance_valid(parts):
+			parts.queue_free()
+	)
 
 func _spawn_parry_shockwave(pos: Vector3) -> void:
 	if not _arena.vfx_root:

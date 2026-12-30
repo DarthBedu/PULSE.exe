@@ -5,6 +5,7 @@ class_name NetMeshBuilder
 
 const ISO_SPRITE_SHADER: Shader = preload("res://shaders/net_iso_sprite.gdshader")
 const PIXEL_TRIM_SHADER: Shader = preload("res://shaders/net_pixel_trim.gdshader")
+const CHAR_SPRITE_SHADER: Shader = preload("res://shaders/net_char_sprite.gdshader")
 
 static var active_env_tint: Color = Color(0.94, 0.85, 0.88, 1.0)
 static var _soft_shadow_tex: ImageTexture = null
@@ -48,6 +49,25 @@ static func get_texture_bottom_pad(tex: Texture2D) -> float:
 			pad = float(h - 1 - max_y)
 	_bot_pad_cache[key] = pad
 	return pad
+
+static func create_char_sprite_material(
+	tex: Texture2D,
+	tint: Color = Color.WHITE,
+	min_emit_floor: float = 0.40,
+	rim_col: Color = Color(1.0, 0.82, 0.47, 1.0),
+	rim_strength: float = 0.0,
+	preserve_lum: float = 0.0
+) -> ShaderMaterial:
+	var mat := ShaderMaterial.new()
+	mat.shader = CHAR_SPRITE_SHADER
+	mat.set_shader_parameter("albedo_tex", tex)
+	mat.set_shader_parameter("tint_color", tint)
+	mat.set_shader_parameter("tint_preserve_lum", preserve_lum)
+	mat.set_shader_parameter("min_emit_floor", min_emit_floor)
+	mat.set_shader_parameter("rim_color", rim_col)
+	mat.set_shader_parameter("rim_strength", rim_strength)
+	mat.set_shader_parameter("alpha_mult", 1.0)
+	return mat
 
 static func create_iso_sprite_material(tex: Texture2D, tint: Color = Color.WHITE, highlight_col: Color = Color(1.0, 0.80, 0.34)) -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
@@ -116,30 +136,30 @@ static func create_iso_v_mesh(tex: Texture2D, screen_h: float, ground_rise_ratio
 		var u_mid := (1.0 - tip_x_eff) if flip_x else tip_x_eff
 		var u_right_edge := 0.0 if flip_x else 1.0
 
-		# Tighter SW/SE normal split gives clearer architectural 2-tone warmth across isometric corners
-		var n_sw := Vector3(0.32, 0.36, 0.88).normalized()
-		var n_se := Vector3(0.88, 0.36, 0.32).normalized()
+		# Soft SW/SE normal split (net-art-rules.md) avoids harsh roof creases while keeping 2-tone warmth
+		var n_sw := Vector3(0.42, 0.38, 0.82).normalized()
+		var n_se := Vector3(0.82, 0.38, 0.42).normalized()
 
 		var st_v := SurfaceTool.new()
 		st_v.begin(Mesh.PRIMITIVE_TRIANGLES)
 
-		# Left Quad (SW face, z = +D/2)
+		# Left Quad (SW face, z = +D/2) — Clockwise (CW) front-facing winding toward camera (+X, +Y, +Z)
 		st_v.set_normal(n_sw); st_v.set_uv(Vector2(u_left_edge, v_l_bot)); st_v.add_vertex(L_ext)
+		st_v.set_normal(n_sw); st_v.set_uv(Vector2(u_mid, v_f_top)); st_v.add_vertex(F_top)
 		st_v.set_normal(n_sw); st_v.set_uv(Vector2(u_mid, tip_y)); st_v.add_vertex(F)
-		st_v.set_normal(n_sw); st_v.set_uv(Vector2(u_mid, v_f_top)); st_v.add_vertex(F_top)
 
 		st_v.set_normal(n_sw); st_v.set_uv(Vector2(u_left_edge, v_l_bot)); st_v.add_vertex(L_ext)
-		st_v.set_normal(n_sw); st_v.set_uv(Vector2(u_mid, v_f_top)); st_v.add_vertex(F_top)
 		st_v.set_normal(n_sw); st_v.set_uv(Vector2(u_left_edge, v_l_top)); st_v.add_vertex(L_top)
+		st_v.set_normal(n_sw); st_v.set_uv(Vector2(u_mid, v_f_top)); st_v.add_vertex(F_top)
 
-		# Right Quad (SE face, x = +W/2)
+		# Right Quad (SE face, x = +W/2) — Clockwise (CW) front-facing winding toward camera (+X, +Y, +Z)
 		st_v.set_normal(n_se); st_v.set_uv(Vector2(u_mid, tip_y)); st_v.add_vertex(F)
+		st_v.set_normal(n_se); st_v.set_uv(Vector2(u_right_edge, v_r_top)); st_v.add_vertex(R_top)
 		st_v.set_normal(n_se); st_v.set_uv(Vector2(u_right_edge, v_r_bot)); st_v.add_vertex(R_ext)
-		st_v.set_normal(n_se); st_v.set_uv(Vector2(u_right_edge, v_r_top)); st_v.add_vertex(R_top)
 
 		st_v.set_normal(n_se); st_v.set_uv(Vector2(u_mid, tip_y)); st_v.add_vertex(F)
-		st_v.set_normal(n_se); st_v.set_uv(Vector2(u_right_edge, v_r_top)); st_v.add_vertex(R_top)
 		st_v.set_normal(n_se); st_v.set_uv(Vector2(u_mid, v_f_top)); st_v.add_vertex(F_top)
+		st_v.set_normal(n_se); st_v.set_uv(Vector2(u_right_edge, v_r_top)); st_v.add_vertex(R_top)
 
 		return st_v.commit()
 
@@ -169,12 +189,12 @@ static func create_iso_v_mesh(tex: Texture2D, screen_h: float, ground_rise_ratio
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 
 	st.set_normal(cam_back); st.set_uv(Vector2(u0, 1.0)); st.add_vertex(bl)
-	st.set_normal(cam_back); st.set_uv(Vector2(u1, 1.0)); st.add_vertex(br)
 	st.set_normal(cam_back); st.set_uv(Vector2(u1, 0.0)); st.add_vertex(tr)
+	st.set_normal(cam_back); st.set_uv(Vector2(u1, 1.0)); st.add_vertex(br)
 
 	st.set_normal(cam_back); st.set_uv(Vector2(u0, 1.0)); st.add_vertex(bl)
-	st.set_normal(cam_back); st.set_uv(Vector2(u1, 0.0)); st.add_vertex(tr)
 	st.set_normal(cam_back); st.set_uv(Vector2(u0, 0.0)); st.add_vertex(tl)
+	st.set_normal(cam_back); st.set_uv(Vector2(u1, 0.0)); st.add_vertex(tr)
 
 	return st.commit()
 

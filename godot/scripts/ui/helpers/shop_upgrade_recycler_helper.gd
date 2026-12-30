@@ -126,9 +126,85 @@ func _render_materials_bar() -> void:
 	bar.add_child(lbl)
 	_host.add_child(bar)
 
+func _render_scrap_stand() -> void:
+	var panel := PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", _card_style(Color(0.95, 0.72, 0.28)))
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 6)
+	panel.add_child(vb)
+
+	var hdr := HBoxContainer.new()
+	hdr.add_theme_constant_override("separation", 6)
+	vb.add_child(hdr)
+	var title := Label.new()
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.text = "◈ DAILY SCRAP & CRATE STAND"
+	title.add_theme_font_size_override("font_size", 12)
+	title.add_theme_color_override("font_color", Color(1.0, 0.84, 0.36))
+	hdr.add_child(title)
+	var reroll_btn := Button.new()
+	reroll_btn.text = "↻ %d Tk" % TokenEconomyService.REROLL_SCRAP_COST
+	reroll_btn.custom_minimum_size = Vector2(82, 30)
+	reroll_btn.focus_mode = Control.FOCUS_NONE
+	reroll_btn.disabled = (Global.tokens < TokenEconomyService.REROLL_SCRAP_COST)
+	reroll_btn.add_theme_font_size_override("font_size", 11)
+	reroll_btn.pressed.connect(func():
+		var rr: Dictionary = TokenEconomyService.reroll_scrap_offers()
+		if bool(rr.get("ok", false)):
+			SoundManager.play_select()
+			_shop.call("_set_shopkeeper_dialogue", "✦ RESTOCK", Color(1.0, 0.84, 0.35), "Fresh scrap crate rolled out! Take your pick.")
+			_shop.call("refresh_shop")
+		else:
+			SoundManager.play_cancel()
+	)
+	hdr.add_child(reroll_btn)
+
+	for offer in TokenEconomyService.get_scrap_offers():
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 6)
+		vb.add_child(row)
+		var info := VBoxContainer.new()
+		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var nl := Label.new()
+		nl.text = str(offer.get("name", ""))
+		nl.add_theme_font_size_override("font_size", 12)
+		nl.add_theme_color_override("font_color", Color(0.929, 0.902, 0.851))
+		info.add_child(nl)
+		var dl := Label.new()
+		dl.text = str(offer.get("desc", ""))
+		dl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		dl.add_theme_font_size_override("font_size", 11)
+		dl.add_theme_color_override("font_color", Color(0.76, 0.78, 0.84))
+		info.add_child(dl)
+		row.add_child(info)
+		var btn := Button.new()
+		btn.custom_minimum_size = Vector2(88, 34)
+		btn.focus_mode = Control.FOCUS_NONE
+		btn.add_theme_font_size_override("font_size", 11)
+		var slot_i: int = int(offer.get("slot", 0))
+		var cost_i: int = int(offer.get("cost", 60))
+		if bool(offer.get("bought", false)):
+			btn.text = "SOLD"
+			btn.disabled = true
+		else:
+			btn.text = "%d Tk" % cost_i
+			btn.disabled = (Global.tokens < cost_i)
+			btn.pressed.connect(func():
+				var res: Dictionary = TokenEconomyService.buy_scrap_offer(slot_i)
+				if bool(res.get("ok", false)):
+					SoundManager.play_confirm()
+					_shop.call("_set_shopkeeper_dialogue", "◆ DEAL", Color(0.40, 0.94, 0.65), "Packed %s!" % str(res.get("msg", "")))
+					_shop.call("refresh_shop")
+				else:
+					SoundManager.play_cancel()
+			)
+		row.add_child(btn)
+	_host.add_child(panel)
+
 func _render_upgrade_page() -> void:
 	PromptUpgradeService.ensure_unlocked_from_inventory()
 	_render_materials_bar()
+	_render_scrap_stand()
 	var unlocked: Array[String] = PromptUpgradeService.get_unlocked_ids()
 	for pid in unlocked:
 		var pinfo: Dictionary = PromptData.get_prompt(pid)

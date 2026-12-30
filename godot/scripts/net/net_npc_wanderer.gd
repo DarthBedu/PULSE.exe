@@ -6,9 +6,8 @@ class_name NetNpcWanderer
 ## and proximity / ambient floating chatter bubbles.
 
 var _sprite: Sprite3D = null
+var _npc_mat: ShaderMaterial = null
 var _shadow: MeshInstance3D = null
-var _emote_root: Node3D = null
-var _emote_lbl: Label3D = null
 
 var _waypoints: Array[Vector3] = []
 var _wp_idx: int = 0
@@ -73,13 +72,14 @@ func setup(
 	_idle_hframes = 1
 	if _idle_tex and float(_idle_tex.get_width()) > float(_idle_tex.get_height()) * 1.4:
 		_idle_hframes = maxi(1, int(round(float(_idle_tex.get_width()) / maxf(1.0, float(_idle_tex.get_height())))))
+	_idle_fps = 3.8 if _idle_hframes <= 4 else 4.8
+	_idle_t = randf() * float(_idle_hframes)
 	if _walk_tex and _idle_tex:
 		var cell_h := maxf(1.0, float(_idle_tex.get_height()))
 		_walk_hframes = maxi(1, int(round(float(_walk_tex.get_width()) / cell_h)))
 		_walk_vframes = maxi(1, int(round(float(_walk_tex.get_height()) / cell_h)))
 		_walk_row_offset = _walk_hframes if _walk_vframes > 1 else 0
-		# Citizen multi-row walk sheets (npc_citizen_a/b_walk.png) are drawn facing LEFT
-		_faces_left = _walk_vframes > 1
+		_faces_left = false
 	_half_height = target_height * 0.5
 	var deck_y := 0.0
 	var hover_h := 0.0
@@ -105,7 +105,7 @@ func setup(
 	_sprite.hframes = _idle_hframes
 	_sprite.vframes = 1
 	_sprite.frame = 0
-	_sprite.modulate = tint * Color(0.86, 0.84, 0.89, 1.0)
+	_sprite.modulate = Color.WHITE
 	_sprite.centered = true
 	_sprite.billboard = BaseMaterial3D.BILLBOARD_DISABLED
 	_sprite.rotation_degrees = Vector3(0.0, 45.0, 0.0)
@@ -113,6 +113,8 @@ func setup(
 	_sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 	_sprite.shaded = true
 	_sprite.double_sided = true
+	_npc_mat = NetMeshBuilder.create_char_sprite_material(tex, tint, 0.30, Color(0.86, 0.84, 0.90, 1.0), 0.18, 0.0)
+	_sprite.material_override = _npc_mat
 	_sprite.pixel_size = px
 	_sprite.scale = Vector3(1.0, NetZoneBase.ISO_PITCH_SCALE, 1.0)
 	_sprite.position = Vector3(0.0, _base_y, 0.0)
@@ -129,31 +131,6 @@ func setup(
 	_shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_shadow.position = Vector3(0.0, 0.026, 0.0)
 	add_child(_shadow)
-
-	_emote_root = Node3D.new()
-	_emote_root.name = "EmoteRoot"
-	_emote_root.position = Vector3(0.0, _base_y + _half_height + 0.45, 0.0)
-	_emote_root.visible = false
-	add_child(_emote_root)
-
-	var emote_plate := NetChatterBus.create_framed_plate(_emote_root, accent_color, 9, 10)
-	var eb_mi := emote_plate.get_node_or_null("Border") as MeshInstance3D
-	var ef_mi := emote_plate.get_node_or_null("Fill") as MeshInstance3D
-	if eb_mi and eb_mi.mesh is QuadMesh:
-		(eb_mi.mesh as QuadMesh).size = Vector2(0.34, 0.34)
-	if ef_mi and ef_mi.mesh is QuadMesh:
-		(ef_mi.mesh as QuadMesh).size = Vector2(0.28, 0.28)
-
-	_emote_lbl = Label3D.new()
-	_emote_lbl.name = "EmoteLabel"
-	_emote_lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	_emote_lbl.no_depth_test = true
-	_emote_lbl.render_priority = 12
-	_emote_lbl.font_size = 28
-	_emote_lbl.outline_size = 5
-	_emote_lbl.outline_modulate = NetPalette.OUTLINE
-	_emote_lbl.modulate = Color(1.0, 0.9, 0.35)
-	_emote_root.add_child(_emote_lbl)
 
 	if is_hover_drone:
 		var cone := MeshInstance3D.new()
@@ -226,6 +203,8 @@ func face_toward_world_pos(target_world_pos: Vector3) -> void:
 			_sprite.hframes = _idle_hframes
 			_sprite.vframes = 1
 			_sprite.frame = 0
+			if _npc_mat:
+				_npc_mat.set_shader_parameter("albedo_tex", _idle_tex)
 		if absf(psx) > 0.04:
 			_sprite.flip_h = (psx > 0.0) if _faces_left else (psx < 0.0)
 	_look_timer = 5.0
@@ -293,34 +272,36 @@ func _process(delta: float) -> void:
 			_sprite.position.y = _base_y + sin(_time * 3.2) * 0.14
 	elif dialogue_freeze:
 		if _sprite:
-			_sprite.rotation_degrees.z = lerpf(_sprite.rotation_degrees.z, 0.0, clampf(delta * 12.0, 0.0, 1.0))
+			_sprite.rotation_degrees.z = 0.0
 			if _idle_tex and _sprite.texture != _idle_tex:
 				_sprite.texture = _idle_tex
 				_sprite.hframes = _idle_hframes
 				_sprite.vframes = 1
 				_sprite.frame = 0
+				if _npc_mat:
+					_npc_mat.set_shader_parameter("albedo_tex", _idle_tex)
 			if _idle_hframes > 1:
 				_idle_t += delta * _idle_fps
 				_sprite.frame = int(_idle_t) % _idle_hframes
-			var breathe_d := 1.0 + sin(_time * 2.6) * 0.018
-			_sprite.scale = Vector3(1.0 - (breathe_d - 1.0) * 0.4, NetZoneBase.ISO_PITCH_SCALE * breathe_d, 1.0)
-			_sprite.position.y = _base_y * breathe_d + _hop_offset
+			_sprite.scale = Vector3(1.0, NetZoneBase.ISO_PITCH_SCALE, 1.0)
+			_sprite.position.y = _base_y + _hop_offset
 	elif _waypoints.size() > 1:
 		if _pause_timer > 0.0:
 			_pause_timer -= delta
 			if _sprite:
-				_sprite.rotation_degrees.z = lerpf(_sprite.rotation_degrees.z, 0.0, clampf(delta * 12.0, 0.0, 1.0))
+				_sprite.rotation_degrees.z = 0.0
 				if _idle_tex and _sprite.texture != _idle_tex:
 					_sprite.texture = _idle_tex
 					_sprite.hframes = _idle_hframes
 					_sprite.vframes = 1
 					_sprite.frame = 0
+					if _npc_mat:
+						_npc_mat.set_shader_parameter("albedo_tex", _idle_tex)
 				if _idle_hframes > 1:
 					_idle_t += delta * _idle_fps
 					_sprite.frame = int(_idle_t) % _idle_hframes
-				var breathe_p := 1.0 + sin(_time * 2.6) * 0.018
-				_sprite.scale = Vector3(1.0 - (breathe_p - 1.0) * 0.4, NetZoneBase.ISO_PITCH_SCALE * breathe_p, 1.0)
-				_sprite.position.y = lerpf(_sprite.position.y, _base_y * breathe_p, clampf(delta * 10.0, 0.0, 1.0))
+				_sprite.scale = Vector3(1.0, NetZoneBase.ISO_PITCH_SCALE, 1.0)
+				_sprite.position.y = lerpf(_sprite.position.y, _base_y, clampf(delta * 10.0, 0.0, 1.0))
 		else:
 			var target := _waypoints[_wp_idx]
 			var to_t := Vector2(target.x - position.x, target.z - position.z)
@@ -357,11 +338,13 @@ func _process(delta: float) -> void:
 							_sprite.hframes = _idle_hframes
 							_sprite.vframes = 1
 							_sprite.frame = 0
+							if _npc_mat:
+								_npc_mat.set_shader_parameter("albedo_tex", _idle_tex)
 				else:
 					_stuck_timer = 0.0
 				if is_moving and _sprite:
 					_sprite.scale = Vector3(1.0, NetZoneBase.ISO_PITCH_SCALE, 1.0)
-					_sprite.rotation_degrees.z = sin(_walk_t * PI) * 2.2
+					_sprite.rotation_degrees.z = 0.0
 					_dust_accum += delta
 					if _dust_accum >= 0.42:
 						_dust_accum = 0.0
@@ -371,6 +354,8 @@ func _process(delta: float) -> void:
 							_sprite.texture = _walk_tex
 							_sprite.hframes = _walk_hframes
 							_sprite.vframes = _walk_vframes
+							if _npc_mat:
+								_npc_mat.set_shader_parameter("albedo_tex", _walk_tex)
 						_walk_t += delta * _walk_fps
 						_sprite.frame = _walk_row_offset + (int(_walk_t) % _walk_hframes)
 						_sprite.position.y = _base_y + absf(sin(_walk_t * PI * 0.5)) * 0.015
@@ -382,18 +367,15 @@ func _process(delta: float) -> void:
 						_sprite.flip_h = (sx > 0.0) if _faces_left else (sx < 0.0)
 	else:
 		if _sprite:
-			_sprite.rotation_degrees.z = lerpf(_sprite.rotation_degrees.z, 0.0, clampf(delta * 12.0, 0.0, 1.0))
+			_sprite.rotation_degrees.z = 0.0
 			if _idle_hframes > 1 and _sprite.texture == _idle_tex:
 				_idle_t += delta * _idle_fps
 				_sprite.frame = int(_idle_t) % _idle_hframes
-			var breathe := 1.0 + sin(_time * 2.6) * 0.018
-			_sprite.scale = Vector3(1.0 - (breathe - 1.0) * 0.4, NetZoneBase.ISO_PITCH_SCALE * breathe, 1.0)
-			_sprite.position.y = _base_y * breathe + _hop_offset
-		_look_timer -= delta
-		if _look_timer <= 0.0:
-			_look_timer = randf_range(3.5, 6.5)
-			if _sprite and (_player_node == null or not is_instance_valid(_player_node) or _player_node.position.distance_to(position) > 2.6):
-				_sprite.flip_h = not _sprite.flip_h
+				_sprite.scale = Vector3(1.0, NetZoneBase.ISO_PITCH_SCALE, 1.0)
+				_sprite.position.y = _base_y + _hop_offset
+			else:
+				_sprite.scale = Vector3(1.0, NetZoneBase.ISO_PITCH_SCALE, 1.0)
+				_sprite.position.y = _base_y + _hop_offset
 		if _idle_style == "sit" or _idle_style == "chat":
 			_vignette_timer -= delta
 			if _vignette_timer <= 0.0:

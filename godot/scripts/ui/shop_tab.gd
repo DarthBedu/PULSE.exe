@@ -126,13 +126,13 @@ func _switch_view(mode: String) -> void:
 	_ensure_upgrade_recycler().update_tab_styles(mode, accent)
 	if mode == "buy":
 		if not _tutorial_active and Global.is_net_shop_online():
-			_set_shopkeeper_dialogue("◆ WARM", Color(1.0, 0.85, 0.35), "Fresh stock's on the counter! Buy once to unlock forever—stock up to fill your Loadout slots.")
+			_set_shopkeeper_dialogue("◆ WARM", Color(1.0, 0.85, 0.35), "Your Battle Deck recharges FREE every fight! Collect up to 3 copies per Prompt to stack Super Combos.")
 	elif mode == "inventory":
 		if not _tutorial_active:
-			_set_shopkeeper_dialogue("≡ CONCERNED", Color(0.65, 0.85, 1.0), "Your unlocked Prompts & stock. Only stocked copies spawn in battle! Restock or Upgrade anytime.")
+			_set_shopkeeper_dialogue("≡ COLLECTION", Color(0.65, 0.85, 1.0), "Your owned Prompts & Core Upgrades. Extra copies are great fuel for Recycling into Rare Prompts & Flux Coils!")
 	elif mode == "upgrade":
 		if not _tutorial_active:
-			_set_shopkeeper_dialogue("⌘ UPGRADE", Color(0.45, 0.88, 1.0), "Spend Tokens + virus materials to forge Mk II & Mk III perks. Lower grades stay usable too!")
+			_set_shopkeeper_dialogue("⌘ UPGRADE", Color(0.45, 0.88, 1.0), "Grab today's rotating Scrap & Mystery Crate up top, or forge Mk II & Mk III perks below (lower grades stay selectable!).")
 	elif mode == "recycle":
 		if not _tutorial_active:
 			_set_shopkeeper_dialogue("♻ RECYCLE", Color(1.0, 0.78, 0.30), "Got spare duplicates? Trade 5 stocked Prompts + 20 Tk for a Rare Prompt and a Flux Coil!")

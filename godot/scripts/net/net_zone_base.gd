@@ -291,7 +291,7 @@ func spawn_street_lamp(pos: Vector3, lamp_tex: Texture2D, light_col: Color = Net
 	lamp_root.position = pos
 	add_child(lamp_root)
 
-	var target_h: float = 1.78
+	var target_h: float = 1.96
 	var tw: float = maxf(1.0, float(lamp_tex.get_width())) if lamp_tex else 64.0
 	var th: float = maxf(1.0, float(lamp_tex.get_height())) if lamp_tex else 64.0
 	var bot_pad: float = get_texture_bottom_pad(lamp_tex)
@@ -320,7 +320,7 @@ func spawn_street_lamp(pos: Vector3, lamp_tex: Texture2D, light_col: Color = Net
 	register_obstacle(Vector2(pos.x, pos.z), 0.18)
 	var sh := spawn_ground_shadow(lamp_root, 0.28, 0.42)
 	sh.position = Vector3(0.0, 0.026, 0.0)
-	spawn_floor_glow_pool("LampGlow", pos, light_col, 1.85, 0.34)
+	spawn_floor_glow_pool("LampGlow", pos, light_col, 1.45, 0.24 if add_omni else 0.13)
 	if add_omni:
 		spawn_point_light("LampOmni", pos + Vector3(0.0, 1.75, 0.0), light_col, 0.95, 4.8, 1.65)
 	return lamp_root
@@ -1063,7 +1063,8 @@ func spawn_core_fountain_fx(pos: Vector3, color: Color) -> void:
 		var mat := StandardMaterial3D.new()
 		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		mat.albedo_color = Color(color.r, color.g, color.b, 0.72)
+		mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+		mat.albedo_color = Color(color.r, color.g, color.b, 0.42)
 		ring.material_override = mat
 		ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		ring.position = pos + Vector3(0.0, 1.15 + float(i) * 0.18, 0.0)
@@ -1111,12 +1112,12 @@ func spawn_ambient_motes(mote_name: String, pos: Vector3, color: Color, amount: 
 	p.initial_velocity_min = 0.25
 	p.initial_velocity_max = 0.65
 	var quad := QuadMesh.new()
-	quad.size = Vector2(0.08, 0.08)
+	quad.size = Vector2(0.05, 0.05)
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.albedo_color = Color(color.r, color.g, color.b, 0.78)
+	mat.albedo_color = Color(color.r, color.g, color.b, 0.62)
 	quad.material = mat
 	p.mesh = quad
 	add_child(p)

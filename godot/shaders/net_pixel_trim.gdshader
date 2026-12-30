@@ -34,14 +34,12 @@ void fragment() {
 		if (along > 0.10 && along < cam_dist - 0.35) {
 			vec3 perp = rel - cam_dir * along;
 			float ray_d = length(vec3(perp.x, perp.y * 0.72, perp.z));
-			if (ray_d < 0.72) {
-				vec2 cell_px = floor(FRAGCOORD.xy * 0.5);
+			if (ray_d < 0.66) {
 				if (ray_d < 0.44) {
-					float bayer = mod(cell_px.x, 2.0) * 2.0 + mod(cell_px.y, 2.0) * 3.0;
-					if (mod(bayer, 4.0) < 3.0) {
-						discard;
-					}
-				} else if (mod(cell_px.x + cell_px.y, 2.0) < 0.5) {
+					discard;
+				}
+				vec2 cell_px = floor(FRAGCOORD.xy);
+				if (mod(cell_px.x + cell_px.y, 2.0) < 0.5) {
 					discard;
 				}
 			}

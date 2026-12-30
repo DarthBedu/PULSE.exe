@@ -15,7 +15,7 @@ const DEFS: Dictionary = {
 	"parry_window": [0.60, 0.15, 1.20, 0.05, "Parry window (sec)", "PACE"],
 	"hit_stop_scale": [1.0, 0.0, 2.0, 0.1, "Hit-stop / slow-mo length x", "PACE"],
 	"think_slow": [0.2, 0.05, 1.0, 0.05, "Think mode speed while choosing orders (1 = no slow)", "PACE"],
-	"think_seconds": [7.0, 1.0, 30.0, 0.5, "Think mode time budget (real sec)", "PACE"],
+	"think_seconds": [12.0, 1.0, 30.0, 0.5, "Think mode time budget (real sec)", "PACE"],
 	"voice_volume": [1.0, 0.0, 1.0, 0.05, "Announcer voice volume (0 = off)", "PACE"],
 	"sfx_volume": [0.9, 0.0, 1.0, 0.05, "Sound effects volume (0 = off)", "PACE"],
 	"duck_db": [-8.0, -40.0, 0.0, 1.0, "Sound effects drop while announcer talks (dB)", "PACE"],

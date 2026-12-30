@@ -7,9 +7,11 @@ signal tab_selected(tab_index: int)
 signal help_requested
 signal open_stats_requested
 signal settings_requested
+signal token_guide_requested
 
 @onready var op_label: Label = %OpLabel
 @onready var status_sub: Label = %StatusSub
+@onready var _token_badge: PanelContainer = get_node_or_null("HBox/RightCluster/TokenBadge")
 @onready var token_label: Label = %TokenVal
 @onready var _token_icon: TextureRect = get_node_or_null("%TokenIcon")
 @onready var _settings_btn: Button = %SettingsBtn
@@ -46,6 +48,14 @@ func _ready() -> void:
 					return
 				SoundManager.play_select()
 				open_stats_requested.emit()
+		)
+
+	if _token_badge:
+		_token_badge.mouse_filter = Control.MOUSE_FILTER_STOP
+		_token_badge.gui_input.connect(func(ev: InputEvent):
+			if (ev is InputEventScreenTouch and ev.pressed) or (ev is InputEventMouseButton and ev.button_index == MOUSE_BUTTON_LEFT and ev.pressed):
+				SoundManager.play_select()
+				token_guide_requested.emit()
 		)
 
 	Global.stats_changed.connect(_on_stats_changed)
@@ -164,6 +174,24 @@ func _update_level_up_highlight() -> void:
 func get_avatar_frame() -> Control:
 	return _avatar_frame
 
+func get_token_pill() -> Control:
+	return _token_badge
+
+func _update_token_badge_hint() -> void:
+	if _token_badge == null:
+		return
+	var th: Dictionary = Global.get_current_theme()
+	var pri: Color = th.get("primary", Color(0.941, 0.678, 0.302))
+	var afford: bool = TokenEconomyService.has_affordable_action()
+	var base := ThemeKit.unwrap(_token_badge.get_theme_stylebox("panel"))
+	if base is StyleBoxFlat:
+		var sb: StyleBoxFlat = (base as StyleBoxFlat).duplicate() as StyleBoxFlat
+		sb.border_color = pri if afford else Color(1.0, 1.0, 1.0, 0.18)
+		sb.set_border_width_all(1)
+		_token_badge.add_theme_stylebox_override("panel", sb)
+	if token_label:
+		token_label.text = ("%d•" % Global.tokens) if afford else ("%d" % Global.tokens)
+
 func _update_all_stats() -> void:
 	if _avatar_portrait:
 		_avatar_portrait.set_active_agent("neutral", false)
@@ -173,15 +201,13 @@ func _update_all_stats() -> void:
 		op_label.text = "%s  ·  CH %d" % [agent_txt.to_upper(), ch_num]
 	if status_sub:
 		status_sub.text = _format_status_sub()
-	if token_label:
-		token_label.text = "%d" % Global.tokens
+	_update_token_badge_hint()
 	_update_level_up_highlight()
 
 func _on_stats_changed(_hp: int, _max_hp: int, tokens: int, _exp_pts: int) -> void:
 	if status_sub:
 		status_sub.text = _format_status_sub()
-	if token_label:
-		token_label.text = "%d" % tokens
+	_update_token_badge_hint()
 	_update_level_up_highlight()
 
 func _on_charges_changed(_charges: int) -> void:

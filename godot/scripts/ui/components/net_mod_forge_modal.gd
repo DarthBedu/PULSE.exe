@@ -172,9 +172,75 @@ func _rebuild_market() -> void:
 
 	# Undernet Pass grant card
 	_market_list.add_child(_build_pass_card())
+	# +8 KB RAM Expansion Chips (Token Sink #3)
+	_market_list.add_child(_build_ram_expansion_card())
 
 	for mid in ModDB.get_combat_mod_ids():
 		_market_list.add_child(_build_market_row(mid))
+
+func _build_ram_expansion_card() -> PanelContainer:
+	var bought: int = TokenEconomyService.get_ram_chips_bought()
+	var max_chips: int = TokenEconomyService.RAM_CHIP_COSTS.size()
+	var next_cost: int = TokenEconomyService.get_next_ram_chip_cost()
+	var card := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.08, 0.12, 0.16, 0.96)
+	sb.border_color = Color(0.28, 0.88, 0.82, 0.85)
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(8)
+	sb.content_margin_left = 10.0
+	sb.content_margin_right = 10.0
+	sb.content_margin_top = 8.0
+	sb.content_margin_bottom = 8.0
+	card.add_theme_stylebox_override("panel", sb)
+
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 8)
+	card.add_child(hb)
+
+	var vb := VBoxContainer.new()
+	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vb.add_theme_constant_override("separation", 2)
+	hb.add_child(vb)
+
+	var t := Label.new()
+	t.text = "[RAM] +%d KB Expansion Chip (%d/%d)" % [TokenEconomyService.RAM_PER_CHIP_KB, bought, max_chips]
+	t.add_theme_font_override("font", FONT_MONO)
+	t.add_theme_font_size_override("font_size", 12)
+	t.add_theme_color_override("font_color", Color(0.38, 0.94, 0.88))
+	vb.add_child(t)
+
+	var d := Label.new()
+	d.text = "Permanently expands Agent RAM (+%d KB bonus active)." % TokenEconomyService.get_bonus_ram_kb()
+	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	d.add_theme_font_override("font", FONT_BODY)
+	d.add_theme_font_size_override("font_size", 11)
+	d.add_theme_color_override("font_color", Color(0.85, 0.88, 0.94))
+	vb.add_child(d)
+
+	var btn := Button.new()
+	btn.custom_minimum_size = Vector2(104, 36)
+	btn.add_theme_font_override("font", FONT_MONO)
+	btn.add_theme_font_size_override("font_size", 11)
+	if next_cost <= 0:
+		btn.text = "MAXED"
+		btn.disabled = true
+	else:
+		btn.text = "BUY %d Tk" % next_cost
+		btn.disabled = Global.tokens < next_cost
+		btn.pressed.connect(func():
+			var res: Dictionary = TokenEconomyService.buy_ram_chip()
+			if bool(res.get("ok", false)):
+				SoundManager.play_victory()
+				UIManager.show_toast("◈ " + str(res.get("msg", "")))
+				_refresh_headers()
+				_rebuild_market()
+			else:
+				SoundManager.play_cancel()
+				UIManager.show_toast(str(res.get("msg", "")))
+		)
+	hb.add_child(btn)
+	return card
 
 func _build_pass_card() -> PanelContainer:
 	var has_pass: bool = ModService.has_pass("undernet_pass")
@@ -276,15 +342,19 @@ func _build_market_row(mid: String) -> PanelContainer:
 	vb.add_child(t)
 
 	var fx := Label.new()
-	fx.text = ModDB.format_effects(mid, maxi(1, lvl), 1.0)
+	var perk_dict: Dictionary = TokenEconomyService.get_mod_perk(mid)
+	var perk_txt: String = ("\n⌘ Bonus: " + str(perk_dict.get("label", ""))) if not perk_dict.is_empty() else ""
+	fx.text = ModDB.format_effects(mid, maxi(1, lvl), 1.0) + perk_txt
 	fx.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	fx.add_theme_font_override("font", FONT_BODY)
 	fx.add_theme_font_size_override("font_size", 12)
 	fx.add_theme_color_override("font_color", Color(0.92, 0.95, 1.0))
 	vb.add_child(fx)
 
+	var btn_col := VBoxContainer.new()
+	btn_col.add_theme_constant_override("separation", 4)
 	var btn := Button.new()
-	btn.custom_minimum_size = Vector2(104, 36)
+	btn.custom_minimum_size = Vector2(104, 34)
 	btn.add_theme_font_override("font", FONT_MONO)
 	btn.add_theme_font_size_override("font_size", 11)
 	if lvl <= 0:
@@ -320,5 +390,25 @@ func _build_market_row(mid: String) -> PanelContainer:
 	else:
 		btn.text = "MAXED"
 		btn.disabled = true
-	hb.add_child(btn)
+	btn_col.add_child(btn)
+	if lvl > 0:
+		var tune_btn := Button.new()
+		tune_btn.custom_minimum_size = Vector2(104, 28)
+		tune_btn.add_theme_font_override("font", FONT_MONO)
+		tune_btn.add_theme_font_size_override("font_size", 10)
+		tune_btn.text = "⌘ TUNE %d" % TokenEconomyService.MOD_TUNE_COST
+		tune_btn.disabled = (Global.tokens < TokenEconomyService.MOD_TUNE_COST)
+		var cap_mid: String = mid
+		tune_btn.pressed.connect(func():
+			var tr: Dictionary = TokenEconomyService.tune_mod_perk(cap_mid)
+			if bool(tr.get("ok", false)):
+				SoundManager.play_confirm()
+				UIManager.show_toast("⌘ " + str(tr.get("msg", "")))
+				_refresh_headers()
+				_rebuild_market()
+			else:
+				SoundManager.play_cancel()
+		)
+		btn_col.add_child(tune_btn)
+	hb.add_child(btn_col)
 	return card

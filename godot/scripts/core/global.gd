@@ -92,8 +92,8 @@ func get_gatekeeper_patrol_tier() -> Dictionary:
 	if runs < 3:
 		return {"tier": "full", "exp_mult": 1.0, "tok_mult": 1.0, "drop": true, "label": "%d/3 FULL" % (3 - runs)}
 	if runs < 6:
-		return {"tier": "reduced", "exp_mult": 0.25, "tok_mult": 0.50, "drop": false, "label": "%d/3 REDUCED" % (6 - runs)}
-	return {"tier": "practice", "exp_mult": 0.0, "tok_mult": 0.0, "drop": false, "label": "PRACTICE (S-RANK)"}
+		return {"tier": "reduced", "exp_mult": 0.50, "tok_mult": 0.65, "drop": true, "label": "%d/3 BONUS" % (6 - runs)}
+	return {"tier": "farm", "exp_mult": 0.35, "tok_mult": 0.55, "drop": false, "label": "FARM (MATS + TK)"}
 
 var character_id: String = AgentRoster.DEFAULT_ID
 
@@ -269,8 +269,8 @@ func haptic(ms: int, amplitude: float = -1.0) -> void:
 		Input.vibrate_handheld(clamped_ms)
 
 # App Version & Updater Configuration
-const APP_VERSION_CODE: int = 70
-const APP_VERSION_NAME: String = "1.69"
+const APP_VERSION_CODE: int = 71
+const APP_VERSION_NAME: String = "1.70"
 const OTA_MANIFEST_FILE_ID: String = "1CLhUx3eWF03H2QPvGkQ7Akw6KoPWNazW"
 const OTA_PCK_FILE_ID: String = "1S2gqAlJeMLhDotpRVBSGPztvLRNqc_Mv"
 var update_server_url: String = "http://100.93.198.40:8090"

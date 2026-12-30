@@ -376,13 +376,16 @@ func _setup_minimap_and_arcade() -> void:
 	if room_hud and _district_banner == null:
 		_district_banner = PanelContainer.new()
 		_district_banner.name = "DistrictBanner"
+		_district_banner.set_meta("tk_skip", true)
 		_district_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_district_banner.modulate.a = 0.0
 		_district_banner.set_anchors_preset(Control.PRESET_TOP_WIDE)
-		_district_banner.anchor_left = 0.16
-		_district_banner.anchor_right = 0.84
-		_district_banner.offset_top = 104.0
-		_district_banner.offset_bottom = 148.0
+		_district_banner.anchor_left = 0.0
+		_district_banner.anchor_right = 1.0
+		_district_banner.offset_left = 128.0
+		_district_banner.offset_right = -76.0
+		_district_banner.offset_top = 100.0
+		_district_banner.offset_bottom = 142.0
 		var db_sb := StyleBoxFlat.new()
 		db_sb.bg_color = Color(0.08, 0.085, 0.125, 0.90)
 		db_sb.border_color = NetPalette.TEAL_LIGHT
@@ -698,6 +701,8 @@ func _enter_zone_by_script(node_id: String, script_path: String, title_text: Str
 	_refresh_tracked_banner()
 	refresh_hub_buff_hud()
 	_refresh_quest_wayfinder()
+	if _last_district_key == "":
+		_show_district_banner(floor_label)
 	if agent_sprite and agent_sprite.has_method("play_jack_in_beam"):
 		agent_sprite.play_jack_in_beam()
 	return true
@@ -711,7 +716,12 @@ func _clear_active_zone() -> void:
 		_district_tween = null
 	if _district_banner:
 		_district_banner.modulate.a = 0.0
+	if _district_title_lbl:
+		_district_title_lbl.text = ""
+	if _district_sub_lbl:
+		_district_sub_lbl.text = ""
 	_last_district_key = ""
+	_district_cd_ms = 0
 	_active_node_id = ""
 	if floor_mesh:
 		floor_mesh.visible = true
@@ -891,6 +901,11 @@ func _sync_sub_hud_positions() -> void:
 		zoom_pill.offset_bottom = sub_top + 34.0
 		zoom_pill.offset_right = -12.0 - _safe_right
 		zoom_pill.offset_left = -68.0 - _safe_right
+	if _district_banner:
+		_district_banner.offset_top = sub_top
+		_district_banner.offset_bottom = sub_top + 42.0
+		_district_banner.offset_left = 128.0
+		_district_banner.offset_right = -76.0 - _safe_right
 	if _buff_pills_box:
 		_buff_pills_box.offset_top = sub_top + 40.0
 		_buff_pills_box.offset_bottom = sub_top + 104.0
@@ -984,84 +999,84 @@ func apply_zone_atmosphere(preset: String) -> void:
 		match preset:
 			"undercroft", "undernet":
 				if sky_mat:
-					sky_mat.sky_top_color = Color(0.03, 0.038, 0.07)
-					sky_mat.sky_horizon_color = Color(0.065, 0.08, 0.13)
-					sky_mat.ground_bottom_color = Color(0.025, 0.028, 0.05)
-					sky_mat.ground_horizon_color = Color(0.05, 0.06, 0.10)
-				env.ambient_light_color = Color(0.36, 0.43, 0.60)
-				env.ambient_light_energy = 0.30
-				env.fog_light_color = Color(0.045, 0.058, 0.095)
-				env.fog_density = 0.0068
+					sky_mat.sky_top_color = Color(0.045, 0.052, 0.095)
+					sky_mat.sky_horizon_color = Color(0.095, 0.11, 0.175)
+					sky_mat.ground_bottom_color = Color(0.035, 0.04, 0.07)
+					sky_mat.ground_horizon_color = Color(0.07, 0.08, 0.13)
+				env.ambient_light_color = Color(0.46, 0.50, 0.64)
+				env.ambient_light_energy = 0.50
+				env.fog_light_color = Color(0.06, 0.075, 0.12)
+				env.fog_density = 0.0052
+				env.fog_aerial_perspective = 0.16
+				env.fog_height = -1.6
+				env.fog_height_density = 0.24
+				env.glow_hdr_threshold = 1.18
+				env.glow_intensity = 0.16
+				if dir_light:
+					dir_light.rotation_degrees = Vector3(-42.0, 64.0, 0.0)
+					dir_light.light_color = Color(0.84, 0.88, 0.98)
+					dir_light.light_energy = 0.76
+					dir_light.shadow_opacity = 0.40
+			"quarantine", "dmz":
+				if sky_mat:
+					sky_mat.sky_top_color = Color(0.09, 0.04, 0.11)
+					sky_mat.sky_horizon_color = Color(0.42, 0.20, 0.17)
+					sky_mat.ground_bottom_color = Color(0.05, 0.028, 0.07)
+					sky_mat.ground_horizon_color = Color(0.24, 0.12, 0.11)
+				env.ambient_light_color = Color(0.56, 0.48, 0.48)
+				env.ambient_light_energy = 0.46
+				env.fog_light_color = Color(0.20, 0.11, 0.13)
+				env.fog_density = 0.0048
 				env.fog_aerial_perspective = 0.18
-				env.fog_height = -1.4
-				env.fog_height_density = 0.30
+				env.fog_height = -1.8
+				env.fog_height_density = 0.24
 				env.glow_hdr_threshold = 1.18
 				env.glow_intensity = 0.18
 				if dir_light:
-					dir_light.rotation_degrees = Vector3(-52.0, 72.0, 0.0)
-					dir_light.light_color = Color(0.68, 0.78, 0.96)
-					dir_light.light_energy = 0.44
-					dir_light.shadow_opacity = 0.64
-			"quarantine", "dmz":
-				if sky_mat:
-					sky_mat.sky_top_color = Color(0.08, 0.028, 0.105)
-					sky_mat.sky_horizon_color = Color(0.46, 0.16, 0.115)
-					sky_mat.ground_bottom_color = Color(0.04, 0.02, 0.065)
-					sky_mat.ground_horizon_color = Color(0.28, 0.10, 0.085)
-				env.ambient_light_color = Color(0.58, 0.36, 0.34)
-				env.ambient_light_energy = 0.34
-				env.fog_light_color = Color(0.22, 0.085, 0.10)
-				env.fog_density = 0.0058
-				env.fog_aerial_perspective = 0.22
-				env.fog_height = -1.6
-				env.fog_height_density = 0.28
-				env.glow_hdr_threshold = 1.16
-				env.glow_intensity = 0.20
-				if dir_light:
-					dir_light.rotation_degrees = Vector3(-32.0, 86.0, 0.0)
-					dir_light.light_color = Color(1.0, 0.66, 0.42)
-					dir_light.light_energy = 1.02
-					dir_light.shadow_opacity = 0.60
+					dir_light.rotation_degrees = Vector3(-34.0, 66.0, 0.0)
+					dir_light.light_color = Color(1.0, 0.82, 0.68)
+					dir_light.light_energy = 0.92
+					dir_light.shadow_opacity = 0.44
 			"old_net":
 				if sky_mat:
-					sky_mat.sky_top_color = Color(0.032, 0.02, 0.095)
-					sky_mat.sky_horizon_color = Color(0.21, 0.09, 0.38)
-					sky_mat.ground_bottom_color = Color(0.02, 0.012, 0.06)
-					sky_mat.ground_horizon_color = Color(0.13, 0.055, 0.25)
-				env.ambient_light_color = Color(0.44, 0.36, 0.68)
-				env.ambient_light_energy = 0.32
-				env.fog_light_color = Color(0.10, 0.048, 0.19)
-				env.fog_density = 0.0062
-				env.fog_aerial_perspective = 0.24
+					sky_mat.sky_top_color = Color(0.048, 0.036, 0.12)
+					sky_mat.sky_horizon_color = Color(0.22, 0.14, 0.36)
+					sky_mat.ground_bottom_color = Color(0.03, 0.022, 0.075)
+					sky_mat.ground_horizon_color = Color(0.14, 0.085, 0.24)
+				env.ambient_light_color = Color(0.52, 0.48, 0.68)
+				env.ambient_light_energy = 0.48
+				env.fog_light_color = Color(0.11, 0.07, 0.20)
+				env.fog_density = 0.0050
+				env.fog_aerial_perspective = 0.20
 				env.fog_height = -4.2
-				env.fog_height_density = 0.32
-				env.glow_hdr_threshold = 1.16
-				env.glow_intensity = 0.22
+				env.fog_height_density = 0.26
+				env.glow_hdr_threshold = 1.18
+				env.glow_intensity = 0.18
 				if dir_light:
-					dir_light.rotation_degrees = Vector3(-42.0, 76.0, 0.0)
-					dir_light.light_color = Color(0.78, 0.70, 0.96)
-					dir_light.light_energy = 0.82
-					dir_light.shadow_opacity = 0.58
+					dir_light.rotation_degrees = Vector3(-38.0, 64.0, 0.0)
+					dir_light.light_color = Color(0.88, 0.82, 0.98)
+					dir_light.light_energy = 0.86
+					dir_light.shadow_opacity = 0.44
 			_:
 				if sky_mat:
 					sky_mat.sky_top_color = Color(0.085, 0.08, 0.155)
 					sky_mat.sky_horizon_color = Color(0.38, 0.23, 0.28)
 					sky_mat.ground_bottom_color = Color(0.055, 0.05, 0.10)
 					sky_mat.ground_horizon_color = Color(0.22, 0.14, 0.20)
-				env.ambient_light_color = Color(0.36, 0.37, 0.54)
-				env.ambient_light_energy = 0.36
+				env.ambient_light_color = Color(0.44, 0.44, 0.58)
+				env.ambient_light_energy = 0.42
 				env.fog_light_color = Color(0.20, 0.15, 0.23)
-				env.fog_density = 0.0045
-				env.fog_aerial_perspective = 0.20
+				env.fog_density = 0.0042
+				env.fog_aerial_perspective = 0.18
 				env.fog_height = -1.8
-				env.fog_height_density = 0.28
+				env.fog_height_density = 0.24
 				env.glow_hdr_threshold = 1.22
-				env.glow_intensity = 0.16
+				env.glow_intensity = 0.15
 				if dir_light:
-					dir_light.rotation_degrees = Vector3(-34.0, 82.0, 0.0)
-					dir_light.light_color = Color(1.0, 0.76, 0.52)
-					dir_light.light_energy = 0.96
-					dir_light.shadow_opacity = 0.58
+					dir_light.rotation_degrees = Vector3(-34.0, 62.0, 0.0)
+					dir_light.light_color = Color(1.0, 0.82, 0.64)
+					dir_light.light_energy = 0.94
+					dir_light.shadow_opacity = 0.48
 
 func configure_room(
 	floor_color: Color,
@@ -1094,8 +1109,8 @@ func configure_room(
 		mat.set_shader_parameter("tile_scale", 1.0 / maxf(0.5, tile_repeat_divisor))
 		mat.set_shader_parameter("trace_glow_strength", 0.42 if is_dark_circuit else 0.0)
 		mat.set_shader_parameter("foot_glow_strength", 0.48 if is_dark_circuit else 0.22)
-		mat.set_shader_parameter("surface_roughness", 0.58 if is_damp_floor else 0.86)
-		mat.set_shader_parameter("surface_metallic", 0.22 if is_damp_floor else 0.04)
+		mat.set_shader_parameter("surface_roughness", 0.78 if is_damp_floor else 0.88)
+		mat.set_shader_parameter("surface_metallic", 0.06 if is_damp_floor else 0.03)
 		floor_mesh.material_override = mat
 		if agent_sprite and agent_sprite.has_method("register_floor_shader_material"):
 			agent_sprite.register_floor_shader_material(mat)
@@ -1450,7 +1465,8 @@ func _show_district_banner(fl: String) -> void:
 		_district_title_lbl.add_theme_color_override("font_color", col)
 	if _district_sub_lbl:
 		_district_sub_lbl.text = str(info.get("sub", ""))
-	var sb: StyleBoxFlat = _district_banner.get_theme_stylebox("panel") as StyleBoxFlat
+	var raw_sb: StyleBox = _district_banner.get_theme_stylebox("panel")
+	var sb: StyleBoxFlat = ThemeKit.unwrap(raw_sb) as StyleBoxFlat
 	if sb:
 		sb.border_color = col
 	if _district_tween and _district_tween.is_valid():

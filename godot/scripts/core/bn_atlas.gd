@@ -123,6 +123,13 @@ static func get_texture(key: String) -> AtlasTexture:
 	_atlas_cache[key] = at
 	return at
 
+static func get_virus_texture(art_id: String) -> Texture2D:
+	if STANDALONE_VIRUS_ART.has(art_id):
+		var path: String = str((STANDALONE_VIRUS_ART[art_id] as Dictionary).get("idle", ""))
+		if path != "" and ResourceLoader.exists(path):
+			return load(path) as Texture2D
+	return get_texture("v_" + art_id)
+
 static func get_chip_texture(chip_name: String) -> AtlasTexture:
 	var key = CHIP_ART_MAP.get(chip_name, "chip_Cannon")
 	return get_texture(key)

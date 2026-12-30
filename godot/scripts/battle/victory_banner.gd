@@ -116,10 +116,22 @@ func show_victory(wave_index: int, total_waves: int, tokens_earned: int, chip_dr
 		var m = stats.get("moves", 0)
 		var p = int(stats.get("parries", 0))
 		var c = int(stats.get("counters", 0))
+		var sty = int(stats.get("style_events", 0))
 		var dmg_str = "0 (FLAWLESS!)" if d == 0 else ("%d" % d)
 		stats_label.text = "▸ TIME: %.1fs  |  ✕ DMG: %s  |  ▸ MOVES: %d" % [t, dmg_str, m]
-		if p > 0 or c > 0:
-			stats_label.text += "  |  ◇ %d  |  ▲ %d" % [p, c]
+		if p > 0 or c > 0 or sty > 0:
+			stats_label.text += "  |  ◇ %d  |  ▲ %d  |  🔥 %d" % [p, c, sty]
+		var medals: Array[String] = []
+		if t <= (60.0 if is_final else 25.0):
+			medals.append("⚡SPEED")
+		if d == 0:
+			medals.append("🛡UNTOUCHED")
+		if p > 0:
+			medals.append("✦PARRY")
+		if sty > 0:
+			medals.append("🔥STYLE×%d" % sty)
+		if not medals.is_empty():
+			stats_label.text += "\n" + " · ".join(medals)
 
 	var earned_exp: int = 0
 	var rank_mult: float = 1.0
@@ -176,6 +188,9 @@ func show_victory(wave_index: int, total_waves: int, tokens_earned: int, chip_dr
 			for mk in (mat_drops_var as Dictionary).keys():
 				mp.append("+%d %s" % [int(mat_drops_var[mk]), PromptUpgradeService.get_material_name(str(mk))])
 			drop_lines.append("◈ MATERIALS: %s" % ", ".join(mp))
+		var b_loot: String = str(stats.get("bonus_loot_label", ""))
+		if b_loot != "":
+			drop_lines.append("★ BONUS LOOT: %s" % b_loot)
 		if not scrap_title.is_empty():
 			drop_lines.append("≡ SCRAP DECODED: %s (+15 Tk)" % scrap_title)
 		if unlocked_ch > 0:

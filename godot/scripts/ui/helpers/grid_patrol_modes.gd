@@ -43,12 +43,12 @@ static func format_daily_button_text(is_hard: bool) -> String:
 	if is_hard:
 		var hard_short: String = str(meta["hard_short"])
 		if daily_hard_claimed_today():
-			return "✓ DAILY HARD // %s (PRACTICE)" % hard_short
-		return "%s DAILY HARD // %s (+90 Tk)" % [icon, hard_short]
+			return "↻ DAILY HARD // %s (+45 Tk)" % hard_short
+		return "%s DAILY HARD // %s (+110 Tk)" % [icon, hard_short]
 	var short_lbl: String = str(meta["short"])
 	if daily_claimed_today():
-		return "✓ DAILY PATROL // %s (PRACTICE)" % short_lbl
-	return "%s DAILY PATROL // %s (+50 Tk)" % [icon, short_lbl]
+		return "↻ DAILY PATROL // %s (+30 Tk)" % short_lbl
+	return "%s DAILY PATROL // %s (+65 Tk)" % [icon, short_lbl]
 
 static func build_daily_config() -> Dictionary:
 	var rot: int = daily_rotation_index()
@@ -62,8 +62,8 @@ static func build_daily_config() -> Dictionary:
 				"enemies": [["klaxon", 4, 0], ["husk", 5, 2]],
 				"traps": {"1,1": "lava", "0,2": "heal", "2,0": "lava", "4,1": "spike"},
 				"reward": "Tensor Beam",
-				"tokens": 50,
-				"exp": 300
+				"tokens": 65,
+				"exp": 320
 			}
 		1:
 			config = {
@@ -73,8 +73,8 @@ static func build_daily_config() -> Dictionary:
 				"enemies": [["blotch", 4, 0], ["adware", 5, 2]],
 				"traps": {"1,0": "poison", "1,2": "poison", "0,1": "heal"},
 				"reward": "Tensor Beam",
-				"tokens": 50,
-				"exp": 300
+				"tokens": 65,
+				"exp": 320
 			}
 		_:
 			config = {
@@ -84,14 +84,14 @@ static func build_daily_config() -> Dictionary:
 				"enemies": [["drone", 4, 0], ["trojan", 5, 2]],
 				"traps": {"1,1": "ice", "0,0": "ice", "2,2": "overclock"},
 				"reward": "Tensor Beam",
-				"tokens": 50,
-				"exp": 300
+				"tokens": 65,
+				"exp": 320
 			}
 	if daily_claimed_today():
-		config["name"] = "DAILY PATROL // PRACTICE"
-		config["reward"] = ""
-		config["tokens"] = 0
-		config["exp"] = 0
+		config["name"] = "DAILY PATROL // FARM"
+		config["reward"] = "Cannon"
+		config["tokens"] = 30
+		config["exp"] = 120
 	return config
 
 static func build_daily_hard_config() -> Dictionary:
@@ -106,8 +106,8 @@ static func build_daily_hard_config() -> Dictionary:
 				"enemies": [["tank", 4, 0], ["phishing", 5, 1], ["klaxon", 4, 2]],
 				"traps": {"0,1": "lava", "1,0": "lava", "1,2": "lava", "2,1": "overclock"},
 				"reward": "Breaker",
-				"tokens": 90,
-				"exp": 450
+				"tokens": 110,
+				"exp": 480
 			}
 		1:
 			config = {
@@ -117,8 +117,8 @@ static func build_daily_hard_config() -> Dictionary:
 				"enemies": [["snoozle", 4, 0], ["ransomware", 5, 1], ["blotch", 4, 2]],
 				"traps": {"0,0": "poison", "1,1": "poison", "2,2": "poison", "0,2": "heal"},
 				"reward": "Breaker",
-				"tokens": 90,
-				"exp": 450
+				"tokens": 110,
+				"exp": 480
 			}
 		_:
 			config = {
@@ -128,14 +128,14 @@ static func build_daily_hard_config() -> Dictionary:
 				"enemies": [["husk", 4, 0], ["drone", 5, 1], ["spike", 4, 2]],
 				"traps": {"0,1": "ice", "1,0": "ice", "1,2": "ice", "2,0": "shield_node"},
 				"reward": "Breaker",
-				"tokens": 90,
-				"exp": 450
+				"tokens": 110,
+				"exp": 480
 			}
 	if daily_hard_claimed_today():
-		config["name"] = "DAILY HARD // PRACTICE"
-		config["reward"] = ""
-		config["tokens"] = 0
-		config["exp"] = 0
+		config["name"] = "DAILY HARD // FARM"
+		config["reward"] = "Spread"
+		config["tokens"] = 45
+		config["exp"] = 180
 	return config
 
 static func build_tutorial_config() -> Dictionary:

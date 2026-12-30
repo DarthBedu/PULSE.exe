@@ -6,8 +6,8 @@ extends Node
 
 signal update_check_finished(has_update: bool)
 
-const BASE_APK_BUILD: int = 70
-const BASE_APK_VERSION: String = "1.69"
+const BASE_APK_BUILD: int = 71
+const BASE_APK_VERSION: String = "1.70"
 const DEFAULT_APK_URL: String = "https://drive.google.com/file/d/1aSlWZdoNxwv0KtyI-aKgDDJMrhmfAl5d/view?usp=drivesdk"
 const PATCH_PCK_PATH: String = "user://pulse_patch.pck"
 const PATCH_TMP_PATH: String = "user://pulse_patch.tmp"

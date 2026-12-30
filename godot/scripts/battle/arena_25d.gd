@@ -160,6 +160,14 @@ const SYSTEM_BREAK_DURATION: float = 3.5
 const SYSTEM_BREAK_DMG_MULT: float = 1.35
 var hero_shield_active: bool = false
 var hero_barrier_timer: float = 0.0
+var hero_iframe_timer: float = 0.0
+const HERO_IFRAME_SEC: float = 0.55
+var hero_grace_block_timer: float = 0.0
+const GRACE_BLOCK_WINDOW_SEC: float = 0.95
+var _buster_held: bool = false
+var _ult_ready_on_press: bool = false
+const BUSTER_AUTOFIRE_INTERVAL: float = 0.22
+var _battle_style_events: int = 0
 var guard_cooldown_timer: float = 0.0
 const GUARD_COOLDOWN: float = 1.0
 var PARRY_WINDOW_SEC: float = 0.60   # set from BattleTuning (debug TUNING panel)
@@ -390,7 +398,8 @@ func add_charge(amount: float) -> void:
 	if amount <= 0.0 or not is_battle_active:
 		return
 	var hub_ult_mult: float = 1.0 if bool(current_config.get("is_tutorial", false)) else NetHubBuffService.get_battle_ult_charge_mult()
-	charge_gauge = clampf(charge_gauge + amount * Global.get_sync_compute_mult() * hub_ult_mult, 0.0, CHARGE_GAUGE_MAX)
+	var perk_ult_mult: float = 1.0 + float(TokenEconomyService.get_equipped_perk_totals().get("ult_charge", 0.0))
+	charge_gauge = clampf(charge_gauge + amount * Global.get_sync_compute_mult() * hub_ult_mult * perk_ult_mult, 0.0, CHARGE_GAUGE_MAX)
 	auto_charge_timer = (charge_gauge / CHARGE_GAUGE_MAX) * AUTO_CHARGE_DURATION
 
 func get_charge_pct() -> float:
@@ -626,18 +635,25 @@ func setup_battle(config: Dictionary) -> void:
 		compute_pct = 100.0
 	else:
 		var hub_compute: float = 0.0 if bool(config.get("is_tutorial", false)) else NetHubBuffService.get_battle_start_compute_bonus()
-		compute_pct = clampf(float(config.get("start_compute_pct", 0.0)) + hub_compute, 0.0, 100.0)
+		var boot_res: Dictionary = TokenEconomyService.consume_battle_start_boosters() if (not bool(config.get("is_tutorial", false)) and not bool(config.get("is_sandbox", false))) else {}
+		var boot_pct: float = 100.0 if bool(boot_res.get("instant_boot", false)) else 0.0
+		compute_pct = clampf(maxf(float(config.get("start_compute_pct", 0.0)) + hub_compute, boot_pct), 0.0, 100.0)
 	if is_instance_valid(hero_prompt_stack):
 		hero_prompt_stack.visible = not bool(config.get("no_chips", false))
 	last_chip_tag = ""
 	_last_cast_prompt_id = ""
 	_keepsake_active = false
 	_battle_combo_streak = 0
+	_battle_style_events = 0
 	dismissed_debuff_active = false
 	_irene_last_shot_ms = 0
 	queued_hero_move = Vector2i.ZERO
 	queued_hero_move2 = Vector2i.ZERO
 	guard_cooldown_timer = 0.0
+	hero_iframe_timer = 0.0
+	hero_grace_block_timer = 0.0
+	_buster_held = false
+	_ult_ready_on_press = false
 	hero_barrier_timer = 0.0
 	hero_shield_active = false
 	if is_instance_valid(hero_shield_mesh):
@@ -679,10 +695,10 @@ func setup_battle(config: Dictionary) -> void:
 	if is_instance_valid(hero_prompt_stack):
 		hero_prompt_stack.visible = not bool(config.get("no_chips", false))
 	
-	# Extract dynamic grid topology (Standard 3x6 default, or custom per level)
+	# Extract dynamic grid topology: 3x3 for standard 1-3 virus skirmishes; 4x3 for Bosses/Raids/4+ swarms
 	var prev_lanes = lanes
 	var prev_rows = rows
-	lanes = config.get("lanes", 4)
+	lanes = int(config["lanes"]) if config.has("lanes") else _resolve_auto_lanes(config)
 	rows = config.get("rows", 6)
 	player_max_row = config.get("player_max_row", (rows / 2) - 1)
 	enemy_min_row = config.get("enemy_min_row", rows / 2)
@@ -815,8 +831,17 @@ func _process(delta: float) -> void:
 		var compute_mult := Global.get_total_compute_mult() if Global.has_method("get_total_compute_mult") else ((1.0 + 0.15 * float(Global.compute_boost_count)) * Global.get_sync_compute_mult())
 		if not bool(current_config.get("is_tutorial", false)):
 			compute_mult *= NetHubBuffService.get_battle_compute_rate_mult()
+			compute_mult *= (1.0 + float(TokenEconomyService.get_equipped_perk_totals().get("compute_rate", 0.0)))
 		compute_pct = minf(100.0, compute_pct + delta * BattleTuning.get_f("compute_rate") * compute_mult * 100.0)
 	guard_cooldown_timer = maxf(0.0, guard_cooldown_timer - delta)
+	hero_grace_block_timer = maxf(0.0, hero_grace_block_timer - delta)
+	if hero_iframe_timer > 0.0:
+		hero_iframe_timer = maxf(0.0, hero_iframe_timer - delta)
+		if is_instance_valid(hero_sprite):
+			var blink_on: bool = (int(hero_iframe_timer * 18.0) % 2) == 0
+			hero_sprite.modulate.a = 0.48 if (hero_iframe_timer > 0.0 and blink_on) else 1.0
+	elif is_instance_valid(hero_sprite) and hero_sprite.modulate.a < 0.99:
+		hero_sprite.modulate.a = 1.0
 	if hero_barrier_timer > 0.0:
 		hero_barrier_timer = maxf(0.0, hero_barrier_timer - delta)
 		hero_shield_active = (hero_barrier_timer > 0.0)
@@ -876,14 +901,19 @@ func _process(delta: float) -> void:
 			_emit_tut_charge_step()
 		SoundManager.play_ult_ready()
 	
+	# Hold-to-Auto-Fire: continuously fire basic shots while Shoot is held (pauses cleanly when Ultimate hits 100%!)
+	if _buster_held and not think_mode and not _ult_ready_on_press:
+		if charge_gauge < CHARGE_GAUGE_MAX and buster_cooldown_timer <= 0.0:
+			_fire_active_buster(false)
+			buster_cooldown_timer = BUSTER_AUTOFIRE_INTERVAL
+
 	# Update active projectiles
 	_update_projectiles(delta)
-	
-	# Update telegraphs
-	_update_telegraphs(delta)
-	
-	# Update active enemies AI
-	_update_enemies_ai(delta)
+
+	# Calm Think Mode freezes enemy attacks, timers, and telegraphs completely while reading cards
+	if not think_mode:
+		_update_telegraphs(delta)
+		_update_enemies_ai(delta)
 	
 	# Update 3D lock-on reticle & dynamic panel glows
 	_update_lock_on_reticle(delta)
@@ -1738,7 +1768,15 @@ func _update_hero_position_immediate() -> void:
 func move_hero_to(target_r: int, target_c: int) -> void:
 	target_r = clampi(target_r, 0, player_max_row)
 	target_c = clampi(target_c, 0, lanes - 1)
-	step_hero(target_r - hero_row, target_c - hero_col)
+	var dr: int = target_r - hero_row
+	var dc: int = target_c - hero_col
+	if dr == 0 and dc == 0:
+		return
+	# Consistent 1-tile orthogonal movement: never teleport diagonally or skip hazards
+	if absi(dc) >= absi(dr) and dc != 0:
+		step_hero(0, 1 if dc > 0 else -1)
+	elif dr != 0:
+		step_hero(1 if dr > 0 else -1, 0)
 
 ## Step Hero in 3rd person:
 ## d_row = +1: move forward towards enemy
@@ -1888,57 +1926,41 @@ func step_hero(d_row: int, d_col: int) -> void:
 
 # --- BUSTER ATTACKS ---
 func start_charging_buster() -> void:
-	if intro_active:
+	if intro_active or not is_battle_active or is_paused:
 		return
-	if is_paused:
+	# Intentional 1-tap Ultimate when Charge hits 100%
+	if charge_gauge >= CHARGE_GAUGE_MAX:
+		_buster_held = false
+		_ult_ready_on_press = true
+		is_charging_buster = false
+		if is_instance_valid(hero_charge_aura):
+			hero_charge_aura.queue_free()
+			hero_charge_aura = null
+		_fire_active_buster(true)
 		return
-	is_charging_buster = true
-	buster_charge_timer = 0.0
-	
-	if is_instance_valid(hero_charge_aura):
-		hero_charge_aura.queue_free()
-	
-	hero_charge_aura = Node3D.new()
-	hero_charge_aura.name = "ChargeAura"
-	
-	var ring = MeshInstance3D.new()
-	var t_mesh = TorusMesh.new()
-	t_mesh.inner_radius = 0.35
-	t_mesh.outer_radius = 0.46
-	ring.mesh = t_mesh
-	
-	var mat = StandardMaterial3D.new()
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.albedo_color = Color(0.25, 0.9, 1.0, 0.85)
-	mat.emission_enabled = true
-	mat.emission = Color(0.2, 0.9, 1.0)
-	mat.emission_energy_multiplier = 2.5
-	ring.material_override = mat
-	ring.name = "Ring"
-	ring.position.y = 0.55
-	hero_charge_aura.add_child(ring)
-	
-	if hero_sprite:
-		hero_sprite.add_child(hero_charge_aura)
-
-func release_buster() -> void:
-	if intro_active:
-		return
-	if not is_battle_active or not is_charging_buster:
-		return
+	# Hold-to-Auto-Fire: shoot immediately on press and repeat while held
+	_ult_ready_on_press = false
+	_buster_held = true
 	is_charging_buster = false
-	var is_charged: bool = (charge_gauge >= CHARGE_GAUGE_MAX)
-	buster_charge_timer = 0.0
-	
 	if is_instance_valid(hero_charge_aura):
 		hero_charge_aura.queue_free()
 		hero_charge_aura = null
-	
-	if not is_charged and buster_cooldown_timer > 0.0:
-		if hero_sprite:
-			hero_sprite.modulate = Color.WHITE
+	if buster_cooldown_timer <= 0.0:
+		_fire_active_buster(false)
+		buster_cooldown_timer = BUSTER_FIRE_COOLDOWN
+
+func release_buster() -> void:
+	_buster_held = false
+	_ult_ready_on_press = false
+	is_charging_buster = false
+	buster_charge_timer = 0.0
+	if is_instance_valid(hero_charge_aura):
+		hero_charge_aura.queue_free()
+		hero_charge_aura = null
+
+func _fire_active_buster(is_charged: bool) -> void:
+	if not is_battle_active or intro_active:
 		return
-	
 	buster_cooldown_timer = BUSTER_FIRE_COOLDOWN
 	if is_charged:
 		charge_gauge = 0.0
@@ -2059,7 +2081,7 @@ func spawn_3d_buster_projectile(row: int, col: int, damage: int, is_charged: boo
 			box.size = Vector3(0.35, 0.35, 1.10)
 			return box
 		)
-		mat.emission = Color(0.1, 0.95, 1.0)
+		mat.emission = TokenEconomyService.get_active_buster_trail_color(Color(0.1, 0.95, 1.0))
 		mat.emission_energy_multiplier = 3.8
 	
 	core_mesh.material_override = mat
@@ -2565,6 +2587,7 @@ func cast_program_advance(pa_data: Dictionary) -> bool:
 	
 	is_prompt_active = true
 	active_prompt_name = pa_title
+	_battle_style_events += 1
 	program_advance_triggered.emit(pa_title)
 	SoundManager.play_pa_cast()
 	add_trauma(0.65)
@@ -2823,6 +2846,7 @@ func _check_prompt_combo(cur_tag: String) -> Dictionary:
 			if stun_sec > 0.0:
 				_freeze_all_enemies(stun_sec)
 			_battle_combo_streak += 1
+			_battle_style_events += 1
 			SoundManager.play_advance()
 	last_chip_tag = cur_tag
 	return result
@@ -3135,16 +3159,36 @@ func trigger_guard() -> void:
 			spawn_floating_text(h_pos, "★ PARRY COUNTER! ★", Color(0.3, 1.4, 0.6), true)
 		_clear_telegraphs_on_tile(hero_row, hero_col)
 	elif not parried_dash:
-		# Anti-spam guard rule: mashing GUARD without an incoming threat extends recovery cooldown
+		# Grace Block (-50% DMG) when player taps slightly early (0.60s..0.95s) on an incoming threat
+		var in_grace: bool = false
+		for k in active_telegraphs.keys():
+			var tg: Dictionary = active_telegraphs[k]
+			if int(tg.get("row", -1)) == hero_row and int(tg.get("col", -1)) == hero_col and bool(tg.get("deals_damage", true)):
+				var t_rem_g: float = float(tg.get("time", 0.0))
+				if t_rem_g > PARRY_WINDOW_SEC and t_rem_g <= GRACE_BLOCK_WINDOW_SEC:
+					in_grace = true
+					break
+		if in_grace:
+			_guard_spam_count = 0
+			hero_grace_block_timer = 0.65
+			hero_shield_active = false
+			guard_cooldown_timer = 0.55
+			var g_pos := grid_to_world_3d(hero_row, hero_col) + Vector3(0.0, 1.15, 0.0)
+			spawn_impact_sparks(g_pos, Color(0.42, 0.88, 1.0), 10)
+			spawn_floating_text(g_pos, "◇ BRACE -50%!", Color(0.55, 0.92, 1.0), false)
+			if is_instance_valid(hero_parry_cue):
+				hero_parry_cue.visible = false
+			return
+		# Gentle anti-spam recovery (capped at 0.75s instead of punishing 2.0s lockouts)
 		var now_g: int = Time.get_ticks_msec()
 		if now_g - _guard_last_miss_ms <= 1600:
 			_guard_spam_count = mini(3, _guard_spam_count + 1)
 		else:
 			_guard_spam_count = 1
 		_guard_last_miss_ms = now_g
+		guard_cooldown_timer = minf(0.75, 0.50 + 0.12 * float(_guard_spam_count - 1))
 		if _guard_spam_count >= 2:
-			guard_cooldown_timer = GUARD_COOLDOWN + minf(1.0, 0.45 * float(_guard_spam_count - 1))
-			battle_tip.emit("GUARD RECOVERING — TIME IT WITH THE PARRY CUE!")
+			battle_tip.emit("TIME PARRY WITH THE GREEN FLASH (EARLY = -50% BRACE)")
 	
 	if is_instance_valid(hero_parry_cue):
 		hero_parry_cue.visible = false
@@ -3498,8 +3542,8 @@ func _update_enemies_ai(delta: float) -> void:
 		# Phase 3 specials: boss summons, worm cloning, backlog growth, Lacuna memory voids
 		_ensure_enemy_specials().tick_enemy_specials(e, delta)
 		
-		# Movement AI (keep the enemy in its lane during the guided tutorial so post-parry shots & Ultimate always connect)
-		if not _tut_keep_alive:
+		# Movement AI: hold position while winding up an attack so lanes stay readable & counterable
+		if not _tut_keep_alive and float(e.get("counter_window", 0.0)) <= 0.0:
 			e["move_timer"] -= delta
 			if e["move_timer"] <= 0.0 and not e["is_moving"]:
 				var mv_scale: float = BattleTuning.get_f("enemy_move_scale")
@@ -3524,21 +3568,40 @@ func _step_enemy(e: Dictionary) -> void:
 	
 	var target_r = e["row"]
 	var target_c = e["col"]
-	for r in candidate_rows:
-		for c in candidate_cols:
-			if not is_panel_walkable(r, c):
-				continue
-			var occupied = false
-			for other in enemies:
-				if other["alive"] and other["index"] != e["index"] and other["row"] == r and other["col"] == c:
-					occupied = true
+	var is_teleporter: bool = (float(e.get("fade_for", 0.0)) > 0.0) or (str(e.get("id", "")) == "lacuna")
+	if not is_teleporter:
+		var adj: Array[Vector2i] = []
+		for dir in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var ar: int = int(e["row"]) + dir.x
+			var ac: int = int(e["col"]) + dir.y
+			if ar >= enemy_min_row and ar < rows and ac >= 0 and ac < lanes and is_panel_walkable(ar, ac):
+				var occ_adj: bool = false
+				for other in enemies:
+					if other["alive"] and other["index"] != e["index"] and other["row"] == ar and other["col"] == ac:
+						occ_adj = true
+						break
+				if not occ_adj:
+					adj.append(Vector2i(ar, ac))
+		if not adj.is_empty():
+			var pick_adj: Vector2i = adj[randi() % adj.size()]
+			target_r = pick_adj.x
+			target_c = pick_adj.y
+	if target_r == e["row"] and target_c == e["col"]:
+		for r in candidate_rows:
+			for c in candidate_cols:
+				if not is_panel_walkable(r, c):
+					continue
+				var occupied = false
+				for other in enemies:
+					if other["alive"] and other["index"] != e["index"] and other["row"] == r and other["col"] == c:
+						occupied = true
+						break
+				if not occupied:
+					target_r = r
+					target_c = c
 					break
-			if not occupied:
-				target_r = r
-				target_c = c
+			if target_r != e["row"] or target_c != e["col"]:
 				break
-		if target_r != e["row"] or target_c != e["col"]:
-			break
 	
 	if target_r == e["row"] and target_c == e["col"]:
 		return
@@ -3984,6 +4047,13 @@ func _create_telegraph_box(r: int, c: int, duration: float, damage: int, deals_d
 	var k = "%d_%d" % [r, c]
 	if active_telegraphs.has(k):
 		return
+	# Prevent two different viruses from frame-trapping the hero on the exact same beat
+	if deals_damage and r <= player_max_row:
+		for existing in active_telegraphs.values():
+			if bool(existing.get("deals_damage", true)) and int(existing.get("owner_idx", -2)) != owner_idx and int(existing.get("row", 99)) <= player_max_row:
+				if absf(float(existing.get("time", 99.0)) - duration) < 0.22:
+					duration += 0.25
+					break
 	
 	var box_mesh = MeshInstance3D.new()
 	var quad = BoxMesh.new()
@@ -4069,9 +4139,10 @@ func _update_telegraphs(delta: float) -> void:
 		var rem_t: float = float(t["time"])
 		var is_parry: bool = (rem_t <= PARRY_WINDOW_SEC)
 		
-		if is_instance_valid(t["mesh"]):
+		var t_mesh_node: MeshInstance3D = t.get("mesh", null) as MeshInstance3D
+		if is_instance_valid(t_mesh_node):
 			var pct: float = clampf(1.0 - (rem_t / max_t), 0.0, 1.0)
-			var mat := t["mesh"].material_override as StandardMaterial3D
+			var mat := t_mesh_node.material_override as StandardMaterial3D
 			if mat:
 				if is_parry:
 					mat.albedo_color = Color(0.18, 1.0, 0.48, 0.88)
@@ -4092,8 +4163,8 @@ func _update_telegraphs(delta: float) -> void:
 				t_ring.visible = on_hero
 			if is_instance_valid(tgt_ring):
 				tgt_ring.visible = on_hero
-			if not on_hero and is_instance_valid(t["mesh"]):
-				var smat := t["mesh"].material_override as StandardMaterial3D
+			if not on_hero and is_instance_valid(t_mesh_node):
+				var smat := t_mesh_node.material_override as StandardMaterial3D
 				if smat:
 					smat.albedo_color.a *= 0.6
 					smat.emission_energy_multiplier *= 0.5
@@ -4140,8 +4211,9 @@ func _update_telegraphs(delta: float) -> void:
 	
 	for k in to_remove:
 		if active_telegraphs.has(k):
-			if is_instance_valid(active_telegraphs[k]["mesh"]):
-				active_telegraphs[k]["mesh"].queue_free()
+			var rm_mesh: Node = active_telegraphs[k].get("mesh", null) as Node
+			if is_instance_valid(rm_mesh):
+				rm_mesh.queue_free()
 			active_telegraphs.erase(k)
 	
 	if is_instance_valid(hero_parry_cue):
@@ -4231,8 +4303,8 @@ func _clear_enemies() -> void:
 	enemies.clear()
 
 func _damage_hero(amount_in: int, element: String = "") -> void:
-	if not is_battle_active:
-		return   # no hits outside a running battle (stops a stale hit from firing EMERGENCY PORT-OUT)
+	if not is_battle_active or hero_iframe_timer > 0.0:
+		return   # no hits outside a running battle or during 0.55s post-hit safety blink
 	# Shield Node tactical tile: auto-blocks 1 incoming hit and consumes the tile!
 	if hero_row >= 0 and hero_row < panel_nodes.size() and hero_col >= 0 and hero_col < panel_nodes[hero_row].size():
 		if str(panel_nodes[hero_row][hero_col].get("state", "normal")) == "shield_node":
@@ -4250,6 +4322,10 @@ func _damage_hero(amount_in: int, element: String = "") -> void:
 	amount = maxi(1, int(round(float(amount) * Global.stat_def_mult() * Global.stat_elem_res_mult(element))))
 	if _is_rook():
 		amount = maxi(1, int(round(float(amount) * ROOK_IRON_GUARD_TAKEN)))   # Rook passive: Iron Guard
+	if hero_grace_block_timer > 0.0:
+		hero_grace_block_timer = 0.0
+		amount = maxi(1, int(round(float(amount) * 0.5)))
+		spawn_floating_text(grid_to_world_3d(hero_row, hero_col) + Vector3(0.0, 1.35, 0.0), "GUARDED -50%", Color(0.55, 0.92, 1.0), false)
 	BattleTuning.log_event("HERO HIT", "took %d (base %d)  HP %d" % [amount, amount_in, Global.hp])
 	if Global.god_mode:
 		spawn_floating_text(grid_to_world_3d(hero_row, hero_col) + Vector3(0, 0.95, 0), "GOD", Color(1.0, 0.9, 0.3), false)
@@ -4261,6 +4337,17 @@ func _damage_hero(amount_in: int, element: String = "") -> void:
 				Global.record_enemy_intel(str(_en_hit.get("id", "")), "damaged_by")
 	add_charge(CHARGE_GAIN_ENEMY_HIT)
 	Global.take_damage(amount)
+	hero_iframe_timer = HERO_IFRAME_SEC
+	if Global.hp <= 0 and TokenEconomyService.try_trigger_backup_patch():
+		var patch_hp: int = maxi(1, int(round(float(ModService.get_battle_max_hp()) * 0.35)))
+		Global.heal_hp(patch_hp)
+		_activate_barrier(1.5)
+		SoundManager.play_heal()
+		spawn_impact_sparks(grid_to_world_3d(hero_row, hero_col) + Vector3(0.0, 1.0, 0.0), Color(0.36, 0.96, 0.62), 20)
+		spawn_floating_text(grid_to_world_3d(hero_row, hero_col) + Vector3(0.0, 1.45, 0.0), "▲ BACKUP PATCH! +%d HP" % patch_hp, Color(0.36, 0.96, 0.62), true)
+		passive_triggered.emit("▲ BACKUP PATCH TRIGGERED (+%d HP)!" % patch_hp, Color(0.36, 0.96, 0.62))
+		player_hit.emit(0, Global.hp)
+		return
 	add_trauma(0.32)
 	_vibrate(50, 0.9)
 	SoundManager.play_hurt()
@@ -4530,13 +4617,16 @@ func _add_enemy_break(e: Dictionary, brk_amount: float, e_pos: Vector3) -> void:
 	if float(e.get("break_timer", 0.0)) > 0.0:
 		return
 	var b_max: float = maxf(1.0, float(e.get("break_max", 100.0)))
-	e["break_val"] = float(e.get("break_val", 0.0)) + brk_amount
+	var brk_mult: float = 1.0 + float(TokenEconomyService.get_equipped_perk_totals().get("break_mult", 0.0))
+	e["break_val"] = float(e.get("break_val", 0.0)) + brk_amount * brk_mult
 	if e["break_val"] >= b_max:
 		e["break_val"] = 0.0
 		e["break_timer"] = SYSTEM_BREAK_DURATION
 		e["is_attacking"] = false
 		e["counter_window"] = 0.0
 		e["echo_cancelled"] = true
+		_battle_style_events += 1
+		compute_pct = minf(100.0, compute_pct + 20.0)
 		if bool(e.get("armor", false)):
 			e["armor"] = false
 		_clear_telegraphs_for_enemy(int(e["index"]))
@@ -4544,8 +4634,8 @@ func _add_enemy_break(e: Dictionary, brk_amount: float, e_pos: Vector3) -> void:
 		add_trauma(0.55)
 		_vibrate(60)
 		spawn_impact_sparks(e_pos, Color(1.0, 0.45, 0.92), 28)
-		spawn_affinity_callout_3d(e_pos + Vector3(0.0, 0.68, 0.0), "⚡ SYSTEM BREAK! 1.35X DMG!", Color(1.0, 0.45, 0.92))
-		passive_triggered.emit("⚡ SYSTEM BREAK ON %s! (3.5s STUN + 1.35X DMG)" % str(e.get("name", "VIRUS")).to_upper(), Color(1.0, 0.45, 0.92))
+		spawn_affinity_callout_3d(e_pos + Vector3(0.0, 0.68, 0.0), "⚡ SYSTEM BREAK! +20% CMP!", Color(1.0, 0.45, 0.92))
+		passive_triggered.emit("⚡ SYSTEM BREAK ON %s! (3.5s STUN + 1.35X + 20%% CMP)" % str(e.get("name", "VIRUS")).to_upper(), Color(1.0, 0.45, 0.92))
 		_update_enemy_status_label(e)
 
 func _damage_enemy(idx: int, amount: int, prompt_name: String = "", prompt_tag: String = "", is_combo: bool = false, can_counter: bool = false, is_pa: bool = false) -> void:
@@ -4608,6 +4698,8 @@ func _damage_enemy(idx: int, amount: int, prompt_name: String = "", prompt_tag: 
 		amount = int(round(float(amount) * 1.35))
 		compute_pct = minf(100.0, compute_pct + 20.0)
 		battle_counters_landed += 1
+		_battle_style_events += 1
+		compute_pct = minf(100.0, compute_pct + 20.0)
 		SoundManager.play_parry()
 		add_trauma(0.55)
 		_vibrate(55)
@@ -4637,6 +4729,7 @@ func _damage_enemy(idx: int, amount: int, prompt_name: String = "", prompt_tag: 
 		var is_marked_now: bool = int(e.get("sera_marked_until", 0)) > Time.get_ticks_msec()
 		if was_frozen_or_asleep and (cur_ptag_low == "strike" or _cur_hit_charged or is_pa):
 			# SHATTER: Frozen/Sleep + Strike/Charged -> instant Armor Break + +30% DMG + heavy Break
+			_battle_style_events += 1
 			amount = int(round(float(amount) * 1.30))
 			if bool(e.get("armor", false)):
 				e["armor"] = false
@@ -4651,6 +4744,7 @@ func _damage_enemy(idx: int, amount: int, prompt_name: String = "", prompt_tag: 
 			passive_triggered.emit("▲ REACTION: SHATTER! (+30% DMG & ARMOR BREAK)", Color(0.55, 0.95, 1.0))
 		elif existing_primer == "disrupt" and cur_ptag_low == "strike":
 			# OVERLOAD: Disrupt primer + Strike -> +25% DMG + chain 40% splash to all other enemies!
+			_battle_style_events += 1
 			amount = int(round(float(amount) * 1.25))
 			overload_splash_dmg = maxi(8, int(round(float(amount) * 0.40)))
 			SoundManager.play_reaction_burst()
@@ -4662,6 +4756,7 @@ func _damage_enemy(idx: int, amount: int, prompt_name: String = "", prompt_tag: 
 			passive_triggered.emit("⚡ REACTION: OVERLOAD! (+25% DMG & CHAIN SPLASH)", Color(1.0, 0.90, 0.25))
 		elif existing_primer == "strike" and cur_ptag_low == "disrupt":
 			# SHORT-CIRCUIT: Strike primer + Disrupt -> +20% DMG + 1.2s stun + heavy Break!
+			_battle_style_events += 1
 			amount = int(round(float(amount) * 1.20))
 			SoundManager.play_reaction_burst()
 			e["frozen_timer"] = maxf(float(e.get("frozen_timer", 0.0)), 1.2)
@@ -4993,6 +5088,29 @@ func _damage_enemy(idx: int, amount: int, prompt_name: String = "", prompt_tag: 
 			)
 		_check_battle_victory()
 
+func _resolve_auto_lanes(config: Dictionary) -> int:
+	if bool(config.get("boss", false)):
+		return 4
+	var e_defs: Variant = config.get("enemies", [])
+	if e_defs is Array:
+		var arr: Array = e_defs as Array
+		if arr.size() >= 4:
+			return 4
+		for item in arr:
+			if item is Array and not (item as Array).is_empty():
+				var vid: String = str((item as Array)[0])
+				if bool(VirusDatabase.get_virus(vid).get("boss", false)):
+					return 4
+				if (item as Array).size() >= 3 and int((item as Array)[2]) >= 3:
+					return 4
+	var traps_v: Variant = config.get("traps", {})
+	if traps_v is Dictionary:
+		for tk in (traps_v as Dictionary).keys():
+			var parts: PackedStringArray = str(tk).replace("_", ",").split(",")
+			if parts.size() >= 2 and int(parts[1]) >= 3:
+				return 4
+	return 3
+
 func _calculate_buster_rank() -> String:
 	var score: int = 8
 	var is_boss_fight: bool = bool(current_config.get("boss", false))
@@ -5001,10 +5119,10 @@ func _calculate_buster_rank() -> String:
 			if bool(_e.get("boss", false)):
 				is_boss_fight = true
 				break
-	var t_gold: float = 40.0 if is_boss_fight else 15.0
-	var t_silver: float = 60.0 if is_boss_fight else 30.0
-	var t_slow: float = 75.0 if is_boss_fight else 35.0
-	var t_very_slow: float = 95.0 if is_boss_fight else 50.0
+	var t_gold: float = 60.0 if is_boss_fight else 25.0
+	var t_silver: float = 90.0 if is_boss_fight else 42.0
+	var t_slow: float = 115.0 if is_boss_fight else 58.0
+	var t_very_slow: float = 140.0 if is_boss_fight else 75.0
 	if battle_elapsed_time <= t_gold:
 		score += 2
 	elif battle_elapsed_time <= t_silver:
@@ -5025,8 +5143,7 @@ func _calculate_buster_rank() -> String:
 	
 	score += mini(2, battle_parries_landed)
 	score += mini(3, battle_counters_landed * 2)
-	
-	# No penalty for moving: dodging is the game, so it must never lower the rank.
+	score += mini(3, _battle_style_events)
 	
 	if score >= 11:
 		return "S"
@@ -5070,19 +5187,41 @@ func _check_battle_victory() -> void:
 		var rew_tokens := 0 if is_sandbox else int(round(float(base_tokens) * rank_mult))
 		var rew_exp := 0 if is_sandbox else int(round(float(base_exp) * rank_mult))
 		if not is_sandbox and not bool(current_config.get("is_tutorial", false)):
-			rew_tokens = int(round(float(rew_tokens) * NetHubBuffService.get_battle_token_mult()))
+			var perk_tok_mult: float = 1.0 + float(TokenEconomyService.get_equipped_perk_totals().get("token_mult", 0.0))
+			rew_tokens = int(round(float(rew_tokens) * NetHubBuffService.get_battle_token_mult() * perk_tok_mult))
 			rew_exp = int(round(float(rew_exp) * NetHubBuffService.get_battle_exp_mult()))
 		if _keepsake_active and not is_sandbox and rew_tokens > 0:
 			rew_tokens *= 2
 		var rew_chip = "" if is_sandbox else current_config.get("reward", "Cannon")
 		var mat_drops: Dictionary = {}
+		var bonus_loot_label: String = ""
 		if rew_tokens > 0:
 			Global.award_tokens(rew_tokens, "Tensor Grid Victory (Rank %s)" % rank)
 		var lvl_res: Dictionary = Global.add_exp(rew_exp) if rew_exp > 0 else {"leveled_up": false, "new_level": Global.level, "hp_gained": 0}
 		if rew_chip != "":
 			Global.add_prompt_to_collection(rew_chip, 1)
 		if not is_sandbox and not is_tut:
+			var boost_v: Dictionary = TokenEconomyService.consume_victory_boosters()
 			mat_drops = PromptUpgradeService.roll_battle_materials(enemies, bool(current_config.get("boss", false)))
+			if bool(boost_v.get("double_mats", false)):
+				for mk in mat_drops.keys():
+					var extra_q: int = int(mat_drops[mk])
+					PromptUpgradeService.add_material(str(mk), extra_q)
+					mat_drops[mk] = extra_q * 2
+				bonus_loot_label = "◈ 2× MAGNET"
+			var g_mats_var: Variant = current_config.get("guaranteed_mats", {})
+			if g_mats_var is Dictionary:
+				for gmk in (g_mats_var as Dictionary).keys():
+					var gqty: int = int(g_mats_var[gmk])
+					if gqty > 0:
+						PromptUpgradeService.add_material(str(gmk), gqty)
+						mat_drops[gmk] = int(mat_drops.get(gmk, 0)) + gqty
+			if rank in ["S", "9"]:
+				var bonus_mid: String = "flux_coil" if bool(current_config.get("boss", false)) else "data_shard"
+				PromptUpgradeService.add_material(bonus_mid, 1)
+				mat_drops[bonus_mid] = int(mat_drops.get(bonus_mid, 0)) + 1
+				var b_txt: String = "+1 %s (Rank %s)" % [PromptUpgradeService.get_material_name(bonus_mid), rank]
+				bonus_loot_label = (bonus_loot_label + " · " + b_txt) if bonus_loot_label != "" else b_txt
 			NetHubBuffService.consume_battle_buff_charges()
 		
 		if not is_sandbox:
@@ -5112,6 +5251,8 @@ func _check_battle_victory() -> void:
 			"moves": battle_moves_count,
 			"parries": battle_parries_landed,
 			"counters": battle_counters_landed,
+			"style_events": _battle_style_events,
+			"bonus_loot_label": bonus_loot_label,
 			"keepsake_active": _keepsake_active,
 			"materials": mat_drops
 		}

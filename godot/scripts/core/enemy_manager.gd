@@ -266,6 +266,6 @@ func build_sector_battle_config(arg1, arg2 = null) -> Dictionary:
 		"enemy_scale_level": scale_lvl,
 		"hp_mult": hp_mult,
 		"dmg_mult": dmg_mult,
-		"tokens": 30 + node_idx * 10 + scale_lvl * 4,
-		"exp": 60 + node_idx * 15 + scale_lvl * 10
+		"tokens": 45 + node_idx * 12 + scale_lvl * 5,
+		"exp": 75 + node_idx * 18 + scale_lvl * 12
 	}

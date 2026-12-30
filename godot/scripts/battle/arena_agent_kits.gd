@@ -446,7 +446,7 @@ func _fire_sera_checkmate() -> void:
 		_spawn_sera_chess_drop_3d(tile_pos, hit_one)
 
 	_arena._battle_timer(1.25, true).timeout.connect(func():
-		if gen != _arena._battle_gen:
+		if not is_instance_valid(_arena) or gen != _arena._battle_gen:
 			return
 		_arena.is_hit_stop_active = false
 		Engine.time_scale = _arena.base_time_scale() if _arena.is_battle_active else 1.0
@@ -538,7 +538,7 @@ func _fire_rook_anchor_shot() -> void:
 	_arena.add_trauma(0.06)
 	_arena._vibrate(14)
 	_arena._battle_timer(0.30).timeout.connect(func():
-		if _arena.is_battle_active and gen == _arena._battle_gen and _arena.hero_sprite and not _arena.is_hero_moving and not _arena.is_warp_slashing:
+		if is_instance_valid(_arena) and _arena.is_battle_active and gen == _arena._battle_gen and _arena.hero_sprite and not _arena.is_hero_moving and not _arena.is_warp_slashing:
 			_arena.hero_sprite.play("idle")
 	)
 

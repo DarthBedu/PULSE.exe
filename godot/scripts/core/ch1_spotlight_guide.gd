@@ -46,7 +46,7 @@ func _show_desk_hp_spotlight() -> void:
 		"step_total": 4,
 		"title": "PET HP (INTEGRITY)",
 		"lines": [
-			{"speaker": "iris", "text": "This is %s's PET HP. Every Tensor Grid Port In stakes %d PET HP — win cleanly to get your stake back based on remaining battle HP, or lose the stake if defeated. Feed %s a SNACK (%d Tk) on the Desk to restore HP." % [Global.shown_agent_name(), Global.get_port_in_stake(), Global.shown_agent_name(), Global.SNACK_TOKEN_COST]}
+			{"speaker": "iris", "text": "This is %s's PET HP. Every Tensor Grid Port In stakes %d PET HP — ANY Victory refunds 100%% of your stake (and S-Ranks boost Synapse!). Only defeat costs 10 PET HP, and I'll reboot you if you ever run dry." % [Global.shown_agent_name(), Global.get_port_in_stake()]}
 		],
 		"target_rect": r,
 		"pointer_label": "TAP HP BAR",
@@ -145,6 +145,10 @@ func _on_desk_tut_tapped(step_id: String) -> void:
 			_mc.story_dialogue.play_sequence("ch1_3_loadout_explain", DialogueManager.get_lines("ch1_3_loadout_explain"))
 	elif step_id == "agent_loadout1_btn":
 		_mc._on_corrupted_loadout_tapped()
+	elif step_id == "top_token_guide":
+		Global.p2["ch1_token_guide_tut_seen"] = true
+		SaveManager.save_game()
+		_mc._open_token_guide_modal()
 	elif step_id == "top_avatar_levelup":
 		_mc.switch_tab(int(Global.Tab.AGENT))
 		if _mc.agent_tab:
@@ -304,6 +308,29 @@ func _show_app_tour_step() -> void:
 	})
 
 ## Story button on the BATTLE tab (CH 1.5 trial & Chapters 2-6 boss trials).
+func _show_token_guide_spotlight() -> void:
+	if _mc._desk_tut_overlay == null or _mc.top_nav_bar == null:
+		return
+	var pill: Control = _mc.top_nav_bar.get_token_pill() if _mc.top_nav_bar.has_method("get_token_pill") else null
+	if pill == null:
+		Global.p2["ch1_token_guide_tut_seen"] = true
+		SaveManager.save_game()
+		return
+	await _mc.get_tree().process_frame
+	var r := Rect2(pill.global_position - _mc._desk_tut_overlay.global_position, pill.size)
+	_mc._desk_tut_overlay.show_step({
+		"id": "top_token_guide",
+		"step_index": 1,
+		"step_total": 1,
+		"title": "TOKEN GUIDE & BOOSTERS",
+		"lines": [
+			{"speaker": "iris", "text": "One more tip before Gatekeeper: your 10-card Battle Deck recharges FREE every fight, so Tokens are pure power-up fuel! Tap your Token Counter right here to open the Token Guide — grab Overclock Boosters (like 100% Start Compute or Backup Patch) and Desk Keepsakes right now in Chapter 1!"}
+		],
+		"target_rect": r,
+		"pointer_label": "TAP TOKENS",
+		"accent": Color(0.941, 0.678, 0.302)
+	})
+
 func _show_top_avatar_levelup_spotlight() -> void:
 	if _mc._desk_tut_overlay == null or _mc.top_nav_bar == null:
 		_mc._launch_ch1_5_elements_trial()

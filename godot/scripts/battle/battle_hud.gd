@@ -642,44 +642,44 @@ func _on_viewport_gui_input(event: InputEvent) -> void:
 			touch_active = true
 			_hold_timer = 0.0
 			_hold_moved = false
+			_drag_stepped = false
 			_hold_tooltip_shown = false
 			_touch_finger_id = event.index if event is InputEventScreenTouch else -2
 		return
 
 	if (event is InputEventScreenDrag and touch_active and event.index == _touch_finger_id) or (event is InputEventMouseMotion and touch_active and _touch_finger_id == -2):
-		if (event.position - touch_start).length() > 18.0:
+		var drag_now: Vector2 = event.position - touch_start
+		if drag_now.length() >= 24.0:
 			_hold_moved = true
+			_drag_stepped = true
 			if _hold_tooltip_shown:
 				_hold_tooltip_shown = false
 				_ensure_p4().hide_tile_tooltip()
+			if absf(drag_now.x) > absf(drag_now.y):
+				arena_3d.step_hero(0, 1 if drag_now.x > 0.0 else -1)
+			else:
+				arena_3d.step_hero(-1 if drag_now.y > 0.0 else 1, 0)
+			touch_start = event.position
 		return
 
 	if (event is InputEventScreenTouch and not event.pressed and touch_active and event.index == _touch_finger_id) or (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed and touch_active and _touch_finger_id == -2):
-		var drag: Vector2 = event.position - touch_start
+		var did_drag: bool = _drag_stepped
 		touch_active = false
 		_touch_finger_id = -1
+		_drag_stepped = false
+		if did_drag:
+			return
 		if _hold_tooltip_shown:
 			_hold_tooltip_shown = false
 			_ensure_p4().hide_tile_tooltip()
 			return
-		if drag.length() > 28.0:
-			if abs(drag.x) > abs(drag.y):
-				if drag.x > 0:
-					arena_3d.step_hero(0, 1)
-				else:
-					arena_3d.step_hero(0, -1)
-			else:
-				if drag.y < 0:
-					arena_3d.step_hero(1, 0)
-				else:
-					arena_3d.step_hero(-1, 0)
-		else:
-			var grid_coord = arena_3d.screen_to_grid(event.position)
-			if grid_coord.x >= 0 and grid_coord.x <= arena_3d.player_max_row and grid_coord.y >= 0 and grid_coord.y < arena_3d.lanes:
-				arena_3d.move_hero_to(grid_coord.x, grid_coord.y)
+		var grid_coord = arena_3d.screen_to_grid(event.position)
+		if grid_coord.x >= 0 and grid_coord.x <= arena_3d.player_max_row and grid_coord.y >= 0 and grid_coord.y < arena_3d.lanes:
+			arena_3d.move_hero_to(grid_coord.x, grid_coord.y)
 
 func _hit_battle_button(pos: Vector2) -> Button:
-	for btn in [btn_shoot, btn_guard, btn_cast_prompt]:
+	var od_btn: Button = _ensure_p4().get_overdrive_btn()
+	for btn in [btn_shoot, btn_guard, btn_cast_prompt, btn_order, od_btn]:
 		if btn and btn.visible and not btn.disabled and btn.get_global_rect().has_point(pos):
 			return btn
 	return null
@@ -708,6 +708,10 @@ func _input(event: InputEvent) -> void:
 					arena_3d.trigger_guard()
 				elif btn == btn_cast_prompt:
 					_on_slot_cast(0)
+				elif btn == btn_order:
+					open_order_drawer_requested.emit()
+				elif btn == _ensure_p4().get_overdrive_btn():
+					_ensure_p4().trigger_overdrive()
 		elif _active_touch_controls.has(event.index):
 			var released_btn: Button = _active_touch_controls[event.index]
 			_active_touch_controls.erase(event.index)
@@ -805,13 +809,13 @@ func start_battle(config: Dictionary) -> void:
 		btn_shoot.modulate = Color.WHITE
 		var cid_now: String = Global.get_character_id()
 		if cid_now == "irene":
-			btn_shoot.text = "QUICKSHOT\n4-BURST"
+			btn_shoot.text = "QUICKSHOT\nHOLD: AUTO"
 		elif cid_now == "sera":
-			btn_shoot.text = "TACTICAL MARK\nMARK +20%"
+			btn_shoot.text = "MARK SHOT\nHOLD: AUTO"
 		elif cid_now == "rook":
-			btn_shoot.text = "ANCHOR SHOT\nHIT TO CHARGE"
+			btn_shoot.text = "ANCHOR SHOT\nHOLD: AUTO"
 		else:
-			btn_shoot.text = "PULSE SHOT\nHIT TO CHARGE"
+			btn_shoot.text = "PULSE SHOT\nHOLD: AUTO"
 	_update_player_hp()
 	_reset_passive_strip()
 	if _shoot_charge_bar:
@@ -911,7 +915,7 @@ func _process(delta: float) -> void:
 	_ensure_p4().update_overdrive_btn()
 	if touch_active and not _hold_moved and not _hold_tooltip_shown:
 		_hold_timer += delta
-		if _hold_timer >= 0.35:
+		if _hold_timer >= 0.55:
 			_hold_tooltip_shown = _ensure_p4().show_tile_tooltip_at(touch_start)
 
 	var cp = arena_3d.compute_pct
@@ -1211,20 +1215,20 @@ func _process(delta: float) -> void:
 		if charge_pct >= 1.0:
 			var p = sin(ticks_ms * 0.02) * 0.2 + 1.2
 			btn_shoot.modulate = Color(p * 1.5, p * 0.65, p * 0.78) if is_sera else Color(p * 1.5, p * 1.25, 0.35)
-			btn_shoot.text = "⚡ GUNBLAZED!\nTAP TO FIRE" if is_irene else ("◆ CHECKMATE!\nTAP TO CAST" if is_sera else "⚡ FULL SHOT\nTAP TO FIRE")
+			btn_shoot.text = "★ GUNBLAZED!\nTAP ULTIMATE" if is_irene else ("★ CHECKMATE!\nTAP ULTIMATE" if is_sera else "★ FULL SHOT!\nTAP ULTIMATE")
 		elif charge_pct > 0.01:
 			btn_shoot.modulate = Color(0.65 + charge_pct * 0.45, 0.95, 1.0)
-			btn_shoot.text = ("QUICKSHOT\n%d%%" if is_irene else ("TACTICAL MARK\n%d%%" if is_sera else "PULSE SHOT\n%d%%")) % int(round(charge_pct * 100.0))
+			btn_shoot.text = ("QUICKSHOT %d%%\nHOLD: AUTO" if is_irene else ("MARK SHOT %d%%\nHOLD: AUTO" if is_sera else "PULSE SHOT %d%%\nHOLD: AUTO")) % int(round(charge_pct * 100.0))
 		else:
 			btn_shoot.modulate = Color.WHITE
-			btn_shoot.text = "QUICKSHOT\n4-BURST" if is_irene else ("TACTICAL MARK\nMARK +20%" if is_sera else "PULSE SHOT\nHIT TO CHARGE")
+			btn_shoot.text = "QUICKSHOT\nHOLD: AUTO" if is_irene else ("MARK SHOT\nHOLD: AUTO" if is_sera else "PULSE SHOT\nHOLD: AUTO")
 		if cid == "rook":
 			if charge_pct >= 1.0:
-				btn_shoot.text = "BULWARK SWEEP!\nTAP TO SWING"
+				btn_shoot.text = "★ BULWARK!\nTAP ULTIMATE"
 			elif charge_pct > 0.01:
-				btn_shoot.text = "ANCHOR SHOT\n%d%%" % int(round(charge_pct * 100.0))
+				btn_shoot.text = "ANCHOR %d%%\nHOLD: AUTO" % int(round(charge_pct * 100.0))
 			else:
-				btn_shoot.text = "ANCHOR SHOT\nHIT TO CHARGE"
+				btn_shoot.text = "ANCHOR SHOT\nHOLD: AUTO"
 	var tut_st: Dictionary = arena_3d.get_tutorial_state() if arena_3d.has_method("get_tutorial_state") else {}
 	var tut_active: bool = bool(tut_st.get("active", false))
 	var tut_step_cur: int = int(tut_st.get("step", 0))
@@ -1328,10 +1332,23 @@ func _refresh_hand_ui() -> void:
 
 	var pa: Dictionary = ProgramAdvanceEngine.check_head_stack(current_hand)
 	var is_pa: bool = not pa.is_empty()
+	var combo_badge: String = ""
+	if not is_pa and arena_3d != null and str(arena_3d.last_chip_tag) != "":
+		var c_rule: Dictionary = PromptData.evaluate_combo(str(arena_3d.last_chip_tag), p_tag)
+		if not c_rule.is_empty():
+			if int(c_rule.get("heal_bonus", 0)) > 0:
+				combo_badge = "⚡ +%d HP!" % int(c_rule.get("heal_bonus", 25))
+			elif float(c_rule.get("stun_sec", 0.0)) > 0.0:
+				combo_badge = "⚡ STUN +25%!"
+			else:
+				combo_badge = "⚡ COMBO +35%!"
+			p_color = Color(1.0, 0.85, 0.24)
 	if is_pa:
 		p_name = "★ PA"
 		p_color = pa.get("color", Color(1.0, 0.85, 0.2)).lerp(Color(1.0, 0.90, 0.25), 0.45)
 		dmg_str = "%d DMG · ⚡100%%" % int(pa.get("dmg", 115))
+	elif combo_badge != "":
+		dmg_str = combo_badge
 
 	if _cast_art:
 		_cast_art.texture = BnAtlas.get_chip_texture(pid)
@@ -1342,11 +1359,12 @@ func _refresh_hand_ui() -> void:
 		_cast_dmg_lbl.text = dmg_str
 		_cast_dmg_lbl.add_theme_color_override("font_color", p_color.lerp(Color(1.0, 0.92, 0.35), 0.5))
 	if _cast_tag_lbl and not is_pa:
-		if _is_inventory_consuming_battle():
-			_cast_tag_lbl.text = "[%s] x%d" % [p_tag.to_upper(), Global.get_prompt_stock(pid)]
+		if combo_badge != "":
+			_cast_tag_lbl.text = "⚡ COMBO READY"
+			_cast_tag_lbl.add_theme_color_override("font_color", Color(1.0, 0.88, 0.26))
 		else:
 			_cast_tag_lbl.text = "[%s]" % p_tag.to_upper()
-		_cast_tag_lbl.add_theme_color_override("font_color", p_color)
+			_cast_tag_lbl.add_theme_color_override("font_color", p_color)
 
 	if holo_tag_lbl:
 		if _is_inventory_consuming_battle():
@@ -1428,9 +1446,9 @@ func _get_head_compute_cost() -> float:
 	return PromptData.get_compute_cost(str(current_hand[0]))
 
 func _is_inventory_consuming_battle() -> bool:
-	if bool(current_battle_config.get("is_tutorial", false)) or bool(current_battle_config.get("is_chip_tutorial", false)) or bool(current_battle_config.get("is_sandbox", false)):
-		return false
-	return Global.is_net_shop_online()
+	# Option A: 10-card Battle Deck recharges FREE every battle so players never hoard fun cards!
+	# Backpack stock still controls how many copies can be slotted (max 3) & fuels Upgrades/Recycler.
+	return false
 
 func _has_prompt_stock(pid: String) -> bool:
 	if not _is_inventory_consuming_battle():
@@ -1632,6 +1650,7 @@ var _dbg_ctrl: HudDebugController = null
 var _p4_helper: HudPhase4Helper = null
 var _hold_timer: float = 0.0
 var _hold_moved: bool = false
+var _drag_stepped: bool = false
 var _hold_tooltip_shown: bool = false
 
 func _ensure_p4() -> HudPhase4Helper:

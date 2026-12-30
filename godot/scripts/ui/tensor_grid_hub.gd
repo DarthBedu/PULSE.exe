@@ -82,6 +82,8 @@ var _hub_tab: String = "story"
 var _hub_tab_btns: Dictionary = {}
 var _sandbox_ctrl: GridSandboxController = null
 var _roadmap_view: StoryRoadmapView = null
+var _booster_strip: PanelContainer = null
+var _booster_btns: Dictionary = {}
 
 func _ensure_sandbox_ctrl() -> GridSandboxController:
 	if _sandbox_ctrl == null:
@@ -241,6 +243,79 @@ func refresh_hub() -> void:
 	_refresh_daily_patrol_buttons()
 	_refresh_chapter_replay_row(active_ch)
 	_refresh_loadout_display()
+	_ensure_booster_strip()
+	_refresh_booster_strip()
+
+func _ensure_booster_strip() -> void:
+	if _booster_strip != null or _loadout_card == null or _loadout_card.get_parent() == null:
+		return
+	var host: Node = _loadout_card.get_parent()
+	_booster_strip = PanelContainer.new()
+	_booster_strip.name = "OverclockBoosterStrip"
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.145, 0.153, 0.220, 0.96)
+	sb.border_color = Color(0.941, 0.678, 0.302, 0.78)
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(8)
+	sb.content_margin_left = 10.0
+	sb.content_margin_right = 10.0
+	sb.content_margin_top = 7.0
+	sb.content_margin_bottom = 7.0
+	_booster_strip.add_theme_stylebox_override("panel", sb)
+
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 5)
+	_booster_strip.add_child(vb)
+	var hdr := Label.new()
+	hdr.text = "⚡ OVERCLOCK BOOSTERS (NEXT FIGHT · CH 1+)"
+	hdr.add_theme_font_size_override("font_size", 11)
+	hdr.add_theme_color_override("font_color", Color(0.941, 0.678, 0.302))
+	vb.add_child(hdr)
+
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	vb.add_child(row)
+	for bid in TokenEconomyService.OVERCLOCK_ORDER:
+		var btn := Button.new()
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn.custom_minimum_size = Vector2(0, 42)
+		btn.focus_mode = Control.FOCUS_NONE
+		btn.add_theme_font_size_override("font_size", 10)
+		var cap_bid: String = bid
+		btn.pressed.connect(func():
+			var res: Dictionary = TokenEconomyService.buy_booster(cap_bid)
+			if bool(res.get("ok", false)):
+				SoundManager.play_confirm()
+				UIManager.show_toast("⚡ " + str(res.get("msg", "Armed!")))
+			else:
+				SoundManager.play_cancel()
+				UIManager.show_toast(str(res.get("msg", "")))
+			_refresh_booster_strip()
+		)
+		row.add_child(btn)
+		_booster_btns[bid] = btn
+	host.add_child(_booster_strip)
+	host.move_child(_booster_strip, _loadout_card.get_index() + 1)
+
+func _refresh_booster_strip() -> void:
+	if _booster_strip == null:
+		return
+	for bid in TokenEconomyService.OVERCLOCK_ORDER:
+		var btn: Button = _booster_btns.get(bid, null) as Button
+		if btn == null:
+			continue
+		var bdef: Dictionary = TokenEconomyService.OVERCLOCK_BOOSTERS[bid] as Dictionary
+		var active: bool = TokenEconomyService.has_booster(bid)
+		var cost: int = int(bdef.get("cost", 35))
+		var short_nm: String = str(bdef.get("short", bid))
+		if active:
+			btn.text = "%s\nACTIVE ✓" % short_nm
+			btn.disabled = true
+			btn.modulate = Color(0.55, 1.15, 0.78)
+		else:
+			btn.text = "%s\n%d Tk" % [short_nm, cost]
+			btn.disabled = (Global.tokens < cost)
+			btn.modulate = Color.WHITE
 
 func _refresh_daily_patrol_buttons() -> void:
 	if daily_btn:
@@ -429,6 +504,7 @@ func _ensure_roadmap_view() -> void:
 	host_vbox.add_child(_roadmap_view)
 	host_vbox.move_child(_roadmap_view, _subchapter_grid.get_index())
 	_roadmap_view.subchapter_activated.connect(func(ch: int, sub: int): _on_subchapter_pressed(ch, sub))
+	_roadmap_view.subchapter_replay_requested.connect(func(ch: int, sub: int): _on_subchapter_replay_pressed(ch, sub))
 	_roadmap_view.open_net_node_requested.connect(func(node_id: String): open_net_node_requested.emit(node_id))
 
 func _on_roadmap_state_changed(_qid: String = "") -> void:
@@ -476,6 +552,66 @@ func _launch_data_subchapter(ch: int, sub: int, is_cleared: bool) -> bool:
 				DialogueManager.play(did)
 				return true
 	return false
+
+func _on_subchapter_replay_pressed(ch: int, sub: int) -> void:
+	if ch == 1:
+		match sub:
+			1:
+				start_battle_requested.emit({
+					"id": "tutorial_trojan_replay", "area": "task", "name": "REPLAY // CH 1.1 TROJAN",
+					"enemies": [["trojan_tut", 4, 1]], "traps": {}, "reward": "Cannon", "tokens": 25, "exp": 60, "is_replay": true
+				})
+				return
+			2:
+				start_battle_requested.emit({
+					"id": "ch1_2_worm_replay", "area": "task", "name": "REPLAY // CH 1.2 WORM",
+					"enemies": [["worm", 4, 0], ["worm", 5, 2]], "traps": {}, "reward": "Cannon", "tokens": 30, "exp": 85, "is_replay": true
+				})
+				return
+			3:
+				start_battle_requested.emit({
+					"id": "ch1_3_loadout_replay", "area": "task", "name": "REPLAY // CH 1.3 CACHE",
+					"enemies": [["snoozle", 4, 0], ["adware", 5, 2]], "traps": {}, "reward": "Snooze", "tokens": 35, "exp": 100, "is_replay": true
+				})
+				return
+			4:
+				start_battle_requested.emit({
+					"id": "ch1_4_tile_replay", "area": "task", "name": "REPLAY // CH 1.4 TILES",
+					"enemies": [["spike", 4, 1], ["drone", 5, 2]],
+					"traps": {"0,1": "heal", "1,1": "overclock", "2,0": "spike", "2,2": "cracked", "1,0": "lava"},
+					"reward": "Spread", "tokens": 40, "exp": 115, "is_replay": true
+				})
+				return
+			5:
+				start_battle_requested.emit({
+					"id": "ch1_5_stats_replay", "area": "task", "name": "REPLAY // CH 1.5 ELEMENTS",
+					"enemies": [["rootkit", 4, 0], ["keylogger", 5, 2]],
+					"traps": {"0,1": "heal", "1,1": "overclock", "2,0": "spike", "2,2": "cracked", "1,0": "lava"},
+					"hp_mult": 1.45, "dmg_mult": 0.90, "reward": "Clearout", "tokens": 45, "exp": 140, "is_replay": true
+				})
+				return
+			6:
+				var cfg: Dictionary = GridPatrolModes.build_gatekeeper_config(false)
+				cfg["id"] = "ch1_6_gatekeeper_replay"
+				cfg["name"] = "REPLAY // CH 1.6 GATEKEEPER"
+				cfg["tokens"] = 65
+				cfg["exp"] = 200
+				cfg["is_replay"] = true
+				start_battle_requested.emit(cfg)
+				return
+	var sdef: Dictionary = StoryManager.get_subchapter_def(ch, sub)
+	var rcfg: Variant = sdef.get("replay_config", {})
+	var base: Dictionary = (rcfg as Dictionary) if (rcfg is Dictionary and not (rcfg as Dictionary).is_empty()) else (sdef.get("battle_config", {}) as Dictionary)
+	if not base.is_empty():
+		var out: Dictionary = base.duplicate(true)
+		out["is_replay"] = true
+		out["story_chapter"] = ch
+		out["story_subchapter"] = sub
+		out["tokens"] = maxi(35, int(out.get("tokens", 35)))
+		out["exp"] = maxi(120, int(out.get("exp", 120)))
+		out["scrap"] = ""
+		out["next_chapter"] = 0
+		start_battle_requested.emit(out)
 
 func _on_subchapter_pressed(ch: int, sub: int) -> void:
 	var prog := StoryManager.get_subchapter_progress(ch)
@@ -580,23 +716,68 @@ func _ensure_gatekeeper_patrol_button() -> void:
 func _ensure_coop_raid_button() -> void:
 	if _coop_raid_btn == null or not is_instance_valid(_coop_raid_btn):
 		return
-	var ch6_cleared := Global.wave_records.has("5")
-	_coop_raid_btn.disabled = not ch6_cleared
-	_coop_raid_btn.text = "◎ CO-OP RAID // BOSS SELECT" if ch6_cleared else "⊘ CO-OP RAID (Clear Ch.6)"
+	var gk_done: bool = StoryManager.get_chapter() >= 2 or Global.wave_records.has("0")
+	_coop_raid_btn.disabled = false
+	_coop_raid_btn.text = "◎ BOSS RAID CONTRACTS" if gk_done else "⊘ BOSS RAIDS (Clear 1.6)"
 
 func _open_coop_boss_select() -> void:
 	for c in _coop_boss_list.get_children():
 		c.queue_free()
-	var bosses := [
-		{"name": "GATEKEEPER EX", "tag": "Armored • Weak: Disrupt", "note": "2-4 Players • Bring Armor Break & Team Shield"},
-		{"name": "CLASSIFIED RAID BOSS II", "tag": "Locked • Coming in Chapter 2", "note": "Unlocks with future story chapters"},
-		{"name": "CLASSIFIED RAID BOSS III", "tag": "Locked • Coming in Chapter 3", "note": "Unlocks with future story chapters"},
-		{"name": "CLASSIFIED RAID BOSS IV", "tag": "Locked • Coming in Chapter 4+", "note": "Unlocks with future story chapters"}
-	]
-	for b in bosses:
-		var card: GridCoopBossCardScript = COOP_BOSS_CARD_SCENE.instantiate() as GridCoopBossCardScript
+	for rid in TokenEconomyService.RAID_ORDER:
+		var rdef: Dictionary = TokenEconomyService.RAID_CONTRACTS[rid] as Dictionary
+		var unlocked: bool = TokenEconomyService.is_raid_unlocked(rid)
+		var fee: int = int(rdef.get("fee", 60))
+		var card := PanelContainer.new()
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(0.14, 0.145, 0.22, 0.96)
+		sb.border_color = Color(0.95, 0.68, 0.30, 0.85) if unlocked else Color(0.35, 0.38, 0.48, 0.7)
+		sb.set_border_width_all(1)
+		sb.set_corner_radius_all(8)
+		sb.content_margin_left = 10.0
+		sb.content_margin_right = 10.0
+		sb.content_margin_top = 8.0
+		sb.content_margin_bottom = 8.0
+		card.add_theme_stylebox_override("panel", sb)
+		var hb := HBoxContainer.new()
+		hb.add_theme_constant_override("separation", 8)
+		card.add_child(hb)
+		var vb := VBoxContainer.new()
+		vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var tl := Label.new()
+		tl.text = str(rdef.get("title", rid))
+		tl.add_theme_font_size_override("font_size", 12)
+		tl.add_theme_color_override("font_color", Color(1.0, 0.85, 0.38))
+		vb.add_child(tl)
+		var dl := Label.new()
+		dl.text = str(rdef.get("desc", ""))
+		dl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		dl.add_theme_font_size_override("font_size", 11)
+		dl.add_theme_color_override("font_color", Color(0.84, 0.84, 0.88))
+		vb.add_child(dl)
+		hb.add_child(vb)
+		var btn := Button.new()
+		btn.custom_minimum_size = Vector2(96, 40)
+		btn.focus_mode = Control.FOCUS_NONE
+		btn.add_theme_font_size_override("font_size", 11)
+		if not unlocked:
+			btn.text = "LOCKED"
+			btn.disabled = true
+		else:
+			btn.text = "CONTRACT\n%d Tk" % fee
+			btn.disabled = (Global.tokens < fee)
+			var cap_rid: String = rid
+			btn.pressed.connect(func():
+				var res: Dictionary = TokenEconomyService.start_raid_contract(cap_rid)
+				if bool(res.get("ok", false)):
+					SoundManager.play_confirm()
+					_coop_overlay.visible = false
+					start_battle_requested.emit(res["config"] as Dictionary)
+				else:
+					SoundManager.play_cancel()
+					UIManager.show_toast(str(res.get("msg", "")))
+			)
+		hb.add_child(btn)
 		_coop_boss_list.add_child(card)
-		card.setup(str(b["name"]), str(b["tag"]), str(b["note"]))
 	_coop_overlay.visible = true
 
 func _is_patrol_tab_unlocked() -> bool:
@@ -628,6 +809,10 @@ func _apply_hub_tab() -> void:
 		deep_scan_btn.visible = is_story
 	if _loadout_card:
 		_loadout_card.visible = is_story
+	if _booster_strip:
+		_booster_strip.visible = is_story or is_patrol
+		if _booster_strip.visible:
+			_refresh_booster_strip()
 	if _modes_header:
 		_modes_header.visible = is_patrol or is_modes
 		_modes_header.text = "DAILY PATROLS & FARMING" if is_patrol else "CO-OP RAID & SIMULATIONS"

@@ -125,6 +125,35 @@ func _process(_delta: float) -> void:
 			else:
 				npanel.visible = false
 
+	# 2.5 Crisp 2D NPC quest markers (! / ? / ★) — replaces shrinking 3D billboards
+	var quest_markers_shown: int = 0
+	for ch in active_zone.get_children():
+		if quest_markers_shown >= 4:
+			break
+		if not (ch is Node3D) or speaking_npcs.has(ch):
+			continue
+		var qm: Node = ch.get_node_or_null("QuestMarker")
+		if qm == null or not qm.has_method("is_marker_active") or not bool(qm.call("is_marker_active")):
+			continue
+		var q_world: Vector3 = qm.call("get_marker_world_pos") as Vector3
+		var q_pos: Vector2 = _project_to_hud(q_world)
+		if q_pos.x < 14.0 or q_pos.x > size.x - 14.0 or q_pos.y < clamp_top + 4.0 or q_pos.y > size.y - 44.0:
+			continue
+		var qcol: Color = qm.call("get_marker_color") as Color
+		var qtxt: String = str(qm.call("get_marker_text"))
+		var qpanel: PanelContainer = _acquire_badge(badge_idx)
+		_style_panel(qpanel, qcol, false)
+		var qlbl := qpanel.get_node("Lbl") as Label
+		qlbl.text = qtxt
+		qlbl.add_theme_color_override("font_color", qcol)
+		var qr := _place_clamped(qpanel, q_pos, false, placed_rects, false, clamp_top)
+		if qr.size.x > 0.0:
+			placed_rects.append(qr)
+			badge_idx += 1
+			quest_markers_shown += 1
+		else:
+			qpanel.visible = false
+
 	# 3. Proximity-filtered status signs (lowest priority, max 2 nearest, never stacked)
 	var sign_candidates: Array[Dictionary] = []
 	for ch in active_zone.get_children():
@@ -269,15 +298,15 @@ func _place_clamped(pc: PanelContainer, hud_pt: Vector2, is_bubble: bool, placed
 	var cx := clampf(x, CLAMP_LEFT, max_x)
 	var cy := clampf(y, clamp_top, max_y)
 
-	# Keep non-bubble badges from covering the player's torso sprite
-	if not is_bubble and _player != null and is_instance_valid(_player):
+	# Keep bubbles & badges from covering the player's head/torso sprite
+	if _player != null and is_instance_valid(_player):
 		var p_hud := _project_to_hud(_player.global_position + Vector3(0.0, 0.55, 0.0))
 		if p_hud.x > -9000.0:
-			var p_rect := Rect2(p_hud.x - 26.0, p_hud.y - 34.0, 52.0, 56.0)
+			var p_rect := Rect2(p_hud.x - 28.0, p_hud.y - 44.0, 56.0, 74.0)
 			if Rect2(Vector2(cx, cy), psize).intersects(p_rect):
 				if not allow_nudge:
 					return Rect2()
-				cy = clampf(p_hud.y - 34.0 - psize.y - 6.0, clamp_top, max_y)
+				cy = clampf(p_hud.y - 44.0 - psize.y - 8.0, clamp_top, max_y)
 
 	# Dynamically avoid the actual top-left minimap & top-right zoom pill screen rects
 	var par := get_parent()

@@ -72,8 +72,6 @@ func _on_enter_zone() -> void:
 	var pl_node := get_player_node()
 	if pl_node:
 		pl_node.minimap_rect = Rect2(-11.2, -10.2, 31.4, 20.4)
-	set_player_spawn(Vector3(0.0, Y_MAIN, 7.6))
-
 	spawn_cyberspace_abyss(NetPalette.TEAL_MID, "net_2_0")
 	_build_sculpted_terrain()
 	_paint_district_surfaces()
@@ -82,6 +80,7 @@ func _on_enter_zone() -> void:
 
 	_build_2f_uplink_terrace()
 	_register_floor_walls()
+	set_player_spawn(Vector3(0.0, Y_MAIN, 7.6))
 
 	var net_open := Global.is_net_shop_online()
 	_build_market_street(net_open)
@@ -249,7 +248,7 @@ func _build_market_street(_net_open: bool) -> void:
 	spawn_iso_building("style_boutique", "PRISMA BOUTIQUE", "CHANGE THEME", Vector3(-8.0, Y_MARKET, 4.5), NetPalette.GREEN_LIGHT, STYLE_BOUTIQUE_TEX, 3.15, Vector2(1.0, 1.5), 2.85)
 	spawn_point_light("LightMarketSouth", Vector3(-6.4, Y_MARKET + 2.2, 2.5), NetPalette.TEAL_LIGHT, 1.20, 6.8)
 
-	spawn_interactable("vending_machine", "CYBER-SODA", "BUY SODA (10 Tk)", Vector3(-6.5, Y_MARKET, 2.0), NetPalette.CORAL_MID, VENDING_TEX, 1.18, 0.38, 0.38, false, 1.50)
+	spawn_iso_building("vending_machine", "CYBER-SODA", "BUY SODA (10 Tk)", Vector3(-6.5, Y_MARKET, 2.0), NetPalette.CORAL_MID, VENDING_TEX, 1.35, Vector2(0.36, 0.36), 1.55, false)
 
 func _build_central_plaza(net_open: bool) -> void:
 	# Crystal Fountain seated cleanly inside the sunken amphitheater
@@ -260,7 +259,7 @@ func _build_central_plaza(net_open: bool) -> void:
 	spawn_ambient_motes("CoreMotes", Vector3(0.0, Y_CRYSTAL + 0.5, 3.0), NetPalette.TEAL_LIGHT, 10, 1.0)
 
 	# Town Newsboard on main plaza
-	spawn_iso_building("newsboard", "TOWN NEWSBOARD", "READ NEWS", Vector3(3.5, Y_MAIN, -3.5), NetPalette.GOLD_MID, NEWSBOARD_TEX, 1.62, Vector2(0.5, 0.5), 1.85, false)
+	spawn_iso_building("newsboard", "TOWN NEWSBOARD", "READ NEWS", Vector3(3.5, Y_MAIN, -3.5), NetPalette.GOLD_MID, NEWSBOARD_TEX, 1.35, Vector2(0.5, 0.5), 1.85, false)
 	var news_txt := "SCOOP LIVE!" if bool(Global.p2.get("mika_scoop_done", false)) else ("10% OFF MART" if bool(Global.p2.get("kairo_discount", false)) else "NEWS & RUMORS")
 	spawn_status_sign("NewsStatusSign", Vector3(3.5, Y_MAIN + 2.0, -3.5), news_txt, NetPalette.GOLD_LIGHT)
 
@@ -274,7 +273,7 @@ func _build_central_plaza(net_open: bool) -> void:
 
 func _build_east_square(_net_open: bool) -> void:
 	spawn_iso_building("task_handler", "GUILD TASK HALL", "TASKS", Vector3(7.5, Y_MAIN, -6.0), NetPalette.GREEN_MID, TASK_HALL_TEX, 3.75, Vector2(1.5, 1.0), 2.85)
-	spawn_iso_building("plaza_quest_board", "GUILD QUEST BOARD", "CHECK QUESTS", Vector3(4.6, Y_MAIN, -5.6), NetPalette.GOLD_LIGHT, NEWSBOARD_TEX, 1.62, Vector2(0.5, 0.5), 1.85, false)
+	spawn_iso_building("plaza_quest_board", "GUILD QUEST BOARD", "CHECK QUESTS", Vector3(4.6, Y_MAIN, -5.6), NetPalette.GOLD_LIGHT, NEWSBOARD_TEX, 1.35, Vector2(0.5, 0.5), 1.85, false)
 	_quest_board_sign = spawn_status_sign("QuestBoardSign", Vector3(4.6, Y_MAIN + 2.05, -5.6), "QUEST BOARD", NetPalette.GOLD_LIGHT)
 	spawn_status_sign("Stairs2FSign", Vector3(10.6, Y_MAIN + 1.55, -1.4), "⬆ 2F CAFE", NetPalette.CORAL_LIGHT)
 	spawn_point_light("LightEastSquare", Vector3(6.8, Y_MAIN + 2.4, -1.5), NetPalette.GOLD_LIGHT, 1.40, 7.6)
@@ -337,7 +336,7 @@ func _spawn_street_dressing() -> void:
 		Vector3(-9.8, Y_MARKET, -5.2), Vector3(5.6, Y_MAIN, 8.6),
 		Vector3(9.8, Y_MAIN, 5.4), Vector3(-3.0, Y_DAIS, -9.2), Vector3(3.0, Y_DAIS, -9.2)
 	]:
-		spawn_sprite_prop("CyberPlanter", planter_pos, CYBER_PLANTER_TEX, 1.52, 0.34, 0.40, true)
+		spawn_sprite_prop("CyberPlanter", planter_pos, CYBER_PLANTER_TEX, 0.86, 0.34, 0.40, true)
 
 	var bench_specs: Array = [
 		["bench:amph_w", Vector3(-2.4, Y_CRYSTAL, 2.0)],
@@ -345,11 +344,9 @@ func _spawn_street_dressing() -> void:
 		["bench:east_park", Vector3(8.2, Y_MAIN, 6.6)]
 	]
 	for bspec in bench_specs:
-		spawn_interactable(str(bspec[0]), "PLAZA BENCH", "SIT & REST", bspec[1], NetPalette.GOLD_MID, PLAZA_BENCH_TEX, 0.64, 0.34, 0.40, false, 1.35)
+		spawn_interactable(str(bspec[0]), "PLAZA BENCH", "SIT & REST", bspec[1], NetPalette.GOLD_MID, PLAZA_BENCH_TEX, 0.74, 0.34, 0.40, false, 1.35)
 
-	var park_tbl := spawn_sprite_prop("EastParkTable", Vector3(6.6, Y_MAIN, 7.6), CAFE_TABLE_TEX, 1.42, 0.42, 0.50, false)
-	if park_tbl is Sprite3D:
-		(park_tbl as Sprite3D).modulate = Color(0.68, 0.56, 0.54, 1.0)
+	spawn_sprite_prop("EastParkTable", Vector3(6.6, Y_MAIN, 7.6), CAFE_TABLE_TEX, 1.15, 0.42, 0.50, false)
 
 	for pillar_pos in [
 		Vector3(-2.6, Y_DAIS, -8.4), Vector3(2.6, Y_DAIS, -8.4),
@@ -365,20 +362,16 @@ func _build_2f_uplink_terrace() -> void:
 
 	spawn_iso_building("data_cafe", "BYTE & BREW CAFE", "BREW MENU", Vector3(17.0, Y_2F, -3.0), NetPalette.CORAL_MID, DATA_CAFE_TEX, 2.65, Vector2(1.0, 1.0), 2.85)
 	_cafe_sign = spawn_status_sign("CafeStatusSign", Vector3(17.0, Y_2F + 2.85, -3.0), "⊕ BREW MENU", NetPalette.CORAL_LIGHT)
-	var cafe_t1 := spawn_sprite_prop("CafeTable1", Vector3(15.5, Y_2F, 1.0), CAFE_TABLE_TEX, 1.42, 0.42, 0.50, false)
-	var cafe_t2 := spawn_sprite_prop("CafeTable2", Vector3(18.0, Y_2F, 1.5), CAFE_TABLE_TEX, 1.42, 0.42, 0.50, false)
-	if cafe_t1 is Sprite3D:
-		(cafe_t1 as Sprite3D).modulate = Color(0.68, 0.56, 0.54, 1.0)
-	if cafe_t2 is Sprite3D:
-		(cafe_t2 as Sprite3D).modulate = Color(0.68, 0.56, 0.54, 1.0)
+	spawn_sprite_prop("CafeTable1", Vector3(15.5, Y_2F, 1.0), CAFE_TABLE_TEX, 1.15, 0.42, 0.50, false)
+	spawn_sprite_prop("CafeTable2", Vector3(18.0, Y_2F, 1.5), CAFE_TABLE_TEX, 1.15, 0.42, 0.50, false)
 
-	spawn_iso_building("quest_board", "BOUNTY BOARD (2F)", "VIEW QUESTS", Vector3(18.5, Y_2F, 3.5), NetPalette.GOLD_MID, NEWSBOARD_TEX, 1.62, Vector2(0.5, 0.5), 1.80, false)
+	spawn_iso_building("quest_board", "BOUNTY BOARD (2F)", "VIEW QUESTS", Vector3(18.5, Y_2F, 3.5), NetPalette.GOLD_MID, NEWSBOARD_TEX, 1.35, Vector2(0.5, 0.5), 1.80, false)
 	spawn_iso_building("home_2f_terminal", "NET 2.0 LOGS", "READ LOGS", Vector3(15.5, Y_2F, 4.5), NetPalette.TEAL_MID, LORE_TERMINAL_TEX, 1.48, Vector2(0.5, 0.5), 1.50)
 
 	spawn_street_lamp(Vector3(14.5, Y_2F, -2.5), CYBER_LAMP_TEX, NetPalette.CORAL_LIGHT, true)
 	spawn_street_lamp(Vector3(14.5, Y_2F, 3.0), CYBER_LAMP_TEX, NetPalette.CORAL_LIGHT, false)
-	spawn_sprite_prop("Planter2F_A", Vector3(15.0, Y_2F, -5.0), CYBER_PLANTER_TEX, 1.48, 0.30, 0.38, true)
-	spawn_sprite_prop("Planter2F_B", Vector3(17.0, Y_2F, 5.2), CYBER_PLANTER_TEX, 1.48, 0.30, 0.38, true)
+	spawn_sprite_prop("Planter2F_A", Vector3(15.0, Y_2F, -5.0), CYBER_PLANTER_TEX, 0.86, 0.30, 0.38, true)
+	spawn_sprite_prop("Planter2F_B", Vector3(17.0, Y_2F, 5.2), CYBER_PLANTER_TEX, 0.86, 0.30, 0.38, true)
 
 	spawn_quest_npc("barista", "BARISTA", NPC_BARISTA_TEX, 1.08, [Vector3(17.0, Y_2F, -1.2)], NetDialogueDB.get_npc_chatter("barista"), NetPalette.CORAL_MID)
 	spawn_npc("NpcCafeRegular", NPC_CITIZEN_A_TEX, 1.08, [Vector3(16.8, Y_2F, 1.6)], NetDialogueDB.get_npc_chatter("terrace_a"), NetPalette.TEAL_MID, 0.0, false, null, Color.WHITE, "chat")

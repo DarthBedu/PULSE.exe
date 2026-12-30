@@ -16,6 +16,7 @@ const Y_NOIR: float = 0.45
 const TILE_UNDERCROFT_SLATE: Texture2D = preload("res://assets/sprites/net/tiles/tile_undercroft_slate.png")
 const TILE_PLAZA_IVORY: Texture2D = preload("res://assets/sprites/net/tiles/tile_plaza_ivory.png")
 const SERVER_PILLAR_TEX: Texture2D = preload("res://assets/sprites/net/server_pillar.png")
+const SUPPLY_CRATE_TEX: Texture2D = preload("res://assets/sprites/net/supply_crate.png")
 const CYBER_LAMP_TEX: Texture2D = preload("res://assets/sprites/net/cyber_lamp.png")
 const NPC_NOIR_TEX: Texture2D = preload("res://assets/sprites/net/ow_chars/noir.png")
 const NPC_CITIZEN_A_TEX: Texture2D = preload("res://assets/sprites/net/ow_chars/ow_citizen_a.png")
@@ -29,20 +30,16 @@ func _on_enter_zone() -> void:
 	set_zone_atmosphere("undernet")
 	set_room_theme(Color.WHITE, bounds, TILE_UNDERCROFT_SLATE, 1.0, Vector2(16.0, 15.0), Color(0.62, 0.48, 0.88), NetPalette.GOLD_LIGHT)
 	NetTerrainBuilder.hide_flat_base_floor(self)
-	set_player_spawn(Vector3(0.0, Y_MAIN, 5.4))
 
 	spawn_cyberspace_abyss(Color(0.55, 0.42, 0.82), "undercroft")
 	_build_sculpted_terrain()
+	set_player_spawn(Vector3(0.0, Y_MAIN, 5.4))
 	NetExplorationService.spawn_zone_hidden_caches(self, _node_id)
 
-	spawn_surface_patch("AlleyWalk", Vector2(0.0, 1.8), Vector2(3.0, 8.8), TILE_PLAZA_IVORY, Y_MAIN + 0.008, Color(0.55, 0.52, 0.64))
+	spawn_surface_patch("AlleyWalk", Vector2(0.0, 1.8), Vector2(3.0, 8.8), TILE_PLAZA_IVORY, Y_MAIN + 0.008, Color(0.68, 0.66, 0.76))
 	spawn_ambient_motes("AlleyMotes", Vector3(0.0, Y_NOIR + 0.45, -4.4), Color(0.85, 0.65, 0.35), 10, 1.1)
 
-	# Alley crates with camera sightline dither fade
-	var wmat := create_pixel_trim_material(Color("#1B1E36"), Color("#383C4F"), Color(0.65, 0.48, 0.92), 0.16, 40.0, true)
-	var p := get_player_node()
-	if p and p.has_method("register_floor_shader_material"):
-		p.register_floor_shader_material(wmat)
+	# 2:1 pixel-art stacked supply crates (replaces untextured dark BoxMesh cubes)
 	for wspec in [
 		[Rect2(-3.8, -1.6, 1.2, 1.8), "AlleyCrateNW", Y_MAIN],
 		[Rect2(2.6, -1.6, 1.2, 1.8), "AlleyCrateNE", Y_MAIN],
@@ -50,8 +47,9 @@ func _on_enter_zone() -> void:
 	]:
 		var r: Rect2 = wspec[0]
 		var wy: float = float(wspec[2])
-		var b := spawn_prop_box(str(wspec[1]), Vector3(r.position.x + r.size.x * 0.5, wy, r.position.y + r.size.y * 0.5), Vector3(r.size.x, 1.10, r.size.y), Color("#1B1E36"))
-		b.material_override = wmat
+		var cx: float = r.position.x + r.size.x * 0.5
+		spawn_sprite_prop(str(wspec[1]) + "_N", Vector3(cx, wy, r.position.y + 0.45), SUPPLY_CRATE_TEX, 0.92, 0.0, 0.38, true)
+		spawn_sprite_prop(str(wspec[1]) + "_S", Vector3(cx, wy, r.end.y - 0.45), SUPPLY_CRATE_TEX, 0.84, 0.0, 0.36, true)
 		register_rect_obstacle(r)
 
 	# South Return Portal -> Home Base SE Alley Gate

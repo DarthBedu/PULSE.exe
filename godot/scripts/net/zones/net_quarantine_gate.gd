@@ -35,10 +35,10 @@ func _on_enter_zone() -> void:
 	set_zone_atmosphere("quarantine")
 	set_room_theme(Color.WHITE, bounds, TILE_QUARANTINE_RUST, 1.0, Vector2(16.0, 14.0), Color(1.0, 0.50, 0.25), NetPalette.GOLD_LIGHT)
 	NetTerrainBuilder.hide_flat_base_floor(self)
-	set_player_spawn(Vector3(0.0, Y_MAIN, 5.2))
 
 	spawn_cyberspace_abyss(Color(1.0, 0.48, 0.28), "quarantine")
 	_build_sculpted_terrain()
+	set_player_spawn(Vector3(0.0, Y_MAIN, 5.2))
 	NetExplorationService.spawn_zone_hidden_caches(self, _node_id)
 
 	# Central reinforced transit spine
@@ -47,7 +47,7 @@ func _on_enter_zone() -> void:
 	spawn_ambient_motes("GateMotes", Vector3(0.0, Y_DAIS + 0.35, -4.4), Color(1.0, 0.55, 0.25), 12, 0.9)
 
 	# Partition baffles with camera sightline dither fade
-	var wmat := create_pixel_trim_material(Color("#331D22"), Color("#63383B"), Color(1.0, 0.48, 0.25), 0.16, 40.0, true)
+	var wmat := create_pixel_trim_material(Color("#472C31"), Color("#70474B"), Color(1.0, 0.56, 0.32), 0.16, 40.0, true)
 	var p := get_player_node()
 	if p and p.has_method("register_floor_shader_material"):
 		p.register_floor_shader_material(wmat)

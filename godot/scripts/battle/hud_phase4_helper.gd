@@ -32,20 +32,32 @@ func ensure_top_bar_buttons() -> void:
 	if _overdrive_btn == null:
 		_overdrive_btn = Button.new()
 		_overdrive_btn.name = "OverdriveBtn"
-		_overdrive_btn.custom_minimum_size = Vector2(62, 40)
+		_overdrive_btn.custom_minimum_size = Vector2(168, 48)
+		_overdrive_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		_overdrive_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		_overdrive_btn.add_theme_font_size_override("font_size", 11)
+		_overdrive_btn.focus_mode = Control.FOCUS_NONE
+		_overdrive_btn.add_theme_font_size_override("font_size", 12)
 		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color(0.06, 0.14, 0.24, 0.96)
+		sb.bg_color = Color(0.14, 0.14, 0.22, 0.96)
 		sb.set_border_width_all(2)
-		sb.border_color = Color(1.0, 0.84, 0.20)
-		sb.set_corner_radius_all(6)
+		sb.border_color = Color(0.941, 0.678, 0.302)
+		sb.set_corner_radius_all(8)
 		_overdrive_btn.add_theme_stylebox_override("normal", sb)
 		var sb_p := sb.duplicate() as StyleBoxFlat
-		sb_p.bg_color = Color(0.18, 0.26, 0.36, 0.98)
+		sb_p.bg_color = Color(0.24, 0.22, 0.34, 0.98)
 		_overdrive_btn.add_theme_stylebox_override("pressed", sb_p)
 		_overdrive_btn.pressed.connect(_on_overdrive_pressed)
-		top_hbox.add_child(_overdrive_btn)
+		var root_vb: Node = _hud.get_node_or_null("RootVBox")
+		var controls: Node = _hud.get_node_or_null("RootVBox/Controls")
+		if root_vb != null and controls != null:
+			var od_row := HBoxContainer.new()
+			od_row.name = "OverdriveThumbRow"
+			od_row.alignment = BoxContainer.ALIGNMENT_CENTER
+			od_row.add_child(_overdrive_btn)
+			root_vb.add_child(od_row)
+			root_vb.move_child(od_row, controls.get_index())
+		else:
+			top_hbox.add_child(_overdrive_btn)
 	if _swap_trial_btn == null:
 		_swap_trial_btn = Button.new()
 		_swap_trial_btn.name = "SwapTrialBtn"
@@ -65,6 +77,12 @@ func ensure_top_bar_buttons() -> void:
 		)
 		_swap_trial_btn.visible = false
 		top_hbox.add_child(_swap_trial_btn)
+
+func get_overdrive_btn() -> Button:
+	return _overdrive_btn
+
+func trigger_overdrive() -> void:
+	_on_overdrive_pressed()
 
 func _on_overdrive_pressed() -> void:
 	if _hud == null:
@@ -93,8 +111,11 @@ func update_overdrive_btn() -> void:
 	if hide_od:
 		return
 	var charges: int = int(Global.p2.get("charges", 1))
-	_overdrive_btn.text = "⚡ OD %d" % charges
+	_overdrive_btn.text = "⚡ OVERDRIVE (%d)" % charges
 	_overdrive_btn.disabled = (charges <= 0)
+	var od_parent: Control = _overdrive_btn.get_parent() as Control
+	if od_parent != null and od_parent.name == "OverdriveThumbRow":
+		od_parent.visible = not hide_od
 	var arena: Node3D = _hud.arena_3d as Node3D
 	var needs_help: bool = (arena != null) and (float(arena.compute_pct) < 99.0 or float(arena.prompt_lock_timer) > 0.0 or bool(arena.dismissed_debuff_active))
 	if charges > 0 and needs_help:

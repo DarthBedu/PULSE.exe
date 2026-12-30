@@ -33,7 +33,7 @@ static func unlock_mods() -> void:
 		SaveManager.save_game()
 
 static func get_max_ram_kb() -> int:
-	return ModDB.get_max_ram_kb(Global.level)
+	return ModDB.get_max_ram_kb(Global.level) + TokenEconomyService.get_bonus_ram_kb()
 
 static func get_used_ram_kb() -> int:
 	var used: int = 0
@@ -212,6 +212,9 @@ static func get_combat_bonuses() -> Dictionary:
 			totals["strike_res"] = float(totals["strike_res"]) + float(stats["strike_res"]) * dim
 		if stats.has("disrupt_res"):
 			totals["disrupt_res"] = float(totals["disrupt_res"]) + float(stats["disrupt_res"]) * dim
+	var perk_hp: int = int(round(float(TokenEconomyService.get_equipped_perk_totals().get("max_hp", 0.0))))
+	if perk_hp > 0:
+		totals["max_hp"] = int(totals["max_hp"]) + perk_hp
 	return totals
 
 static func get_battle_max_hp() -> int:

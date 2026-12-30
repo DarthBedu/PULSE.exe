@@ -37,10 +37,10 @@ func _on_enter_zone() -> void:
 	set_zone_atmosphere("undercroft")
 	set_room_theme(Color(0.92, 0.94, 1.0, 1.0), bounds, TILE_UNDERCROFT_SLATE, 1.0, Vector2(24.0, 20.0), NetPalette.GOLD_MID, NetPalette.TEAL_LIGHT)
 	NetTerrainBuilder.hide_flat_base_floor(self)
-	set_player_spawn(Vector3(0.0, Y_SOUTH, 6.2))
 
 	spawn_cyberspace_abyss(NetPalette.GOLD_MID, "undercroft")
 	_build_sculpted_terrain()
+	set_player_spawn(Vector3(0.0, Y_SOUTH, 6.2))
 	_paint_corridors()
 	_build_interior_walls()
 	_build_portals_and_shortcut()
@@ -153,7 +153,7 @@ func _build_interior_walls() -> void:
 		# Inner East vault baffle framing Alpha Sentinel
 		[Rect2(7.0, -4.8, 4.3, 0.7), Y_EAST, 1.25]
 	]
-	var wmat := create_pixel_trim_material(NetPalette.SLATE_DARK, NetPalette.SLATE_LIGHT, NetPalette.GOLD_MID, 0.14, 40.0, true)
+	var wmat := create_pixel_trim_material(Color("#2D3247"), Color("#4B526E"), NetPalette.GOLD_MID, 0.16, 40.0, true)
 	var p := get_player_node()
 	if p and p.has_method("register_floor_shader_material"):
 		p.register_floor_shader_material(wmat)

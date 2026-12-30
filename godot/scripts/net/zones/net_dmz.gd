@@ -22,6 +22,7 @@ const CYBER_LAMP_TEX: Texture2D = preload("res://assets/sprites/net/cyber_lamp.p
 const NPC_SENTINEL_TEX: Texture2D = preload("res://assets/sprites/net/ow_chars/ow_sentinel.png")
 const ROGUE_VIRUS_TEX: Texture2D = preload("res://assets/sprites/net/rogue_virus.png")
 const RELAY_SWITCH_TEX: Texture2D = preload("res://assets/sprites/net/prop_relay_switch.png")
+const SUPPLY_CRATE_TEX: Texture2D = preload("res://assets/sprites/net/supply_crate.png")
 const MYSTERY_DATA_GOLD_TEX: Texture2D = preload("res://assets/sprites/net/mystery_data_gold.png")
 const ROAMING_VIRUS_SCRIPT: Script = preload("res://scripts/net/net_roaming_virus.gd")
 const LASER_PULSE_SCRIPT: Script = preload("res://scripts/net/net_laser_pulse.gd")
@@ -38,30 +39,29 @@ func _on_enter_zone() -> void:
 	set_zone_atmosphere("dmz")
 	set_room_theme(Color.WHITE, bounds, TILE_QUARANTINE_RUST, 1.0, Vector2(18.0, 16.0), Color(1.0, 0.44, 0.24), NetPalette.CRIMSON)
 	NetTerrainBuilder.hide_flat_base_floor(self)
-	set_player_spawn(Vector3(0.0, Y_MAIN, 5.8))
 
 	spawn_cyberspace_abyss(Color(1.0, 0.42, 0.24), "quarantine")
 	_build_sculpted_terrain()
+	set_player_spawn(Vector3(0.0, Y_MAIN, 5.8))
 	NetExplorationService.spawn_zone_hidden_caches(self, _node_id)
 
-	spawn_surface_patch("DmzCenterLane", Vector2(0.0, 2.2), Vector2(3.2, 9.8), TILE_UNDERCROFT_SLATE, Y_MAIN + 0.01, Color(0.88, 0.72, 0.72))
+	spawn_surface_patch("DmzCenterLane", Vector2(0.0, 2.2), Vector2(3.2, 9.8), TILE_UNDERCROFT_SLATE, Y_MAIN + 0.01, Color(0.88, 0.78, 0.78))
 	spawn_speed_lane("DmzSpine", Vector2(0.0, 5.8), Vector2(0.0, -2.0), 1.1, Color(1.0, 0.42, 0.24), 1.45)
 	spawn_ambient_motes("DmzMotes", Vector3(0.0, Y_DAIS + 0.4, -4.4), Color(1.0, 0.45, 0.25), 14, 1.2)
 
-	# Blast barricades on Central Spine with camera sightline dither fade
-	var bmat := create_pixel_trim_material(Color("#2B1A20"), Color("#5C3035"), NetPalette.CRIMSON, 0.20, 40.0, true)
-	var p := get_player_node()
-	if p and p.has_method("register_floor_shader_material"):
-		p.register_floor_shader_material(bmat)
+	# Tactical 2:1 pixel-art supply-crate cover barricades on Central Spine
 	for bspec in [
-		[Rect2(-3.2, 0.6, 1.4, 0.55), "BarricadeSW"],
-		[Rect2(1.8, 0.6, 1.4, 0.55), "BarricadeSE"],
-		[Rect2(-3.2, -1.8, 1.4, 0.55), "BarricadeNW"],
-		[Rect2(1.8, -1.8, 1.4, 0.55), "BarricadeNE"]
+		[Rect2(-3.2, 0.6, 1.4, 0.65), "BarricadeSW"],
+		[Rect2(1.8, 0.6, 1.4, 0.65), "BarricadeSE"],
+		[Rect2(-3.2, -1.8, 1.4, 0.65), "BarricadeNW"],
+		[Rect2(1.8, -1.8, 1.4, 0.65), "BarricadeNE"]
 	]:
 		var r: Rect2 = bspec[0]
-		var b := spawn_prop_box(str(bspec[1]), Vector3(r.position.x + r.size.x * 0.5, Y_MAIN, r.position.y + r.size.y * 0.5), Vector3(r.size.x, 0.95, r.size.y), Color("#2B1A20"))
-		b.material_override = bmat
+		var cx_l: float = r.position.x + 0.36
+		var cx_r: float = r.end.x - 0.36
+		var cz: float = r.position.y + r.size.y * 0.5
+		spawn_sprite_prop(str(bspec[1]) + "_A", Vector3(cx_l, Y_MAIN, cz), SUPPLY_CRATE_TEX, 0.78, 0.0, 0.34, true)
+		spawn_sprite_prop(str(bspec[1]) + "_B", Vector3(cx_r, Y_MAIN, cz), SUPPLY_CRATE_TEX, 0.72, 0.0, 0.32, true)
 		register_rect_obstacle(r)
 
 	# North Old Net Conduit Gate crowning the elevated Dais

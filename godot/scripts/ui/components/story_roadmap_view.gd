@@ -7,6 +7,7 @@ class_name StoryRoadmapView
 ## instead of replaying finished story battles.
 
 signal subchapter_activated(ch: int, sub: int)
+signal subchapter_replay_requested(ch: int, sub: int)
 signal open_net_node_requested(node_id: String)
 signal quest_tracked(qid: String)
 
@@ -376,10 +377,14 @@ func _build_milestone_row(
 	t_row.add_child(t_lbl)
 
 	var tag_lbl := Label.new()
-	tag_lbl.text = "DONE" if is_cleared else type_tag
+	var best_rk: String = str(StoryManager.get_subchapter_progress(ch).get("ranks", {}).get(str(sub_idx), ""))
+	if is_cleared and etype != "net_zone" and best_rk != "":
+		tag_lbl.text = "★ %s" % best_rk
+	else:
+		tag_lbl.text = "DONE" if is_cleared else type_tag
 	tag_lbl.add_theme_font_override("font", FONT_MONO)
 	tag_lbl.add_theme_font_size_override("font_size", 11)
-	var tag_col := Color(0.35, 0.95, 0.65) if is_cleared else (Color(1.0, 0.55, 0.35) if type_tag == "BOSS" else (Color(0.36, 0.90, 1.0) if type_tag == "NET" else Color(0.95, 0.80, 0.35)))
+	var tag_col := Color(1.0, 0.85, 0.25) if (is_cleared and best_rk == "S") else (Color(0.35, 0.95, 0.65) if is_cleared else (Color(1.0, 0.55, 0.35) if type_tag == "BOSS" else (Color(0.36, 0.90, 1.0) if type_tag == "NET" else Color(0.95, 0.80, 0.35))))
 	tag_lbl.add_theme_color_override("font_color", tag_col)
 	t_row.add_child(tag_lbl)
 
@@ -396,6 +401,23 @@ func _build_milestone_row(
 		obj_lbl.add_theme_font_size_override("font_size", 11)
 		obj_lbl.add_theme_color_override("font_color", Color(0.76, 0.84, 0.94) if is_unlocked else Color(0.48, 0.54, 0.66))
 		info.add_child(obj_lbl)
+
+	if is_cleared and etype != "net_zone":
+		var rep_btn := Button.new()
+		rep_btn.text = "↻"
+		rep_btn.tooltip_text = "Replay battle for Tokens & Materials"
+		rep_btn.custom_minimum_size = Vector2(36, 34)
+		rep_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		rep_btn.focus_mode = Control.FOCUS_NONE
+		rep_btn.add_theme_font_override("font", FONT_MONO)
+		rep_btn.add_theme_font_size_override("font_size", 13)
+		var ch_rcap: int = ch
+		var sub_rcap: int = sub_idx
+		rep_btn.pressed.connect(func():
+			SoundManager.play_confirm()
+			subchapter_replay_requested.emit(ch_rcap, sub_rcap)
+		)
+		h.add_child(rep_btn)
 
 	var log_key: String = "sub_%d_%d" % [ch, sub_idx]
 	var log_open: bool = bool(_expanded_logs.get(log_key, false))
